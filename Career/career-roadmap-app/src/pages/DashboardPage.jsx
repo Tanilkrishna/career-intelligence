@@ -7,6 +7,8 @@ import CareerGoalCard from '../components/dashboard/CareerGoalCard';
 import SkillGapSummary from '../components/dashboard/SkillGapSummary';
 import ProgressChart from '../components/dashboard/ProgressChart';
 import { getCareerProfile, getReadiness, getProgress, getUserSkills } from '../api/careerApi';
+import StatusBanner from '../components/StatusBanner';
+import NextActionCard from '../components/NextActionCard';
 import { Rocket, ArrowRight, CheckCircle, Target } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -81,19 +83,42 @@ export default function DashboardPage() {
               <div className="welcome-icon">
                 <Rocket size={40} />
               </div>
-              <h2>Welcome to CareerPath!</h2>
-              <p>Set up your career profile to get a personalized roadmap, readiness score, and progress tracking.</p>
-              <Link to="/profile" className="btn btn-primary" style={{ marginTop: 16 }}>
-                Set Up Your Career Profile <ArrowRight size={16} />
-              </Link>
+              <h2>Welcome to Career Roadmap</h2>
+              <p>Start with Career Analysis first to set up your profile, then come back here to build your roadmap.</p>
+              <a href={(import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard'} className="btn btn-primary" style={{ marginTop: 16 }}>
+                Start with Career Analysis <ArrowRight size={16} />
+              </a>
             </div>
           </div>
         ) : (
           <>
             <div className="page-header">
               <h1>Career Dashboard</h1>
-              <p className="page-subtitle">Your career intelligence at a glance</p>
+              <p className="page-subtitle">Continue building — your roadmap progress</p>
             </div>
+
+            <StatusBanner data={{
+              readinessScore,
+              skillGaps: gaps,
+              roadmapPhases: phases,
+              resumeScore: profile?.finalResumeScore ?? profile?.resumeQualityComposite ?? null,
+              userSkills: skills,
+              hasProfile: true,
+              completionPercentage: profile?.completionPercentage ?? null,
+            }} />
+
+            <NextActionCard
+              data={{
+                hasProfile: true,
+                readinessScore,
+                skillGaps: gaps,
+                roadmapPhases: phases,
+                resumeScore: profile?.finalResumeScore ?? profile?.resumeQualityComposite ?? null,
+                userSkills: skills,
+                hasResumeEval: !!(profile?.finalResumeScore || profile?.resumeQualityComposite),
+              }}
+              currentApp="career"
+            />
 
             <QuickStats
               readinessScore={readinessScore}

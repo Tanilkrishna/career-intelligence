@@ -99,7 +99,7 @@ export default function EvaluatePage() {
         <div className="landing-nav-inner">
           <Link to="/" className="landing-nav-brand">
             <div className="sidebar-brand-icon"><FileText size={18} /></div>
-            <span>Resume Check</span>
+            <span>Resume Evaluation</span>
           </Link>
           <div className="landing-nav-actions">
             {user ? (
@@ -112,7 +112,7 @@ export default function EvaluatePage() {
       </nav>
 
       <div className="evaluate-container">
-        <Link to="/" className="evaluate-back-link"><ArrowLeft size={16} />Back to home</Link>
+        <a href={import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000'} className="evaluate-back-link"><ArrowLeft size={16} />Back to Career Analysis</a>
 
         {!user ? (
           <div className="evaluate-input-card card">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Mail, Lock, Eye, EyeOff, FileText } from 'lucide-react';
 
@@ -11,7 +11,6 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { user, loading: authLoading, registerUser } = useAuth();
-  const navigate = useNavigate();
 
   if (authLoading) {
     return (
@@ -21,7 +20,10 @@ const Register = () => {
     );
   }
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) {
+    window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
+    return null;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,7 +39,7 @@ const Register = () => {
     setLoading(true);
     try {
       await registerUser(email, password);
-      navigate('/dashboard');
+      window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
@@ -51,7 +53,7 @@ const Register = () => {
         <div className="auth-card-header">
           <span className="auth-logo"><FileText size={28} strokeWidth={2} /></span>
           <h1 className="auth-brand-title">Resume Check</h1>
-          <p className="auth-brand-subtitle">Create your free account</p>
+          <p className="auth-brand-subtitle">Create your account to review your resume</p>
         </div>
 
         {error && <div className="alert alert-error">{error}</div>}

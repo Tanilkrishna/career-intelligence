@@ -7,6 +7,8 @@ import IssuesList from '../components/IssuesList';
 import { getLatestEvaluation } from '../services/resumeApi';
 import { getScoreColor, getScoreDescription, formatDate } from '../utils/helpers';
 import { FileText, ArrowRight, Upload, Search, Info } from 'lucide-react';
+import StatusBanner from '../components/StatusBanner';
+import NextActionCard from '../components/NextActionCard';
 
 export default function DashboardPage() {
   const { setSidebarOpen } = useOutletContext();
@@ -38,13 +40,35 @@ export default function DashboardPage() {
           <div className="welcome-card card">
             <div className="welcome-card-content">
               <div className="welcome-icon"><FileText size={32} /></div>
-              <h2>Welcome to Resume Check</h2>
-              <p>You haven't evaluated your resume yet. Paste your resume text and get an instant quality score with actionable feedback.</p>
-              <Link to="/evaluate" className="btn btn-primary" style={{ marginTop: 8 }}>Evaluate My Resume <ArrowRight size={16} /></Link>
+              <h2>Welcome to Resume Evaluation</h2>
+              <p>Start with Career Analysis first to build your profile, then come back here to evaluate your resume.</p>
+              <a href={(import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard'} className="btn btn-primary" style={{ marginTop: 8 }}>Start with Career Analysis <ArrowRight size={16} /></a>
             </div>
           </div>
         ) : (
           <>
+            <StatusBanner data={{
+              readinessScore: null,
+              skillGaps: [],
+              roadmapPhases: [],
+              resumeScore: evalData.scores.finalScore || evalData.scores.overallScore || null,
+              userSkills: [],
+              hasProfile: true,
+            }} />
+
+            <NextActionCard
+              data={{
+                hasProfile: true,
+                readinessScore: null,
+                skillGaps: [],
+                roadmapPhases: [],
+                resumeScore: evalData.scores.finalScore || evalData.scores.overallScore || null,
+                userSkills: [],
+                hasResumeEval: true,
+              }}
+              currentApp="resume"
+            />
+
             {evalData.contentUnchanged && (
               <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: '#EFF6FF', border: '1px solid #3B82F6', marginBottom: 12 }}>
                 <Info size={16} style={{ color: '#2563EB', flexShrink: 0 }} />

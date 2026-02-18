@@ -40,8 +40,8 @@ const Register = () => {
           <span className="auth-logo">
             <GraduationCap size={28} strokeWidth={2} />
           </span>
-          <h1 className="auth-brand-title">SkillGap</h1>
-          <p className="auth-brand-subtitle">Create your account to get started</p>
+          <h1 className="auth-brand-title">Career Intelligence</h1>
+          <p className="auth-brand-subtitle">Create your account to start your career analysis</p>
         </div>
 
         <div className="auth-tabs">

@@ -41,8 +41,8 @@ const Login = () => {
           <span className="auth-logo">
             <GraduationCap size={28} strokeWidth={2} />
           </span>
-          <h1 className="auth-brand-title">SkillGap</h1>
-          <p className="auth-brand-subtitle">Understand how your skills match real job roles</p>
+          <h1 className="auth-brand-title">Career Intelligence</h1>
+          <p className="auth-brand-subtitle">Your career journey starts here</p>
         </div>
 
         <div className="auth-tabs">

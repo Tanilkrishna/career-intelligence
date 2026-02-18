@@ -24,12 +24,12 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       {
+        index: true,
+        element: <SuspenseWrapper><LandingPage /></SuspenseWrapper>,
+      },
+      {
         element: <PublicLayout />,
         children: [
-          {
-            index: true,
-            element: <SuspenseWrapper><LandingPage /></SuspenseWrapper>,
-          },
           {
             path: '/login',
             element: <SuspenseWrapper><Login /></SuspenseWrapper>,

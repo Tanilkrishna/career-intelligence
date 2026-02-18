@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import OnboardingModal from '../components/OnboardingModal';
+import StatusBanner from '../components/StatusBanner';
+import NextActionCard from '../components/NextActionCard';
 import { getScoreColor } from '../utils/helpers';
 import {
   ChevronRight,
@@ -170,10 +172,19 @@ const Dashboard = () => {
       <div className="container">
         <div className="dashboard-welcome">
           <h1>Welcome back, {displayName}!</h1>
-          <p>Let's close the gaps to your dream job.</p>
+          <p>Your current status — here's what to do next.</p>
         </div>
 
         {error && <div className="alert alert-error">{error}</div>}
+
+        <StatusBanner data={{
+          readinessScore: analysis?.readinessScore ?? null,
+          skillGaps: analysis?.gaps || [],
+          roadmapPhases: [],
+          resumeScore: null,
+          userSkills,
+          hasProfile: true,
+        }} />
 
         <section className="dashboard-stats">
           <div className="stat-card">
@@ -202,10 +213,18 @@ const Dashboard = () => {
           </div>
         </section>
 
-        <section className="highlight-banner">
-          <h2>{nextAction.title}</h2>
-          <p>{nextAction.description}</p>
-        </section>
+        <NextActionCard
+          data={{
+            hasProfile: true,
+            readinessScore: analysis?.readinessScore ?? null,
+            skillGaps: analysis?.gaps || [],
+            roadmapPhases: [],
+            resumeScore: null,
+            userSkills,
+            hasResumeEval: false,
+          }}
+          currentApp="skill"
+        />
 
         <section className="dashboard-actions">
           <div className="action-card">

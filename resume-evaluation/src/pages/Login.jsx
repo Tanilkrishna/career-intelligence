@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Mail, Lock, Eye, EyeOff, FileText } from 'lucide-react';
 
@@ -11,7 +11,6 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const { user, loading: authLoading, loginUser } = useAuth();
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (sessionStorage.getItem('session_expired')) {
@@ -28,7 +27,10 @@ const Login = () => {
     );
   }
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) {
+    window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
+    return null;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,7 +38,7 @@ const Login = () => {
     setLoading(true);
     try {
       await loginUser(email, password);
-      navigate('/dashboard');
+      window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {
@@ -50,7 +52,7 @@ const Login = () => {
         <div className="auth-card-header">
           <span className="auth-logo"><FileText size={28} strokeWidth={2} /></span>
           <h1 className="auth-brand-title">Resume Check</h1>
-          <p className="auth-brand-subtitle">Sign in to your account</p>
+          <p className="auth-brand-subtitle">Sign in to review your resume</p>
         </div>
 
         {sessionExpired && (

@@ -1,0 +1,24 @@
+{
+  "name": "career-intelligence-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root orchestrator for Career Intelligence Platform — runs all apps and services via a single command",
+  "scripts": {
+    "dev:discovery": "npm run dev --prefix resume-to-job-gap-analyzer/client",
+    "dev:build": "npm run dev --prefix Career/career-roadmap-app",
+    "dev:launch": "npm run dev --prefix resume-evaluation",
+
+    "dev:frontend": "concurrently --kill-others-on-fail --names discovery,build,launch --prefix-colors blue,green,magenta \"npm run dev:discovery\" \"npm run dev:build\" \"npm run dev:launch\"",
+
+    "server": "npm run dev --prefix resume-to-job-gap-analyzer/server",
+
+    "dev": "npm run dev:frontend",
+    "dev:all": "concurrently --kill-others-on-fail --names server,discovery,build,launch --prefix-colors yellow,blue,green,magenta \"npm run server\" \"npm run dev:frontend\"",
+
+    "test": "npm test --prefix resume-to-job-gap-analyzer/server",
+    "seed": "npm run seed --prefix resume-to-job-gap-analyzer/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

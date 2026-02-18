@@ -52,14 +52,14 @@ function OnboardingModal({ isOpen, onDismiss, onStart }) {
             fontWeight: 700,
             margin: '0 0 0.5rem 0',
           }}>
-            Welcome to SkillGap
+            Welcome to Career Intelligence
           </h2>
           <p style={{
             color: '#6B7280',
             fontSize: '0.95rem',
             margin: 0,
           }}>
-            Get started in three simple steps
+            Start here — three steps to career readiness
           </p>
         </div>
 

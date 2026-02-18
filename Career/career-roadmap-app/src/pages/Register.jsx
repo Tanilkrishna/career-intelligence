@@ -22,7 +22,8 @@ const Register = () => {
   }
 
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
+    return null;
   }
 
   const handleSubmit = async (e) => {
@@ -37,7 +38,7 @@ const Register = () => {
     setLoading(true);
     try {
       await registerUser(email, password);
-      navigate('/dashboard');
+      window.location.href = (import.meta.env.VITE_SKILL_APP_URL || 'http://localhost:3000') + '/dashboard';
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
@@ -53,7 +54,7 @@ const Register = () => {
             <Compass size={28} strokeWidth={2} />
           </span>
           <h1 className="auth-brand-title">CareerPath</h1>
-          <p className="auth-brand-subtitle">Create your account to get started</p>
+          <p className="auth-brand-subtitle">Create your account to continue building</p>
         </div>
 
         <div className="auth-tabs">
