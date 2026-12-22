@@ -51,7 +51,7 @@ const SkillExplanationPanel = ({ skillId, skillName }) => {
             {data.breakdown.map((item, idx) => (
               <div key={idx} className="bg-gray-900/50 p-4 rounded-xl border border-gray-700/50">
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{item.label}</span>
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{item.label}{item.weight && ' · ' + item.weight}</span>
                   <span className="text-sm font-bold text-indigo-400">{item.value} / 100</span>
                 </div>
                 <p className="text-xs text-gray-400 leading-relaxed">{item.description}</p>

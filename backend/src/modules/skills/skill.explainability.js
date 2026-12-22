@@ -20,16 +20,8 @@ exports.getSkillExplanation = async (userId, skillId) => {
   const dependencyEvidence = userSkill.evidence.find(e => e.source === 'dependency');
   const patternEvidence = userSkill.evidence.find(e => e.source === 'code_patterns');
 
-  // Breakdown calculation (mirroring the logic in analysis.processor.js)
-  // presence (20%) + usage (30%) + depth (50%)
-  // In the processor: 
-  // usageScore = Math.min(100, density * 20)
-  // depthScore = 0, 30, 60, or 100
-  
-  const presenceScore = dependencyEvidence ? dependencyEvidence.rawScore : 0;
-  // Note: rawScore in evidence for code_patterns was stored as Math.round((usageScore + depthScore) / 2)
-  // This is a bit lossy for explanation, but we can reconstruct based on metadata if needed
-  // For V2, we'll use the stored rawScore but label it clearly.
+  const presenceScore = dependencyEvidence?.rawScore ?? 0;
+  const { usage, depth } = patternEvidence?.metadata ?? {};
 
   const explanation = {
     skillName,
@@ -44,16 +36,24 @@ exports.getSkillExplanation = async (userId, skillId) => {
           ? `Detected ${skillName} in your project manifest files (package.json).`
           : `Manifest entry for ${skillName} was not found.`
       },
-      {
-        label: 'Implementation Depth',
-        value: patternEvidence ? patternEvidence.rawScore : 0,
-        weight: '80%',
-        description: patternEvidence?.rawScore > 70 
-          ? `Advanced patterns detected. You're using ${skillName} with high complexity.`
-          : patternEvidence?.rawScore > 30
-          ? `Solid implementation found. You use ${skillName} for core features.`
-          : `Basic usage detected. Focus on adding more complex ${skillName} patterns.`
-      }
+      ...(Number.isFinite(usage) && Number.isFinite(depth) ? [
+        {
+          label: 'Code usage',
+          value: Math.round(usage * 10) / 10,
+          weight: '30%',
+          description: 'Based on how often matching patterns appear per file.'
+        },
+        {
+          label: 'Implementation depth',
+          value: depth,
+          weight: '50%',
+          description: 'Based on the most advanced pattern detected in the sampled code.'
+        }
+      ] : [{
+        label: 'Legacy pattern average',
+        value: patternEvidence?.rawScore ?? 0,
+        description: 'Run a new analysis to see separate usage and depth scores.'
+      }])
     ],
     evidenceRepos: patternEvidence?.metadata?.repos || [],
     missingForNextLevel: getMissingSuggestions(skillName, score)

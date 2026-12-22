@@ -1,3 +1,4 @@
+const { applyGitHubScore } = require('../../modules/skills/githubScore');
 const AnalysisJob = require('../../modules/jobs/analysisJob.model');
 const UserSkill = require('../../modules/skills/userSkill.model');
 const Skill = require('../../modules/skills/skill.model');
@@ -19,16 +20,9 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
     const user = await User.findById(userId);
     if (!user) throw new Error("User not found");
 
-    let username = githubUrl.split('/').pop().trim();
-    let specificRepo = null;
-
-    if (githubUrl.includes('/')) {
-      const parts = githubUrl.replace(/\/$/, '').split('/');
-      if (parts.length >= 2) {
-        specificRepo = parts.pop();
-        username = parts.pop();
-      }
-    }
+    const [username, specificRepo] = githubUrl.trim()
+      .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+      .split(/[?#]/)[0].split('/');
 
     if (!username) throw new Error("Invalid GitHub Username or URL");
 
@@ -56,6 +50,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
         }
       }
       codeEvidence = await codeAnalysisService.getRepoEvidence(username, specificRepo);
+      if (!codeEvidence) throw new Error("Repository analysis failed");
     } else {
       const repos = await githubProvider.fetchUserRepos(username);
       totalReposScanned = repos.length;
@@ -70,7 +65,6 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
     const evaluatedSkills = [];
 
     for (const skill of masterSkills) {
-      const normalizedName = skill.normalizedAliases[0];
       
       const isPresent = dependencies.some(dep => {
         const normDep = dep.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -79,46 +73,14 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
         );
       });
 
-      const evidence = codeEvidence[normalizedName] || null;
+      const evidence = skill.normalizedAliases.map(alias => codeEvidence?.[alias])
+        .find(item => item?.usageCount > 0);
+      if (!isPresent && !evidence) continue;
 
-      if (isPresent || evidence) {
-        const presenceScore = isPresent ? 100 : 0;
-        
-        // Pattern Density Normalization: patterns / (filesAnalyzed + small_constant)
-        const density = evidence ? (evidence.usageCount / (evidence.filesAnalyzed + 0.5)) : 0;
-        const usageScore = Math.min(100, density * 20); // 5 patterns per file = 100% usage score
-
-        // Tiered Depth Scoring: Basic=30, Intermediate=60, Advanced=100
-        let depthScore = 0;
-        if (evidence) {
-          if (evidence.depth >= 3) depthScore = 100;
-          else if (evidence.depth >= 2) depthScore = 60;
-          else if (evidence.depth >= 1) depthScore = 30;
-        }
-
-        const finalSkillScore = Math.round(
-          (presenceScore * 0.2) + (usageScore * 0.3) + (depthScore * 0.5)
-        );
-
-        const savedSkill = await UserSkill.findOneAndUpdate(
-          { userId, skillId: skill._id },
-          { 
-            score: finalSkillScore, 
-            confidence: 0.8,
-            evidence: [
-              { source: 'dependency', rawScore: presenceScore },
-              { 
-                source: 'code_patterns', 
-                rawScore: Math.round((usageScore + depthScore) / 2),
-                metadata: { repos: evidence ? evidence.repos : [] }
-              }
-            ],
-            lastEvaluated: new Date()
-          },
-          { upsert: true, returnDocument: 'after' }
-        );
-        evaluatedSkills.push(savedSkill);
-      }
+      const key = { userId, skillId: skill._id };
+      const record = await UserSkill.findOne(key) || new UserSkill(key);
+      applyGitHubScore(record, isPresent, evidence, username, specificRepo);
+      evaluatedSkills.push(await record.save());
     }
 
     // 3. Compute Weighted CareerScore
