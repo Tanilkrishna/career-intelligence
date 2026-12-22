@@ -1,3 +1,4 @@
+import Assessments from './pages/Assessments';
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import App from './App';
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
     path: '/dashboard',
     element: <ProtectedRoute><DashboardLayout /></ProtectedRoute>,
     children: [
+      { path: 'assessments', element: <Assessments /> },
       {
         index: true,
         element: <Dashboard />,

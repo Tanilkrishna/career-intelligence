@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
 import { useToast } from '../components/ToastProvider';
-import { LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
+import { ClipboardCheck, LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import apiClient from '../services/api/client';
 
@@ -33,6 +33,7 @@ const DashboardLayout = () => {
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
+    { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
     { icon: Target, label: 'Gap Analysis', path: '/dashboard/gaps' },
     { icon: Briefcase, label: 'Recommendations', path: '/dashboard/recommendations' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
