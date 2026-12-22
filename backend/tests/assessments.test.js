@@ -58,6 +58,17 @@ test('assessment routes isolate results and preserve GitHub scores', {
   assert.equal(saved.quizzes[0].score, 100);
   assert.equal(saved.quizzes[0].github, 61);
   assert.deepEqual(Object.keys(saved.quizzes[0].questions[0]), ['prompt','options']);
+  const post = { text: 'React required, preferred: Docker' };
+  const match = await (await request(user, '/match', post)).json();
+  assert.equal(match.covered, 1);
+  assert.equal(match.rows[0].mentioned, true);
+  assert.equal(match.rows[0].github, 61);
+  assert.equal(match.rows[1].priority, 'Preferred');
+  const unscored = await (await request(other, '/match', post)).json();
+  assert.equal(unscored.covered, 0);
+  assert.equal(unscored.rows[0].mentioned, null);
+  assert.equal((await request(null, '/match', post)).status, 401);
+  assert.equal((await request(user, '/match', { text: ' ' })).status, 400);
   const separate = await (await request(other)).json();
   assert.equal(separate.resume, undefined);
   assert.equal(separate.quizzes[0].score, undefined);

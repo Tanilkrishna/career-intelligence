@@ -77,7 +77,8 @@ Create a `.env` file in the `backend/` directory:
 PORT=5000
 NODE_ENV=production
 MONGO_URI=your_mongodb_atlas_uri
-JWT_SECRET=your_ultra_secure_secret
+# Generate with openssl rand -hex 32 and paste the result here
+JWT_SECRET=
 HF_TOKEN=your_huggingface_api_token
 GITHUB_TOKEN=your_github_pat
 FRONTEND_URL=http://localhost:5173
@@ -108,3 +109,13 @@ The platform is built with a "Browser-Native Zero" philosophy—replacing all na
 
 ---
 *Created with ❤️ for the Engineering Community by the Career Intelligence Team.*
+
+### Job matching and assessments
+
+Use Dashboard → Assessments to review pasted resume text or take a three-question practice quiz. Only derived results and detected skill names are stored. Resubmit older resumes to enable skill matching.
+
+Dashboard → Job match compares a pasted posting with the signed-in account's evidence. The rule-based parser recognizes 23 skill names and common aliases. It can miss qualifications, negations and alternatives. Review detected priorities before acting on them. Coverage counts recognized skills with positive code-pattern evidence or at least two correct answers. It does not estimate interview or hiring probability.
+
+Production requires a unique JWT_SECRET of at least 32 bytes. Existing sessions need a fresh login after upgrading. Development uses a temporary key when a suitable secret is absent.
+
+Run backend tests with `npm test --prefix backend`. Set ASSESSMENT_TEST_URI to a local MongoDB test server to include the authenticated integration test. It creates and removes a uniquely named test database.

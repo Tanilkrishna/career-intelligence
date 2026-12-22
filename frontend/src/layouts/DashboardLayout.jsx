@@ -34,7 +34,7 @@ const DashboardLayout = () => {
   const navItems = [
     { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
-    { icon: Target, label: 'Gap Analysis', path: '/dashboard/gaps' },
+    { icon: Target, label: 'Job match', path: '/dashboard/gaps' },
     { icon: Briefcase, label: 'Recommendations', path: '/dashboard/recommendations' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
   ];

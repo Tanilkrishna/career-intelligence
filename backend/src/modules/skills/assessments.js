@@ -4,6 +4,7 @@ const { z } = require('zod');
 const User = require('../users/user.model');
 const Job = require('../jobs/jobRequirement.model');
 const UserSkill = require('./userSkill.model');
+const { extract, compare } = require('./jobMatch');
 const evaluate = require('./resume');
 
 const Result = mongoose.model('AssessmentResult', new mongoose.Schema({
@@ -56,7 +57,7 @@ router.post('/resume', async (req, res) => {
   const job = user.targetRole && await Job.findOne({ role: user.targetRole })
     .populate('requiredSkills.skillId', 'name');
   const names = job?.requiredSkills.map(item => item.skillId?.name).filter(Boolean) ?? [];
-  const resume = { ...evaluate(input.data, names), role: names.length ? user.targetRole : null };
+  const resume = { ...evaluate(input.data, names), skills: extract(input.data), role: names.length ? user.targetRole : null };
   await Result.updateOne({ userId }, { $set: { resume } }, { upsert: true });
   res.json(resume);
 });
@@ -74,6 +75,19 @@ router.post('/quiz/:id', async (req, res) => {
   const score = Math.round(100 * correct.filter(Boolean).length / questions.length);
   await Result.updateOne({ userId: req.user.id }, { $set: { ['quizzes.' + id]: score } }, { upsert: true });
   res.json({ score, correct });
+});
+
+router.post('/match', async (req, res) => {
+  const input = z.string().trim().min(3).max(15000).safeParse(req.body?.text);
+  if (!input.success) return res.status(400).json({ message: 'Enter 3 to 15,000 characters.' });
+  const userId = req.user.id;
+  const [result, skills] = await Promise.all([
+    Result.findOne({ userId }).lean(),
+    UserSkill.find({ userId }).populate('skillId', 'name').lean()
+  ]);
+  const scores = Object.fromEntries(Object.entries(quizzes).map(([id, quiz]) =>
+    [quiz.name, result?.quizzes?.[id]]));
+  res.json(compare(input.data, result?.resume, scores, skills));
 });
 
 module.exports = router;

@@ -1,3 +1,4 @@
+import JobMatch from './pages/JobMatch';
 import Assessments from './pages/Assessments';
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
@@ -49,7 +50,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'gaps',
-        element: <div className="text-white">Gap Analysis Details (Coming Soon)</div>
+        element: <JobMatch />
       },
       {
         path: 'recommendations',

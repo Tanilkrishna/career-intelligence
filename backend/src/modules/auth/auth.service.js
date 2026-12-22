@@ -75,7 +75,7 @@ exports.refresh = async (token) => {
   }
 
   try {
-    const decoded = jwtUtils.verifyToken(token);
+    const decoded = jwtUtils.verifyRefreshToken(token);
     
     // Ensure user still exists
     const user = await User.findById(decoded.id);

@@ -1,0 +1,40 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { extract, requirements, compare } = require('../src/modules/skills/jobMatch');
+const jwt = require('../src/shared/utils/jwt');
+
+test('aliases, duplicate mentions and section priorities', () => {
+  assert.deepEqual(extract('Node.js ReactJS next.js'), ['Node.js', 'React', 'Next.js']);
+  assert.deepEqual(extract('Reactive JavaScript, NoSQL'), ['JavaScript']);
+  assert.deepEqual(requirements('Preferred:\nDocker and MongoDB\nRequirements:\nDocker, NodeJS'), [
+    { name: 'Docker', priority: 'Required' },
+    { name: 'MongoDB', priority: 'Preferred' },
+    { name: 'Node.js', priority: 'Required' }
+  ]);
+});
+
+test('missing, low and positive evidence are distinct', () => {
+  const report = compare('React, Node.js, Docker, MongoDB', { skills: ['Docker'] },
+    { React: 0, MongoDB: 67 }, [
+      { skillId: { name: 'React' }, score: 20, evidence: [{ source: 'dependency', rawScore: 100 }] },
+      { skillId: { name: 'Node.js' }, score: 42, evidence: [{ source: 'code_patterns', rawScore: 60 }] }
+    ]);
+  assert.equal(report.covered, 2);
+  const react = report.rows.find(r => r.name === 'React');
+  assert.equal(react.quiz, 0);
+  assert.equal(react.supported, false);
+  const docker = report.rows.find(r => r.name === 'Docker');
+  assert.equal(docker.mentioned, true);
+  assert.equal(docker.github, null);
+  assert.equal(docker.supported, false);
+  assert.equal(compare('React', {}, {}, []).rows[0].mentioned, null);
+});
+
+test('access and refresh tokens cannot substitute for each other', () => {
+  const access = jwt.signAccessToken({ id: 'test' });
+  const refresh = jwt.signRefreshToken({ id: 'test' });
+  assert.equal(jwt.verifyToken(access).id, 'test');
+  assert.equal(jwt.verifyRefreshToken(refresh).id, 'test');
+  assert.throws(() => jwt.verifyToken(refresh));
+  assert.throws(() => jwt.verifyRefreshToken(access));
+});
