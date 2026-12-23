@@ -87,3 +87,13 @@ Job match creates a seven-day plan from recognized requirements. It prioritizes 
 ### Deployment checks
 
 Use Node 24. Run npm ci in backend and frontend separately. Configure NODE_ENV=production, MONGO_URI, FRONTEND_URL and JWT_SECRET on the API. Configure VITE_API_URL including /api/v1 before building the frontend. Run npm run build from frontend and serve dist with SPA fallback. Run npm start from backend. Probe GET /api/v1/ready for MongoDB connectivity. Production seeding skips the demo account. Check previously seeded databases for existing demo accounts before launch.
+
+### Background scan recovery
+
+New analysis jobs are stored in MongoDB with a normalized public GitHub target. The worker starts after database initialization and index creation. The database account needs permission to create indexes. The readiness endpoint waits for worker initialization. Keep a consistent JWT_SECRET across restarts to preserve login sessions.
+
+Each API process polls every two seconds and runs up to four scans concurrently. A partial unique index limits running jobs to one per account. Workers renew a 60-second claim every 20 seconds. After an interruption another worker can recover the job when that claim expires. Up to three scan attempts are allowed. Operational errors such as a missing repository end the job. Terminal jobs discard the stored target and lease details.
+
+A recovered scan may repeat GitHub reads. Score history uses the job ID to prevent duplicate score entries. Individual skill updates and the final score are separate writes, so a mid-scan crash may temporarily leave partially updated skills. Jobs queued before this upgrade lack a saved target and cannot be resumed. Drain old workers before rollout. Startup marks older unfinished legacy jobs failed if they have been idle for at least 15 minutes.
+
+The dashboard stores the accepted job ID in tab-scoped session storage. Reloading the same tab reconnects to status polling. Closing the tab does not stop the backend job. If polling times out after five minutes, refreshing the dashboard reconnects.

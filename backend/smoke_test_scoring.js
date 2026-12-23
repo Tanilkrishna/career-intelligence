@@ -18,23 +18,12 @@ async function runSmokeTest() {
 
     console.log(`Starting smoke test for user: ${user.email} (Target: ${user.targetRole})`);
 
-    // Create a job
-    const job = await AnalysisJob.create({
-      userId: user._id,
-      status: 'queued',
-      currentStep: 'Initializing Smoke Test',
-      progress: 0
-    });
-
-    console.log(`Job created: ${job._id}`);
-
-    // Manually run the processor for this job
-    // We use a React repo to see if it flags Backend Gaps correctly
-    await processAnalysisJob({
-      jobId: job._id,
-      userId: user._id,
-      githubUrl: 'https://github.com/facebook/react' 
-    });
+    const jobs = require('./src/modules/jobs/analysis.service');
+    await queue.initialize();
+    const job = await jobs.createAnalysisJob(user._id, 'facebook/react');
+    const claimed = await queue.claimNext(job._id);
+    if (!claimed) throw new Error('Job already claimed or user busy');
+    await processAnalysisJob(claimed);
 
     // Check final state
     const finalJob = await AnalysisJob.findById(job._id);

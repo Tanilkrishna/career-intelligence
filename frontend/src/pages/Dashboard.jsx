@@ -508,31 +508,52 @@ const Dashboard = () => {
   };
 
   const scanRequest = React.useRef(null);
-  React.useEffect(() => () => scanRequest.current?.abort(), []);
+  const account = user.id || user._id;
+  const pendingKey = account ? 'pending-analysis:' + account : null;
 
-  const runAnalysis = async () => {
-    if (!githubUrl.trim() || scanRequest.current) return;
+  const runAnalysis = async (resumeId) => {
+    if ((!resumeId && !githubUrl.trim()) || scanRequest.current) return;
     const controller = new AbortController();
     scanRequest.current = controller;
     const options = { signal: controller.signal, timeout: 15000 };
-    const loadingId = toast.loading('Evaluation started');
+    const loadingId = toast.loading(resumeId ? 'Reconnecting to evaluation' : 'Evaluation started');
     const cleanup = () => toast.dismiss(loadingId);
     controller.signal.addEventListener('abort', cleanup, { once: true });
     setAnalyzing(true);
     setAnalysisProgress(0);
-    setAnalysisStep('Starting analysis…');
+    setAnalysisStep(resumeId ? 'Reconnecting…' : 'Starting analysis…');
     let submitted = false;
     let completed = false;
     try {
-      const res = await apiClient.post('/analysis/run', { githubUrl }, options);
+      let jobId = resumeId;
+      if (!jobId) {
+        const res = await apiClient.post('/analysis/run', { githubUrl }, options);
+        jobId = res.data.data._id;
+        if (pendingKey) sessionStorage.setItem(pendingKey, jobId);
+      }
       submitted = true;
-      const jobId = res.data.data._id;
       const deadline = Date.now() + 5 * 60 * 1000;
       while (Date.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 1500));
         if (controller.signal.aborted) return;
-        const status = await apiClient.get('/analysis/status/' + jobId, options);
-        const job = status.data.data;
+        let job;
+        try {
+          const status = await apiClient.get('/analysis/status/' + jobId, options);
+          job = status.data.data;
+        } catch (err) {
+          if (controller.signal.aborted) return;
+          const code = err.response?.status;
+          if (!code || code >= 500 || code === 429) {
+            setAnalysisStep('Reconnecting to evaluation…');
+            await new Promise(resolve => setTimeout(resolve, code === 429 ? 15000 : 3000));
+            continue;
+          }
+          if (pendingKey && code === 404) sessionStorage.removeItem(pendingKey);
+          throw err;
+        }
+        if (pendingKey && ['failed', 'completed'].includes(job.status)) {
+          sessionStorage.removeItem(pendingKey);
+        }
         setAnalysisProgress(job.progress);
         setAnalysisStep(job.currentStep);
         if (job.status === 'failed') {
@@ -566,9 +587,18 @@ const Dashboard = () => {
         cleanup();
         setAnalyzing(false);
       }
-      scanRequest.current = null;
+      if (scanRequest.current === controller) scanRequest.current = null;
     }
   };
+
+  React.useEffect(() => {
+    const saved = pendingKey && sessionStorage.getItem(pendingKey);
+    if (saved && /^[a-f0-9]{24}$/i.test(saved)) runAnalysis(saved);
+    return () => {
+      scanRequest.current?.abort();
+      scanRequest.current = null;
+    };
+  }, [pendingKey]);
 
   if (dataLoading) return (
     <div className="flex h-full items-center justify-center">
@@ -681,7 +711,7 @@ const Dashboard = () => {
             disabled={analyzing}
           />
           <button 
-            onClick={runAnalysis}
+            onClick={() => runAnalysis()}
             disabled={analyzing || !githubUrl.trim()}
             className="flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-6 py-3 rounded-lg font-semibold shadow-lg shadow-blue-900/20 transition-all disabled:opacity-50 shrink-0"
           >

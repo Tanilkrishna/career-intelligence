@@ -20,15 +20,6 @@ test('normalize public GitHub targets and reject unsupported paths before enqueu
   for (const input of ['bad name', 'https://example.org/dev/app', 'dev/app/tree/main', 'dev/..']) {
     await assert.rejects(jobs.createAnalysisJob('dev', input), { statusCode: 400 });
   }
-  assert.equal(queue.getQueueLength(), 0);
-});
-
-test('skip busy accounts without changing their queued order', () => {
-  for (const [jobId, userId] of [[1,'a'],[2,'a'],[3,'b']]) queue.pushJob({ jobId, userId });
-  assert.equal(queue.popJob(new Set(['a'])).jobId, 3);
-  assert.equal(queue.popJob(new Set(['a'])), undefined);
-  assert.equal(queue.popJob().jobId, 1);
-  assert.equal(queue.popJob().jobId, 2);
 });
 
 test('a temporary GitHub error retries the read once', async t => {
@@ -75,7 +66,7 @@ test('failed and empty scans preserve previous results and status is owner scope
     calls.length = 0;
     const job = await jobs.createAnalysisJob(user.id, 'dev');
     await assert.rejects(jobs.getJobStatus(job.id, new mongoose.Types.ObjectId()), { statusCode: 404 });
-    await processAnalysisJob(queue.popJob());
+    await processAnalysisJob(await queue.claimNext());
     const status = await jobs.getJobStatus(job.id, user.id);
     const score = await Score.findOne({ userId: user.id });
     if (mode !== 'success') {
@@ -111,7 +102,7 @@ test('failed and empty scans preserve previous results and status is owner scope
     changed = expected === 3;
     reads.length = 0;
     const job = await jobs.createAnalysisJob(user.id, 'dev');
-    await processAnalysisJob(queue.popJob());
+    await processAnalysisJob(await queue.claimNext());
     assert.equal((await jobs.getJobStatus(job.id, user.id)).status, 'completed');
     assert.equal(reads.length, expected);
     const result = await UserSkill.findOne({ userId: user.id });

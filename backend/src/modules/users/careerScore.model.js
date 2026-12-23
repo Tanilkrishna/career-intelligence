@@ -10,6 +10,7 @@ const careerScoreSchema = new mongoose.Schema({
     engineeringBaseline: { type: Number, default: 0 }
   },
   history: [{
+    repoCount: Number,
     filesAnalyzed: Number,
     patternsDetected: Number,
     score: { type: Number, required: true },

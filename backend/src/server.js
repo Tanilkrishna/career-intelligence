@@ -61,6 +61,7 @@ app.options(/.*/, cors(corsOptions));
 
 const Skill = require('./modules/skills/skill.model');
 const seedData = require('../scripts/seed');
+const worker = require('./jobs/worker');
 
 // Connect to MongoDB with robust retry logic
 const connectDB = async () => {
@@ -79,6 +80,7 @@ const connectDB = async () => {
       console.log('🌱 Database appears empty. Running initial seed...');
       await seedData(false);
     }
+    await worker.start();
   } catch (err) {
     console.error('MongoDB connection error:', err.message);
     console.log('Retrying in 5 seconds...');
@@ -126,12 +128,10 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(morgan('dev')); // HTTP logging
 
-// Initialize background worker
-require('./jobs/worker');
 
 // API Versioning and Health Check
 app.get('/api/v1/ready', (req, res) => {
-  const ready = mongoose.connection.readyState === 1;
+  const ready = mongoose.connection.readyState === 1 && worker.ready();
   res.status(ready ? 200 : 503).json({ ready });
 });
 

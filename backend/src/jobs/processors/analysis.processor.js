@@ -2,7 +2,7 @@ const githubTarget = require('../../modules/jobs/githubTarget');
 const AppError = require('../../core/AppError');
 const { roleScore } = require('../../modules/skills/roleScore');
 const { applyGitHubScore, refreshMissingSkill } = require('../../modules/skills/githubScore');
-const AnalysisJob = require('../../modules/jobs/analysisJob.model');
+const queue = require('../queue');
 const UserSkill = require('../../modules/skills/userSkill.model');
 const Skill = require('../../modules/skills/skill.model');
 const CareerScore = require('../../modules/users/careerScore.model');
@@ -12,18 +12,47 @@ const User = require('../../modules/users/user.model');
 const JobRequirement = require('../../modules/jobs/jobRequirement.model');
 const userService = require('../../modules/users/user.service');
 
-exports.processAnalysisJob = async (jobData) => {
-  const { jobId, userId, githubUrl } = jobData;
-  const job = await AnalysisJob.findOne({ _id: jobId, userId });
-  if (!job) return;
+async function complete(job, repoCount, totalPatterns) {
+  await queue.update(job, {
+    status: 'completed', progress: 100, currentStep: 'Completed',
+    metadata: { repoCount, totalPatterns }
+  });
+}
 
+exports.processAnalysisJob = async (job) => {
+  if (!job?.leaseToken) throw new Error('A claimed analysis job is required');
+  const { _id: jobId, userId, target: githubUrl } = job;
+  let lost = false;
+  const heartbeat = setInterval(async () => {
+    try {
+      await queue.update(job);
+    } catch (error) {
+      lost = true;
+    }
+  }, queue.LEASE_MS / 3);
+  const check = async (currentStep, progress) => {
+    if (lost) throw new queue.LostLease();
+    await queue.update(job, currentStep ? { currentStep, progress } : {});
+  };
 
   try {
+    await check();
+    // The history subdocument ID is the job ID. A restart after the score
+    // write only needs to acknowledge completion, even if GitHub is down.
+    const committed = await CareerScore.findOne(
+      { userId, 'history._id': jobId }, { 'history.$': 1 }
+    ).lean();
+    if (committed) {
+      const entry = committed.history[0];
+      await complete(job, entry.repoCount, entry.patternsDetected);
+      return;
+    }
+    if (job.attempts > 3) throw new AppError('Scan interrupted repeatedly. Please run it again.', 503);
     const user = await User.findById(userId);
     if (!user) throw new Error("User not found");
 
     const { username, specificRepo } = githubTarget(githubUrl);
-    await updateJob(job, 'Reading public repository metadata...', 20);
+    await check('Reading public repository metadata...', 20);
     const repos = specificRepo ? [{ name: specificRepo }]
       : (await githubProvider.fetchUserRepos(username))
         .filter(repo => !repo.private && repo.size !== 0).slice(0, 5);
@@ -33,7 +62,7 @@ exports.processAnalysisJob = async (jobData) => {
     for (const repo of repos) {
       repo.tree = await githubProvider.fetchRepoTree(username, repo.name, repo.default_branch);
     }
-    await updateJob(job, 'Reading dependencies and source files...', 35);
+    await check('Reading dependencies and source files...', 35);
     const dependencies = await githubProvider.getDependencies(username, repos);
     const codeEvidence = specificRepo
       ? await codeAnalysisService.getRepoEvidence(username, specificRepo, repos[0].tree)
@@ -43,7 +72,7 @@ exports.processAnalysisJob = async (jobData) => {
     }
 
     // 2. Evaluate Skills
-    await updateJob(job, 'Calculating skill competency scores...', 70);
+    await check('Calculating skill competency scores...', 70);
     
     const [masterSkills, saved] = await Promise.all([Skill.find(), UserSkill.find({ userId })]);
     const previous = new Map(saved.map(record => [String(record.skillId), record]));
@@ -56,17 +85,21 @@ exports.processAnalysisJob = async (jobData) => {
       const evidence = skill.normalizedAliases.map(alias => codeEvidence[alias])
         .find(item => item?.usageCount > 0);
       if (!isPresent && !evidence) {
-        if (existing && refreshMissingSkill(existing, username, specificRepo)) await existing.save();
+        if (existing && refreshMissingSkill(existing, username, specificRepo)) {
+          await check();
+          await existing.save();
+        }
         continue;
       }
 
       const record = existing || new UserSkill({ userId, skillId: skill._id });
       applyGitHubScore(record, isPresent, evidence, username, specificRepo);
+      await check();
       evaluatedSkills.push(await record.save());
     }
 
     // 3. Compute Weighted CareerScore
-    await updateJob(job, 'Applying role-weighted model...', 90);
+    await check('Applying role-weighted model...', 90);
     
     const jobReq = await JobRequirement.findOne({ role: user.targetRole });
     const { coreScore, depthBonus } = roleScore(
@@ -78,41 +111,27 @@ exports.processAnalysisJob = async (jobData) => {
     
     const totalPatterns = Object.values(codeEvidence)
       .reduce((sum, entry) => sum + (entry.usageCount || 0), 0);
-    await CareerScore.findOneAndUpdate(
-      { userId },
-      { 
-        $set: {
-          score: Math.min(1000, computedCareerScore), 
-          breakdown: { 
-            core: Math.round(coreScore), 
-            depth: Math.round(depthBonus), 
-            momentum: Math.round(momentum),
-            engineeringBaseline: codeEvidence.engineeringBaseline?.score || 0
-          } 
-        },
-        $push: {
-          history: {
-            filesAnalyzed: codeEvidence.sample?.parsedFiles,
-            patternsDetected: totalPatterns,
-            score: Math.min(1000, computedCareerScore),
-            breakdown: { 
-              core: Math.round(coreScore), 
-              depth: Math.round(depthBonus), 
-              momentum: Math.round(momentum),
-              engineeringBaseline: codeEvidence.engineeringBaseline?.score || 0
-            },
-            createdAt: new Date()
-          }
-        }
+    const repoCount = codeEvidence.sample.reposParsed;
+    const score = Math.min(1000, computedCareerScore);
+    const breakdown = {
+      core: coreScore, depth: depthBonus, momentum,
+      engineeringBaseline: codeEvidence.engineeringBaseline?.score || 0
+    };
+    await check();
+    // Atomically guard both current score and history against a replay.
+    await CareerScore.updateOne(
+      { userId, 'history._id': { $ne: jobId } },
+      {
+        $set: { score, breakdown },
+        $push: { history: {
+          _id: jobId, repoCount, filesAnalyzed: codeEvidence.sample.parsedFiles,
+          patternsDetected: totalPatterns, score, breakdown, createdAt: new Date()
+        } }
       },
       { upsert: true }
     );
+    await complete(job, repoCount, totalPatterns);
 
-    job.metadata = { repoCount: codeEvidence.sample?.reposParsed ?? 0, totalPatterns };
-
-    // Step 6: Update AnalysisJob to completed
-    await updateJob(job, 'Completed', 100, 'completed');
-    
     // A streak failure must never replay an already committed score.
     try {
       await userService.updateActivityStreak(userId);
@@ -120,17 +139,13 @@ exports.processAnalysisJob = async (jobData) => {
       console.warn('[Processor] Activity streak update failed', error.name);
     }
   } catch (error) {
+    if (error instanceof queue.LostLease || lost) return;
+    // A database failure can have an unknown commit outcome. Leave the
+    // lease to expire so the next claim checks the score before retrying.
+    if (!error.isOperational && job.attempts <= 3) throw error;
     const message = error.isOperational ? error.message : 'Analysis could not finish. Please try again.';
-    console.error('[Processor] Job failed', jobId, error.name);
-    await updateJob(job, 'Failed', job.progress, 'failed', message);
+    await queue.update(job, { currentStep: 'Failed', status: 'failed', error: message });
+  } finally {
+    clearInterval(heartbeat);
   }
 };
-
-// Helper to update job status
-async function updateJob(job, step, progress, status = 'running', errorMsg = null) {
-  job.currentStep = step;
-  job.progress = progress;
-  job.status = status;
-  if (errorMsg) job.error = errorMsg;
-  await job.save();
-}

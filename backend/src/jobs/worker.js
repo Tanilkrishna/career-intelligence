@@ -1,17 +1,31 @@
-const { popJob } = require('./queue');
+const mongoose = require('mongoose');
+const queue = require('./queue');
 const { processAnalysisJob } = require('./processors/analysis.processor');
 
-const activeUsers = new Set();
-setInterval(async () => {
-  const job = popJob(activeUsers);
-  if (!job) return;
-  const key = String(job.userId);
-  activeUsers.add(key);
+let timer;
+let claiming = false;
+let running = 0;
+
+async function tick() {
+  if (claiming || running >= 4 || mongoose.connection.readyState !== 1) return;
+  claiming = true;
   try {
-    await processAnalysisJob(job);
-  } catch (error) {
-    console.error('[Worker] Could not persist job state', job.jobId, error.name);
+    const job = await queue.claimNext();
+    if (!job) return;
+    running++;
+    processAnalysisJob(job)
+      .catch(err => console.error('[Worker] Job will be recoverable after lease expiry', err.name))
+      .finally(() => { running--; });
+  } catch (err) {
+    console.error('[Worker] Claim failed', err.name);
   } finally {
-    activeUsers.delete(key);
+    claiming = false;
   }
-}, 2000);
+}
+
+exports.start = async () => {
+  if (timer) return;
+  await queue.initialize();
+  if (!timer) timer = setInterval(tick, 2000);
+};
+exports.ready = () => Boolean(timer);
