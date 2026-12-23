@@ -12,7 +12,7 @@ function Evidence({ row }) {
     <div className="flex flex-wrap items-center gap-2">
       <Icon size={18} className={row.supported ? 'text-teal-300' : 'text-amber-300'} />
       <strong>{row.name}</strong>
-      <span className="ml-auto text-xs text-gray-300">{row.supported ? 'Evidence found' : 'Needs evidence'}</span>
+      <span className="ml-auto text-xs text-gray-300">{row.status}</span>
     </div>
     <div className="flex flex-wrap gap-2 text-xs text-gray-300">
       <span>Resume · {row.mentioned === null ? 'Unknown' : row.mentioned ? 'Mentioned' : 'Missing'}</span>
@@ -34,7 +34,7 @@ function Results({ report }) {
     <div className="h-2 bg-gray-700 rounded-full my-3">
       <div className="h-full rounded-full bg-teal-400" style={{width: 100 * covered / rows.length + '%'}} />
     </div>
-    <p className="text-sm text-gray-300">Counts a detected code pattern or at least two correct quiz answers. Resume mentions alone do not count. This measures evidence, not hiring odds.</p>
+    <p className="text-sm text-gray-300">A code pattern or two correct practice answers count toward coverage. A conflicting quiz result leaves the skill open. Coverage does not establish proficiency or authorship.</p>
     {['Required', 'Preferred', 'Unspecified'].map(priority => {
       const group = rows.filter(r => r.priority === priority);
       return group.length > 0 && <section key={priority}>

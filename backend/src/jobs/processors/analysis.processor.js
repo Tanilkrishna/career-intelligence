@@ -69,7 +69,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
       const isPresent = dependencies.some(dep => {
         const normDep = dep.toLowerCase().replace(/[^a-z0-9]/g, '');
         return skill.normalizedAliases.some(alias => 
-          normDep === alias || normDep.startsWith(alias) || normDep.endsWith(alias)
+          normDep === alias
         );
       });
 

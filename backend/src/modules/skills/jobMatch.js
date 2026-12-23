@@ -37,9 +37,21 @@ const required = /\b(required|requirements|must[- ]haves?|essential|minimum qual
 function requirements(text) {
   const found = new Map();
   let section = 'Unspecified';
-  for (const line of text.split(/\n|;|\.\s+|,\s*(?=(?:preferred|optional|bonus|required|nice to have)\b)/i)) {
+  // Split independent clauses without splitting ordinary skill lists.
+  const clauses = text.split(/\n|;|\.\s+|\s+but\s+|,\s*(?=(?:preferred|optional|bonus|required|nice to have)\b)/i);
+  for (const line of clauses) {
     const clean = line.replace(/^[\s#*•-]+/, '').trim();
     if (!clean) continue;
+    if (/^(?:benefits|about us|what we offer|perks)\s*:?$/i.test(clean)) {
+      section = 'Ignore';
+      continue;
+    }
+    if (/^(?:responsibilities|qualifications|skills|tech stack)\s*:?$/i.test(clean)) {
+      section = 'Unspecified';
+      continue;
+    }
+    if (/\bnot (?:required|needed|necessary|mandatory)\b|\bno (?:prior )?.{0,80}\b(?:required|needed|necessary)\b/i.test(clean)
+        && !optional.test(clean)) continue;
     const heading = clean.split(':')[0];
     if ((clean.includes(':') || !extract(clean).length) && heading.length < 50) {
       if (optional.test(heading)) section = 'Preferred';
@@ -47,6 +59,7 @@ function requirements(text) {
       else if (/^(benefits|about us|responsibilities|what we offer)$/i.test(heading)) section = 'Unspecified';
     }
     const priority = optional.test(clean) ? 'Preferred' : required.test(clean) ? 'Required' : section;
+    if (priority === 'Ignore') continue;
     for (const name of extract(clean)) {
       const previous = found.get(name);
       if (!previous || priority === 'Required' || previous === 'Unspecified') found.set(name, priority);
@@ -59,16 +72,44 @@ function compare(text, resume, quizzes, skills) {
   const rows = requirements(text).map(({ name, priority }) => {
     const record = skills.find(s => s.skillId?.name === name);
     const patterns = record?.evidence?.find(e => e.source === 'code_patterns');
-    const code = patterns?.rawScore > 0;
+    const outdated = name === 'React' && patterns?.rawScore > 0 && !patterns.metadata?.bindingChecked;
+    const code = !outdated && patterns?.rawScore > 0;
     const quiz = quizzes[name] ?? null;
     const mentioned = resume?.skills?.includes(name) ?? null;
-    const supported = code || quiz >= 67;
-    return { name, priority, mentioned, quiz, code, supported,
-      github: record?.score ?? null,
-      action: supported
-        ? (mentioned === false ? 'Describe your work with ' + name + ' in a resume bullet.' : 'Prepare a project example for your interview.')
-        : quiz !== null ? 'Review missed questions and retake the skill check.'
-        : 'Add a small project using ' + name + ' and document how to run it.' };
+    const passed = quiz >= 67;
+    const conflict = code && quiz !== null && !passed;
+    const supported = !conflict && (code || passed);
+    let status = 'No evidence yet';
+    let action = 'Document a small ' + name + ' example you can explain.';
+    if (conflict) {
+      status = 'Mixed evidence';
+      action = 'Walk through your ' + name + ' code and revisit missed quiz questions before relying on this match.';
+    } else if (code && passed) {
+      status = 'Code and quiz';
+      action = 'Prepare a project example and explain one trade-off.';
+    } else if (code) {
+      status = 'Code pattern only';
+      action = 'Check that you authored the matched code and can explain it.';
+    } else if (passed) {
+      status = 'Practice quiz only';
+      action = 'Show a working ' + name + ' example before claiming practical experience.';
+    } else if (outdated) {
+      status = 'Rescan needed';
+      action = 'Run GitHub analysis again to check React hook origins.';
+    } else if (quiz !== null) {
+      status = 'Practice needed';
+      action = 'Review missed questions and retake the skill check.';
+    } else if (mentioned) {
+      status = 'Resume mention only';
+      action = 'Link your ' + name + ' claim to a concrete example you worked on.';
+    } else if (record) {
+      status = 'Dependency only';
+    }
+    if (code && !conflict && mentioned === false) {
+      action = 'If this is your work, describe the ' + name + ' contribution in a resume bullet.';
+    }
+    return { name, priority, mentioned, quiz, code, supported, status, action,
+      github: outdated ? null : record?.score ?? null };
   });
   return { rows, covered: rows.filter(r => r.supported).length };
 }

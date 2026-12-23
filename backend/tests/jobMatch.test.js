@@ -50,3 +50,20 @@ test('weekly plan prioritizes required gaps and respects study time', () => {
   assert.deepEqual(plan([], 10), []);
   assert.equal(plan(rows)[0].minutes, 30);
 });
+
+test('negative qualifications and perks do not inflate requirements', () => {
+  assert.deepEqual(requirements('Required: React\nDocker is not required\nBenefits\nAWS credits\nPreferred: SQL'),
+    [{ name: 'React', priority: 'Required' }, { name: 'SQL', priority: 'Preferred' }]);
+});
+
+test('mixed evidence and superseded React scans stay open', () => {
+  const evidence = { source: 'code_patterns', rawScore: 100, metadata: {} };
+  const skills = [{ skillId: { name: 'React' }, score: 80, evidence: [evidence] }];
+  const match = quiz => compare('React', { skills: ['React'] }, quiz, skills).rows[0];
+  assert.equal(match({}).status, 'Rescan needed');
+  evidence.metadata.bindingChecked = true;
+  assert.equal(match({ React: 33 }).supported, false);
+  assert.equal(match({ React: 33 }).status, 'Mixed evidence');
+  assert.equal(match({ React: 67 }).status, 'Code and quiz');
+  assert.equal(match({}).status, 'Code pattern only');
+});

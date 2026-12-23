@@ -114,7 +114,7 @@ The platform is built with a "Browser-Native Zero" philosophy—replacing all na
 
 Use Dashboard → Assessments to review pasted resume text or take a three-question practice quiz. Only derived results and detected skill names are stored. Resubmit older resumes to enable skill matching.
 
-Dashboard → Job match compares a pasted posting with the signed-in account's evidence. The rule-based parser recognizes 23 skill names and common aliases. It can miss qualifications, negations and alternatives. Review detected priorities before acting on them. Coverage counts recognized skills with positive code-pattern evidence or at least two correct answers. It does not estimate interview or hiring probability.
+Dashboard → Job match compares a pasted posting with the signed-in account's evidence. The rule-based parser recognizes 23 skill names and common aliases. It can miss qualifications, negations and alternatives. Review detected priorities before acting on them. Coverage counts a current code pattern or at least two correct practice answers. Conflicting code and quiz results remain open. Rescan older React results to check hook origins. It does not estimate interview or hiring probability.
 
 Production requires a unique JWT_SECRET of at least 32 bytes. Existing sessions need a fresh login after upgrading. Development uses a temporary key when a suitable secret is absent.
 

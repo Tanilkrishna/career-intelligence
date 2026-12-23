@@ -2,15 +2,67 @@ const githubProvider = require('../providers/github.provider');
 const parser = require('@babel/parser');
 const traverse = require('@babel/traverse').default;
 
+// Resolve the actual binding at the call site, including aliases and shadowing.
+function reactHook(path) {
+  const callee = path.node.callee;
+  const member = callee.type === 'MemberExpression' && !callee.computed;
+  const ref = member ? callee.object : callee;
+  if (ref.type !== 'Identifier') return;
+  const binding = path.scope.getBinding(ref.name);
+  if (!binding?.constant) return;
+  const source = binding.path;
+  if (source.parentPath.isImportDeclaration() && source.parent.source.value === 'react') {
+    if (member && (source.isImportDefaultSpecifier() || source.isImportNamespaceSpecifier())) {
+      return callee.property.name;
+    }
+    if (!member && source.isImportSpecifier()) return source.node.imported.name;
+  }
+  if (!source.isVariableDeclarator()) return;
+  const { init, id } = source.node;
+  if (init?.type !== 'CallExpression' || init.callee.name !== 'require' ||
+      init.arguments[0]?.value !== 'react' || source.scope.hasBinding('require')) return;
+  if (member && id.type === 'Identifier') return callee.property.name;
+  if (!member && id.type === 'ObjectPattern') {
+    return id.properties.find(p => p.value?.name === ref.name)?.key.name;
+  }
+}
+
+const hookDepth = new Map([
+  ['useState', 1], ['useEffect', 1], ['useRef', 1], ['useContext', 2],
+  ['useCallback', 2], ['useMemo', 2], ['useReducer', 2], ['useLayoutEffect', 2]
+]);
+
+function scanReact(content, file, result) {
+  let ast;
+  try {
+    ast = parser.parse(content, {
+      sourceType: 'unambiguous',
+      plugins: ['typescript', 'decorators-legacy', ...(file.endsWith('.ts') ? [] : ['jsx'])]
+    });
+  } catch {
+    return; // Unparseable files cannot substantiate a code match.
+  }
+  const before = result.usageCount;
+  traverse(ast, {
+    CallExpression(path) {
+      const name = reactHook(path);
+      if (!hookDepth.has(name)) return;
+      const fn = path.getFunctionParent();
+      const owner = fn?.node.id?.name ?? fn?.parentPath.node.id?.name;
+      const custom = /^use[A-Z]/.test(owner ?? '');
+      result.usageCount++;
+      result.depth = Math.max(result.depth, custom ? 3 : hookDepth.get(name));
+      result.patterns.add(name);
+      if (custom) result.patterns.add('customHooks');
+      if (result.proofs.length < 20) {
+        result.proofs.push({ pattern: name, file, line: path.node.loc.start.line });
+      }
+    }
+  });
+  if (result.usageCount > before) result.filesAnalyzed++;
+}
+
 const PATTERNS = {
-  'react': [
-    { name: 'useState', regex: /useState\(/g, depth: 1 },
-    { name: 'useEffect', regex: /useEffect\(/g, depth: 1 },
-    { name: 'useContext', regex: /useContext\(/g, depth: 2 },
-    { name: 'useMemo', regex: /useMemo\(/g, depth: 2 },
-    { name: 'useCallback', regex: /useCallback\(/g, depth: 2 },
-    { name: 'customHooks', regex: /use[A-Z]\w+\(/g, depth: 3 }
-  ],
   'express': [
     { name: 'Router', regex: /express\.Router\(\)/g, depth: 2 },
     { name: 'Middleware', regex: /app\.use\(.*next.*\)/g, depth: 3 },
@@ -49,7 +101,7 @@ class CodeAnalysisService {
         .slice(0, 8);
 
       const evidence = {
-        react: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+        react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
         express: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
         mongoose: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
         architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
@@ -59,50 +111,22 @@ class CodeAnalysisService {
         const content = await githubProvider.fetchFileContent(username, repoName, file.path);
         if (!content) continue;
 
-        const lines = content.split('\n');
-        let fileHadEvidence = false;
-
-        // Phase 1: Regex Scan
-        Object.entries(PATTERNS).forEach(([tech, techPatterns]) => {
-          techPatterns.forEach(p => {
-            const matches = content.match(p.regex);
-            if (matches) {
-              evidence[tech].usageCount += matches.length;
-              evidence[tech].patterns.add(p.name);
-              evidence[tech].depth = Math.max(evidence[tech].depth, p.depth);
-              fileHadEvidence = true;
-
-              // Extract proof (file + line)
-              lines.forEach((line, index) => {
-                if (p.regex.test(line)) {
-                  // Avoid pushing too many duplicate proofs for the same pattern in same file
-                  if (evidence[tech].proofs.length < 20) {
-                    evidence[tech].proofs.push({
-                      pattern: p.name,
-                      file: file.path,
-                      line: index + 1,
-                      snippet: line.trim().substring(0, 100)
-                    });
-                  }
-                }
-              });
+        scanReact(content, file.path, evidence.react);
+        for (const [tech, patterns] of Object.entries(PATTERNS)) {
+          const result = evidence[tech];
+          const before = result.usageCount;
+          for (const pattern of patterns) {
+            for (const match of content.matchAll(pattern.regex)) {
+              result.usageCount++;
+              result.patterns.add(pattern.name);
+              result.depth = Math.max(result.depth, pattern.depth);
+              if (result.proofs.length < 20) {
+                const line = content.slice(0, match.index).split('\n').length;
+                result.proofs.push({ pattern: pattern.name, file: file.path, line });
+              }
             }
-          });
-        });
-
-        if (fileHadEvidence) {
-          Object.keys(evidence).forEach(tech => {
-            if (content.toLowerCase().includes(tech)) {
-              evidence[tech].filesAnalyzed++;
-            }
-          });
-        }
-
-        // Phase 2: Targeted AST Analysis
-        if (evidence.react.usageCount > 0 || evidence.express.usageCount > 0) {
-          const astDepth = this.deepASTAnalysis(content);
-          if (astDepth.react) evidence.react.depth = Math.max(evidence.react.depth, astDepth.react);
-          if (astDepth.express) evidence.express.depth = Math.max(evidence.express.depth, astDepth.express);
+          }
+          if (result.usageCount > before) result.filesAnalyzed++;
         }
       }
 
@@ -115,39 +139,6 @@ class CodeAnalysisService {
       console.error(`[CodeAnalysis] Failed to analyze ${repoName}:`, error.message);
       return null;
     }
-  }
-
-  deepASTAnalysis(code) {
-    const depths = { react: 0, express: 0 };
-    try {
-      const ast = parser.parse(code, {
-        sourceType: 'module',
-        plugins: ['jsx', 'typescript', 'decorators-legacy']
-      });
-
-      traverse(ast, {
-        CallExpression(path) {
-          const callee = path.node.callee;
-
-          // React Depth
-          if (callee.type === 'Identifier') {
-            if (callee.name.startsWith('use') && !['useState', 'useEffect'].includes(callee.name)) {
-              depths.react = Math.max(depths.react, 3); // Custom Hook Mastery
-            }
-          }
-
-          // Express Depth
-          if (callee.type === 'MemberExpression' && callee.property.name === 'use') {
-            if (path.node.arguments.length >= 2) {
-              depths.express = Math.max(depths.express, 3); // Advanced Middleware usage
-            }
-          }
-        }
-      });
-    } catch (e) {
-      // Ignore parse errors for single files
-    }
-    return depths;
   }
 
   async getEngineeringBaseline(username, repos) {
@@ -210,6 +201,7 @@ class CodeAnalysisService {
           if (!aggregated[tech]) {
             aggregated[tech] = { usageCount: 0, patterns: new Set(), maxDepth: 0, repos: new Set(), filesAnalyzed: 0, proofs: [] };
           }
+          if (data.bindingChecked) aggregated[tech].bindingChecked = true;
           aggregated[tech].usageCount += data.usageCount;
           aggregated[tech].filesAnalyzed += data.filesAnalyzed;
           data.patterns.forEach(p => aggregated[tech].patterns.add(p));

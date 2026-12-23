@@ -15,7 +15,7 @@ function applyGitHubScore(record, present, evidence, username, specificRepo) {
     {
       source: 'code_patterns',
       rawScore: Math.round((usage + depth) / 2),
-      metadata: { usage, depth, repos: repos.map(name => username + '/' + name) }
+      metadata: { usage, depth, bindingChecked: evidence?.bindingChecked === true, repos: repos.map(name => username + '/' + name) }
     }
   ];
 }
