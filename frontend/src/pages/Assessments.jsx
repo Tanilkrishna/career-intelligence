@@ -88,6 +88,21 @@ export default function Assessments() {
     return () => controller.abort();
   }, []);
 
+  async function importPdf(event) {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+    input.value = '';
+    setBusy(true);
+    setError('');
+    try {
+      const { readResume } = await import('../resumePdf');
+      input.form.elements.resume.value = await readResume(file);
+    } catch (err) {
+      setError(err.name === 'Error' ? err.message : 'Cannot read this PDF. Try an unlocked PDF or paste the text.');
+    } finally { setBusy(false); }
+  }
+
   async function review(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -108,11 +123,16 @@ export default function Assessments() {
       <form onSubmit={review} className={panel}>
         <h2 className="text-xl font-semibold">Resume review</h2>
         <p className="text-sm text-gray-300">Paste 100–15,000 characters for a rule-based review. Only your latest report is saved. We discard the text after scoring.</p>
+        <label className="block text-sm text-indigo-200">Import PDF · up to 5 MB and 10 pages
+          <input type="file" accept=".pdf,application/pdf" onChange={importPdf} disabled={busy}
+            className="block mt-2 w-full file:rounded-lg file:bg-indigo-950 file:text-indigo-200 file:p-2 file:mr-3" />
+        </label>
+        <p className="text-xs text-gray-400">PDFs are read in your browser. Check the extracted text before submitting it for review.</p>
         <textarea name="resume" aria-label="Resume text" required minLength={100} maxLength={15000}
           readOnly={busy} rows={7} placeholder="Paste your resume here…"
           className="w-full rounded-xl bg-gray-950 p-4 border border-gray-700 text-sm" />
         {error && <p role="alert">{error}</p>}
-        <button className={button} disabled={busy}>{busy ? 'Reviewing…' : 'Review resume'}</button>
+        <button className={button} disabled={busy}>{busy ? 'Processing…' : 'Review resume'}</button>
       </form>
       {data.resume && <Report report={data.resume} />}
     </div>

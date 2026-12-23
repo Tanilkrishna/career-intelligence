@@ -72,7 +72,7 @@ const seedData = async (shouldExit = true) => {
 
     // 3. Seed Users (Idempotent & Password Hashing)
     console.log('\n[Seed] Seeding users...');
-    for (const u of usersData) {
+    for (const u of (process.env.NODE_ENV === 'production' ? [] : usersData)) {
       const passwordHash = await bcrypt.hash(u.rawPassword, 10);
       
       await User.findOneAndUpdate(

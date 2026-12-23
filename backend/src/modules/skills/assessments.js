@@ -14,6 +14,7 @@ const Result = mongoose.model('AssessmentResult', new mongoose.Schema({
 }));
 
 // IDs are stable database keys, including for skills whose names contain dots.
+const weeklyPlan = require('./weeklyPlan');
 const quizzes = {
   react: { name: 'React', questions: [
     ['Which key stays stable when a list is reordered?', ['Array index', 'Record ID', 'Random number'], 1],
@@ -24,6 +25,21 @@ const quizzes = {
     ['Which operation blocks the event loop?', ['fs.promises.readFile', 'setTimeout', 'fs.readFileSync'], 2],
     ['Where can CPU-heavy JavaScript run off the main thread?', ['Worker thread', 'Promise executor', 'process.nextTick'], 0],
     ['When write() returns false, which event signals you can resume?', ['finish', 'drain', 'close'], 1]
+  ] },
+  typescript: { name: 'TypeScript', questions: [
+    ['Which type requires narrowing before property access?', ['any', 'unknown', 'never[]'], 1],
+    ['Which utility makes all properties optional?', ['Partial<T>', 'Required<T>', 'Pick<T, K>'], 0],
+    ['What does a type assertion do at runtime?', ['Validates the value', 'Converts the value', 'Nothing'], 2]
+  ] },
+  javascript: { name: 'JavaScript', questions: [
+    ['Which comparison avoids type coercion?', ['==', '=', '==='], 2],
+    ['What does an async function return?', ['A Promise', 'A generator', 'A timer'], 0],
+    ['Which array method returns a new array of matching items?', ['find', 'filter', 'push'], 1]
+  ] },
+  express: { name: 'Express', questions: [
+    ['Which middleware parses JSON request bodies?', ['express.static()', 'express.json()', 'express.text()'], 1],
+    ['Where is the id from /users/:id stored?', ['req.params.id', 'req.body.id', 'req.query.id'], 0],
+    ['How many arguments identify error middleware?', ['Two', 'Three', 'Four'], 2]
   ] },
   mongo: { name: 'MongoDB', questions: [
     ['Which operator increments a counter atomically?', ['$set', '$inc', '$push'], 1],
@@ -87,7 +103,9 @@ router.post('/match', async (req, res) => {
   ]);
   const scores = Object.fromEntries(Object.entries(quizzes).map(([id, quiz]) =>
     [quiz.name, result?.quizzes?.[id]]));
-  res.json(compare(input.data, result?.resume, scores, skills));
+  const report = compare(input.data, result?.resume, scores, skills);
+  const user = await User.findById(userId).select('dailyTime');
+  res.json({ ...report, plan: weeklyPlan(report.rows, user?.dailyTime) });
 });
 
 module.exports = router;

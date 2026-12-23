@@ -38,3 +38,15 @@ test('access and refresh tokens cannot substitute for each other', () => {
   assert.throws(() => jwt.verifyToken(refresh));
   assert.throws(() => jwt.verifyRefreshToken(access));
 });
+
+test('weekly plan prioritizes required gaps and respects study time', () => {
+  const plan = require('../src/modules/skills/weeklyPlan');
+  const rows = compare('Preferred: Docker\nRequired: React, Node.js', {}, { React: 100 }, []).rows;
+  const week = plan(rows, 45);
+  assert.equal(week.length, 7);
+  assert.match(week[0].task, /Node.js/);
+  assert.match(week[3].task, /Docker/);
+  assert.ok(week.every(day => day.minutes === 45));
+  assert.deepEqual(plan([], 10), []);
+  assert.equal(plan(rows)[0].minutes, 30);
+});

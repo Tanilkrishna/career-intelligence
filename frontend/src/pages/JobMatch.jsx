@@ -42,6 +42,15 @@ function Results({ report }) {
         <ul>{group.map(row => <Evidence key={row.name} row={row} />)}</ul>
       </section>;
     })}
+    <section className="my-5 rounded-xl bg-indigo-950/40 p-4">
+      <h3 className="font-semibold mb-3">Your seven-day plan</h3>
+      <ol className="space-y-3">
+        {report.plan.map(item => <li key={item.day} className="text-sm">
+          <span className="block text-xs text-teal-300">Day {item.day} · {item.minutes} min</span>
+          {item.task}
+        </li>)}
+      </ol>
+    </section>
     <Link className="inline-flex gap-2 items-center text-teal-300" to="/dashboard/assessments">
       Review resume or take a quiz <ArrowRight size={16} />
     </Link>

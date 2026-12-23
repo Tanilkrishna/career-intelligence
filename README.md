@@ -119,3 +119,13 @@ Dashboard → Job match compares a pasted posting with the signed-in account's e
 Production requires a unique JWT_SECRET of at least 32 bytes. Existing sessions need a fresh login after upgrading. Development uses a temporary key when a suitable secret is absent.
 
 Run backend tests with `npm test --prefix backend`. Set ASSESSMENT_TEST_URI to a local MongoDB test server to include the authenticated integration test. It creates and removes a uniquely named test database.
+
+### PDF import, practice and weekly planning
+
+Assessments reads text PDFs locally using PDF.js (5 MB, 10 pages maximum). Review extracted text before submitting. Scans need external OCR or manual entry. Practice quizzes cover React, Node.js, MongoDB, Express, JavaScript and TypeScript.
+
+Job match creates a seven-day plan from recognized requirements. It prioritizes required evidence gaps, then unspecified and preferred skills. Daily sessions use the profile time budget up to 120 minutes, defaulting to 30 minutes. Plans are regenerated on comparison and are not stored.
+
+### Deployment checks
+
+Use Node 24. Run npm ci in backend and frontend separately. Configure NODE_ENV=production, MONGO_URI, FRONTEND_URL and JWT_SECRET on the API. Configure VITE_API_URL including /api/v1 before building the frontend. Run npm run build from frontend and serve dist with SPA fallback. Run npm start from backend. Probe GET /api/v1/ready for MongoDB connectivity. Production seeding skips the demo account. Check previously seeded databases for existing demo accounts before launch.

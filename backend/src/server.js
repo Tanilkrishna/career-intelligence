@@ -130,6 +130,11 @@ app.use(morgan('dev')); // HTTP logging
 require('./jobs/worker');
 
 // API Versioning and Health Check
+app.get('/api/v1/ready', (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
+});
+
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({ status: 'OK', message: 'Career Intelligence API is running' });
 });
