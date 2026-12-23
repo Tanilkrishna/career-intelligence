@@ -4,7 +4,7 @@ const { z } = require('zod');
 const User = require('../users/user.model');
 const Job = require('../jobs/jobRequirement.model');
 const UserSkill = require('./userSkill.model');
-const { extract, compare } = require('./jobMatch');
+const { compare } = require('./jobMatch');
 const evaluate = require('./resume');
 
 const Result = mongoose.model('AssessmentResult', new mongoose.Schema({
@@ -73,7 +73,7 @@ router.post('/resume', async (req, res) => {
   const job = user.targetRole && await Job.findOne({ role: user.targetRole })
     .populate('requiredSkills.skillId', 'name');
   const names = job?.requiredSkills.map(item => item.skillId?.name).filter(Boolean) ?? [];
-  const resume = { ...evaluate(input.data, names), skills: extract(input.data), role: names.length ? user.targetRole : null };
+  const resume = { ...evaluate(input.data, names), role: names.length ? user.targetRole : null };
   await Result.updateOne({ userId }, { $set: { resume } }, { upsert: true });
   res.json(resume);
 });

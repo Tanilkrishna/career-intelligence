@@ -1,3 +1,6 @@
+const { extract, supportedSkills } = require('./jobMatch');
+const canonical = new Set(supportedSkills.map(name => name.toLowerCase()));
+
 // Adapted from career-intelligence-platform v2. Only derived scores leave this module.
 
 // ── CONSTANTS ──
@@ -199,14 +202,15 @@ function calculateATSScore(text, lines) {
 
 // ── 3. SKILL & KEYWORD MATCH SCORE (0-100) ──
 
-function calculateSkillMatchScore(text, targetRoleSkills) {
+function calculateSkillMatchScore(text, targetRoleSkills, skills) {
   const mentions = name => new RegExp(
     '(?:^|[^a-z0-9])' + escapeRegex(name) + '(?![a-z0-9])', 'i'
   ).test(text);
 
-  const detectedSkills = [];
+  const detectedSkills = skills.map(name => name.toLowerCase());
   for (const kw of TECH_KEYWORDS) {
-    if (mentions(kw) && !detectedSkills.includes(kw)) detectedSkills.push(kw);
+    if (canonical.has(kw) || ['nodejs', 'tailwind', 'rest api'].includes(kw)) continue;
+    if (mentions(kw)) detectedSkills.push(kw);
   }
   const coverageScore = Math.round(Math.min(detectedSkills.length / 10, 1) * 35);
 
@@ -231,7 +235,8 @@ function calculateSkillMatchScore(text, targetRoleSkills) {
   if (targetRoleSkills && targetRoleSkills.length > 0) {
     let matched = 0;
     for (const skillName of targetRoleSkills) {
-      if (mentions(skillName)) matched++;
+      const name = skillName.toLowerCase();
+      if (canonical.has(name) ? detectedSkills.includes(name) : mentions(skillName)) matched++;
       else missingKeywords.push(skillName);
     }
     roleScore = Math.round((matched / Math.max(targetRoleSkills.length, 1)) * 25);
@@ -505,7 +510,8 @@ module.exports = function evaluate(text, targetRoleSkills) {
 
   const sectionScore = calculateSectionScore(text, lines, detectedSections);
   const atsResult = calculateATSScore(text, lines);
-  const skillMatchResult = calculateSkillMatchScore(text, targetRoleSkills);
+  const skills = extract(text);
+  const skillMatchResult = calculateSkillMatchScore(text, targetRoleSkills, skills);
   const experienceScore = calculateExperienceScore(text, lines);
   const impactScore = calculateImpactScore(text, lines);
   const projectScore = calculateProjectScore(text, lines, detectedSections);
@@ -523,7 +529,7 @@ module.exports = function evaluate(text, targetRoleSkills) {
 
   const finalScore = calculateFinalScore(scores);
 
-  return { scores, finalScore,
+  return { scores, finalScore, skills,
     missingKeywords: skillMatchResult.missingKeywords,
     suggestions: generateImprovementSuggestions(scores, missingSections) };
 };

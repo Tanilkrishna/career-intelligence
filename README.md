@@ -1,68 +1,37 @@
-# 🛰️ Career Intelligence: Adaptive AI Career GPS & Sidekick
-![Version](https://img.shields.io/badge/version-v1.2.0-blue?style=for-the-badge)
-![Status](https://img.shields.io/badge/status-production_ready-emerald?style=for-the-badge)
-![AI-Powered](https://img.shields.io/badge/AI-Mentor_Enabled-indigo?style=for-the-badge)
+# Career Intelligence
 
-**Stop guessing your career path. Let your code tell the story.**
+**Which job requirements can you back up with code?**
 
-Career Intelligence is a premium, AI-powered growth platform designed for modern engineers. It performs deep **AST (Abstract Syntax Tree)** analysis on your actual GitHub repositories to calculate your true technical depth, identify critical skill gaps, and provide a personalized roadmap to become "Job-Ready."
+Compare a developer job posting with your resume, sampled public GitHub code and practice results. See what supports each match and choose a project that addresses a gap.
 
----
+## Example
 
-## 🚀 Key Features
+For a full-stack role, React might have both code and quiz evidence. Node.js might appear only on the resume. A useful next step is to identify a Node.js contribution you can explain. Private work and code outside the sample may be missed.
 
-### 🧠 Semantic AST Engine
-Uses **Babel** to perform deep recursive scans of your repositories. It doesn't just count dependencies; it detects advanced architectural patterns like:
-- Custom React Hooks & Context Providers
-- Middleware chains & Security interceptors
-- Domain-driven structure & Clean Architecture
-- Unit/Integration test coverage patterns
+## How it works
 
-### 🤖 AI Mentor Sidekick (Strict but Helpful)
-A resident technical architect built into your dashboard.
-- **Strict Pedagogy**: Refuses to give full code solutions to ensure you actually learn.
-- **Step-by-Step Guidance**: Provides architectural patterns, pseudocode, and mental models.
-- **Context-Aware**: Knows your current project, tech stack, and skill gaps.
+- Babel checks selected React, Express and Mongoose patterns in up to eight eligible files per repository. A profile scan samples up to five nonempty public repositories.
+- The dashboard compares skill signals to configured role targets. Job Match separately checks requirements from a pasted posting.
+- The weekly plan prioritizes gaps and uses your daily study budget. Practice estimates cannot predict time to hire.
+- Projects and the optional AI mentor support practice. Recording completion does not verify authorship.
 
-### 🗺️ Career GPS & Readiness Grade
-- **Weeks-to-Ready**: Predicts exactly when you'll be job-ready based on your current daily commitment and gap complexity.
-- **Milestone Grades**: Tiered grading (A+, A, B+, etc.) calibrated against Senior, Mid, and Junior job requirements.
+[Evidence and limitations](docs/evidence-validation.md) · [Market review](docs/market-review.md) · [Performance and positioning](docs/performance-and-positioning.md)
 
-### 🌐 Shareable Public Profiles
-A high-fidelity, recruiter-ready profile page.
-- **Evidence-Based**: Displays your score trajectory and top skills verified by code.
-- **Universal Links**: Shareable via custom username or unique user identifier.
-- **Technical Aesthetics**: Dark-mode, glassmorphic design that screams "Senior Engineer."
+## Stack
 
----
-
-## 🛠️ Technology Stack
-
-### Core Ecosystem
-- **Frontend**: React 19, Vite, TailwindCSS 4, Recharts (Premium Visualizations), Lucide React.
-- **Backend**: **Express 5.2.1** (Modern Async Error Handling), Node.js, MongoDB (Mongoose 9).
-- **AI Integration**: HuggingFace Hub Router (`openai/gpt-oss-20b`) with a 3000-token technical context window.
-
-### Architecture & Security
-- **Modern Async**: Native Promise handling in Express 5 routes.
-- **Data Integrity**: Zod-based schema validation for all user inputs.
-- **Authentication**: JWT-based stateless auth with secure local persistence.
-- **CORS Hardened**: Production-ready cross-origin configuration for Vercel/Render deployments.
-
----
+React, Vite, Tailwind CSS, Recharts, Express, Node.js and MongoDB with Mongoose. Optional AI enrichment uses Hugging Face.
 
 ## 🏁 Installation & Setup
 
 ### 1. Prerequisites
-- Node.js v18+
+- Node.js 24
 - MongoDB Atlas account (or local MongoDB)
-- GitHub Personal Access Token (for high-rate AST scanning)
-- HuggingFace API Token (for the AI Sidekick)
+- Optional GitHub token for higher request limits
+- Optional Hugging Face token for AI assistance
 
 ### 2. Clone & Install
 ```bash
-git clone https://github.com/Tanilkrishna/career-intelligence.git
-cd career-intelligence
+# Start in the extracted project directory
 
 # Install Backend
 cd backend && npm install
@@ -75,12 +44,12 @@ cd ../frontend && npm install
 Create a `.env` file in the `backend/` directory:
 ```env
 PORT=5000
-NODE_ENV=production
-MONGO_URI=your_mongodb_atlas_uri
+NODE_ENV=development
+MONGO_URI=mongodb://127.0.0.1:27017/career-intelligence
 # Generate with openssl rand -hex 32 and paste the result here
 JWT_SECRET=
-HF_TOKEN=your_huggingface_api_token
-GITHUB_TOKEN=your_github_pat
+HF_TOKEN=
+GITHUB_TOKEN=
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -95,20 +64,9 @@ npm run dev
 
 ---
 
-## 🧪 Scoring Formula (V2.0)
-The platform uses a role-weighted composite formula:
-- **Core (60% / 600pts)**: Meeting the mandatory baseline requirements for your target role.
-- **Depth (30% / 300pts)**: Bonus points for advanced patterns (e.g., CI/CD, Docker, Microservices).
-- **Momentum (10% / 100pts)**: Reward for consistent activity and iterative repository improvements.
+## Role scoring
 
----
-
-## 📣 Design Philosophy
-**"Aesthetics are Features."**
-The platform is built with a "Browser-Native Zero" philosophy—replacing all native dialogs with high-fidelity, technical-themed components. Every interaction includes subtle micro-animations and transitions to provide a premium, state-of-the-art user experience.
-
----
-*Created with ❤️ for the Engineering Community by the Career Intelligence Team.*
+Up to 600 points come from weighted progress toward mandatory targets, 300 from role skill scores and 100 from engineering baseline signals in a profile scan. The score is a heuristic. It cannot establish proficiency or hiring odds.
 
 ### Job matching and assessments
 

@@ -48,7 +48,6 @@ const DashboardLayout = () => {
 
   const handleLogout = async () => {
     try {
-      const apiClient = (await import('../services/api/client')).default;
       await apiClient.post('/auth/logout');
     } catch (err) {
       console.error('Logout API failed:', err);

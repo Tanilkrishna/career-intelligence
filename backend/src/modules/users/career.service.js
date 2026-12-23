@@ -10,14 +10,26 @@ const ChatSession = require('./chatSession.model');
 const aiService = require('../../services/ai.service');
 const UserProject = require('../projects/userProject.model');
 
-exports.getCareerState = async (userId) => {
-  const [user, score, gaps, recommendations, activeProjects] = await Promise.all([
-    User.findById(userId),
-    this.getCareerScore(userId),
-    this.getCareerGaps(userId),
-    this.getRecommendations(userId),
-    this.getActiveProjects(userId)
+// Each dashboard request shares one user, one gap calculation and one project list.
+// Nothing is cached between accounts or across requests.
+async function loadUser(userId) {
+  const user = await User.findById(userId).select('targetRole experienceLevel dailyTime projectsCompleted').lean();
+  if (!user) throw new AppError('User not found', 404);
+  return user;
+}
+
+function loadProjects() {
+  return Project.find().populate('targetSkillIds', 'name').lean();
+}
+
+exports.getCareerState = async (userId, { includeRecommendations = true } = {}) => {
+  const [user, savedScore, projects, activeProjects] = await Promise.all([
+    loadUser(userId), CareerScore.findOne({ userId }),
+    includeRecommendations ? loadProjects() : null, this.getActiveProjects(userId)
   ]);
+  const gaps = await loadGaps(user);
+  const score = describeScore(user, savedScore, gaps);
+  const recommendations = includeRecommendations ? await rankProjects(user, gaps, projects, activeProjects) : [];
 
   return {
     careerScore: score,
@@ -33,9 +45,11 @@ exports.getCareerState = async (userId) => {
 };
 
 exports.getCareerScore = async (userId) => {
-  const user = await User.findById(userId);
-  let score = await CareerScore.findOne({ userId });
-  
+  const [user, score] = await Promise.all([loadUser(userId), CareerScore.findOne({ userId })]);
+  return describeScore(user, score, score ? await loadGaps(user) : []);
+};
+
+function describeScore(user, score, gaps) {
   if (!score) {
     // Return a default empty score for new users to prevent 404s
     return {
@@ -47,7 +61,6 @@ exports.getCareerScore = async (userId) => {
   }
 
   // Calculate "Weeks to Ready" (Career GPS)
-  const gaps = await this.getCareerGaps(userId);
   const totalGapScore = gaps.reduce((acc, gap) => acc + gap.urgencyScore, 0);
   
   let weeksToReady = null;
@@ -92,24 +105,31 @@ exports.getCareerScore = async (userId) => {
   };
 };
 
-exports.getCareerGaps = async (userId) => {
-  const user = await User.findById(userId);
-  if (!user || !user.targetRole) return [];
+exports.getCareerGaps = async userId => loadGaps(await loadUser(userId));
 
-  const jobReq = await JobRequirement.findOne({ role: user.targetRole });
+async function loadGaps(user) {
+  if (!user.targetRole) return [];
+  const [jobReq, userSkills] = await Promise.all([
+    JobRequirement.findOne({ role: user.targetRole }).lean(),
+    UserSkill.find({ userId: user._id }).select('skillId score evidence').lean()
+  ]);
   if (!jobReq) return [];
-
-  const userSkills = await UserSkill.find({ userId });
-  const userSkillMap = new Map(userSkills.map(us => [us.skillId.toString(), us.score]));
+  const userSkillMap = new Map(userSkills.map(us => [String(us.skillId), us]));
+  const required = jobReq.requiredSkills.filter(item => item.skillId);
+  const skills = await Skill.find({ _id: { $in: required.map(item => item.skillId) } })
+    .select('name description').lean();
+  const byId = new Map(skills.map(skill => [String(skill._id), skill]));
 
   let rawGaps = [];
 
-  for (const reqSkill of jobReq.requiredSkills) {
-    const userScore = userSkillMap.get(reqSkill.skillId.toString()) || 0;
+  for (const reqSkill of required) {
+    const key = String(reqSkill.skillId);
+    const userSkill = userSkillMap.get(key);
+    const userScore = userSkill?.score ?? 0;
     const adjustedTargetScore = targetFor(reqSkill, user.experienceLevel);
     
     if (userScore < adjustedTargetScore) {
-      const skillDoc = await Skill.findById(reqSkill.skillId);
+      const skillDoc = byId.get(key);
       
       // Multipliers
       const priorityMultiplier = reqSkill.priority === 'Mandatory' ? 1.5 : 
@@ -120,7 +140,6 @@ exports.getCareerGaps = async (userId) => {
       const gapSeverity = Math.max(0, (adjustedTargetScore - userScore) / adjustedTargetScore);
       const gapUrgency = gapSeverity * weight * priorityMultiplier;
       
-      const userSkill = userSkills.find(us => us.skillId.toString() === reqSkill.skillId.toString());
       
       rawGaps.push({
         skillId: reqSkill.skillId,
@@ -170,10 +189,13 @@ exports.getCareerGaps = async (userId) => {
 
 
 exports.getRecommendations = async (userId) => {
-  const [user, gaps, projects, active] = await Promise.all([
-    User.findById(userId), this.getCareerGaps(userId),
-    Project.find().populate('targetSkillIds'), this.getActiveProjects(userId)
+  const [user, projects, active] = await Promise.all([
+    loadUser(userId), loadProjects(), this.getActiveProjects(userId)
   ]);
+  return rankProjects(user, await loadGaps(user), projects, active);
+};
+
+async function rankProjects(user, gaps, projects, active) {
   const started = new Set(active.map(p => p.title));
   const ranked = [];
   for (const project of projects) {

@@ -1,25 +1,47 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Code2, FileText, ListChecks } from 'lucide-react';
 
-function App() {
+const example = [
+  [Code2, 'React', 'Code and quiz', 'Explain one design choice in your project.'],
+  [FileText, 'Node.js', 'Resume mention only', 'Find an example of a contribution you made.'],
+  [ListChecks, 'TypeScript', 'Practice needed', 'Revisit the questions you missed.']
+];
+
+export default function App() {
+  const signedIn = Boolean(localStorage.getItem('token'));
   return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-gray-800 rounded-xl shadow-2xl p-8 border border-gray-700">
-        <h1 className="text-3xl font-bold text-center text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-6">
-          Career Intelligence
-        </h1>
-        <p className="text-gray-300 text-center mb-8">
-          The ultimate platform to verify your skills, close the gap, and land your next role.
-        </p>
-        <Link 
-          to="/dashboard"
-          className="block w-full py-3 px-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-center font-semibold rounded-lg shadow-md transition duration-200 ease-in-out transform hover:-translate-y-0.5"
-        >
-          Go to Dashboard
-        </Link>
-      </div>
+    <div className="min-h-screen bg-slate-950 text-white">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-10">
+        <div className="flex items-center gap-2 font-bold">
+          <img src="/career.svg" width="36" height="36" alt="" />Career Intelligence
+        </div>
+        {!signedIn && <Link className="text-sm text-teal-200 hover:underline" to="/login">Sign in</Link>}
+      </header>
+      <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 sm:px-10 md:py-24 lg:grid-cols-[1.12fr_1fr]">
+        <section>
+          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Developer job match</p>
+          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Which job requirements can you back up with code?</h1>
+          <p className="mt-6 text-lg leading-relaxed text-slate-300">Compare a job posting with your resume, public GitHub code and practice results. See where you have evidence and what to work on next.</p>
+          <Link to={signedIn ? '/dashboard/gaps' : '/register'} className="mt-8 inline-flex items-center gap-3 rounded-xl bg-teal-300 px-6 py-4 font-bold text-slate-950 hover:bg-teal-200">
+            {signedIn ? 'Compare a job' : 'Create an account'} <ArrowRight size={18} />
+          </Link>
+        </section>
+        <section aria-label="Example job comparison" className="rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-xl sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Example report</p>
+          <h2 className="mt-2 mb-6 text-2xl font-semibold">Full-stack developer</h2>
+          {example.map(([Icon, name, status, detail]) => (
+            <div key={name} className="border-t border-slate-700 py-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Icon className="text-teal-300" size={18} />
+                <strong>{name}</strong>
+                <span className="ml-auto text-sm text-slate-300">{status}</span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">{detail}</p>
+            </div>
+          ))}
+          <p className="border-t border-slate-700 pt-5 text-xs leading-relaxed text-slate-400">Code samples can miss private work. A match cannot predict hiring decisions.</p>
+        </section>
+      </main>
     </div>
   );
 }
-
-export default App;

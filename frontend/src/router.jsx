@@ -1,15 +1,16 @@
-import JobMatch from './pages/JobMatch';
-import Assessments from './pages/Assessments';
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import App from './App';
-import DashboardLayout from './layouts/DashboardLayout';
-import Dashboard from './pages/Dashboard';
-import Recommendations from './pages/Recommendations';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Onboarding from './pages/Onboarding';
-import PublicProfile from './components/PublicProfile';
+
+const JobMatch = React.lazy(() => import('./pages/JobMatch'));
+const Assessments = React.lazy(() => import('./pages/Assessments'));
+const DashboardLayout = React.lazy(() => import('./layouts/DashboardLayout'));
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const Recommendations = React.lazy(() => import('./pages/Recommendations'));
+const Login = React.lazy(() => import('./pages/Login'));
+const Register = React.lazy(() => import('./pages/Register'));
+const Onboarding = React.lazy(() => import('./pages/Onboarding'));
+const PublicProfile = React.lazy(() => import('./components/PublicProfile'));
 
 // Simple wrapper to guard protected routes
 const ProtectedRoute = ({ children }) => {
@@ -65,5 +66,9 @@ const router = createBrowserRouter([
 ]);
 
 export default function Router() {
-  return <RouterProvider router={router} />;
+  return (
+    <React.Suspense fallback={<div role="status" className="min-h-screen bg-gray-950 text-gray-200 p-8">Loading…</div>}>
+      <RouterProvider router={router} />
+    </React.Suspense>
+  );
 }

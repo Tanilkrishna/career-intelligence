@@ -61,7 +61,7 @@ test('MongoDB project lifecycle cannot award unverified points', {
   const ai = require('../src/services/ai.service');
   t.mock.method(ai, 'generateProjectEnrichment', async (_, project) => project);
   const dbName = 'test_quality_' + new db.Types.ObjectId();
-  await db.connect(process.env.ASSESSMENT_TEST_URI, { dbName });
+  await db.connect(process.env.ASSESSMENT_TEST_URI, { dbName, monitorCommands: true });
   t.after(async () => {
     if (db.connection.name === dbName) await db.connection.dropDatabase();
     await db.disconnect();
@@ -75,7 +75,19 @@ test('MongoDB project lifecycle cannot award unverified points', {
     description: 'Test an API', requirements: ['Test GET'], targetSkillIds: [skill.id] };
   await Project.create(template, { ...template, title: 'Unrelated', targetSkillIds: [] });
   await Score.create({ userId: user.id, score: 230, history: [{ score: 230, filesAnalyzed: 2 }] });
+  const reads = [];
+  const track = event => {
+    if (event.commandName === 'find') reads.push(event.command.find);
+  };
+  db.connection.getClient().on('commandStarted', track);
   const state = await service.getCareerState(user.id);
+  assert.ok(reads.length <= 8, reads.join(', '));
+  reads.length = 0;
+  const overview = await service.getCareerState(user.id, { includeRecommendations: false });
+  db.connection.getClient().off('commandStarted', track);
+  assert.ok(reads.length <= 6, reads.join(', '));
+  assert.equal(reads.includes(Project.collection.name), false);
+  assert.deepEqual(overview, { ...state, recommendations: [] });
   assert.equal(state.analysisMetadata.filesAnalyzed, 2);
   assert.equal(state.recommendations.length, 1);
   const rec = state.recommendations[0];

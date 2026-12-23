@@ -354,13 +354,13 @@ const MentorHistory = ({
 };
 
 const Dashboard = () => {
-  const { state, score, gaps, recommendations, loading: dataLoading, error, refetch } = useCareerData();
+  const { state, score, gaps, loading: dataLoading, error, refetch } = useCareerData();
   const userLevel = state?.userLevel || 0;
   
   // 1-2-5 Progressive Disclosure Logic
   const uiLevel = userLevel >= 5 ? 3 : (userLevel >= 1 ? 2 : 1);
   const filteredGaps = uiLevel === 1 ? (gaps || []).slice(0, 2) : (gaps || []);
-  const filteredRecommendations = uiLevel === 1 ? (recommendations || []).slice(0, 1) : (recommendations || []);
+
 
   const [analyzing, setAnalyzing] = useState(false);
   const [sessions, setSessions] = useState([]);
@@ -372,7 +372,7 @@ const Dashboard = () => {
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStep, setAnalysisStep] = useState('');
   const [githubUrl, setGithubUrl] = useState('');
-  const [activeProjects, setActiveProjects] = useState([]);
+  const activeProjects = state?.activeProjects ?? [];
   const [wowModal, setWowModal] = useState({ isOpen: false, data: null });
   const [isSharing, setIsSharing] = useState(false);
   const toast = useToast();
@@ -393,23 +393,10 @@ const Dashboard = () => {
     setTimeout(() => setIsSharing(false), 2000);
   };
 
-  const fetchProjects = async () => {
-    try {
-      const res = await apiClient.get('/career/projects/active');
-      setActiveProjects(res.data.data);
-    } catch (err) {
-      console.error("Failed to fetch projects");
-    }
-  };
-
-  React.useEffect(() => {
-    fetchProjects();
-  }, []);
-
   const handleToggleTask = async (projectId, taskId) => {
     try {
       await apiClient.put(`/career/projects/${projectId}/tasks/${taskId}/toggle`);
-      fetchProjects();
+      refetch();
     } catch (err) {
       toast.error("Failed to update task.");
     }
@@ -427,7 +414,7 @@ const Dashboard = () => {
           await apiClient.post('/career/projects/submit', { projectId, githubUrl: url });
           toast.success(`Completion saved. Run an analysis to update your score.`);
           refetch();
-          fetchProjects();
+
         } catch (err) {
           toast.error("Check the repository URL and complete all tasks.");
         } finally {
@@ -554,19 +541,17 @@ const Dashboard = () => {
         }
         if (job.status !== 'completed') continue;
         completed = true;
-        const [scoreRes, gapsRes] = await Promise.all([
-          apiClient.get('/career/score', options), apiClient.get('/career/gaps', options)
-        ]);
+        const refreshed = await refetch();
+        if (!refreshed || controller.signal.aborted) return;
         setWowModal({
           isOpen: true,
           data: {
             repoCount: job.metadata?.repoCount ?? 0,
             totalPatterns: job.metadata?.totalPatterns ?? 0,
-            readinessPercentage: scoreRes.data.data.readinessPercentage,
-            topGap: gapsRes.data.data[0]?.skill
+            readinessPercentage: refreshed.careerScore.readinessPercentage,
+            topGap: refreshed.gaps[0]?.skill
           }
         });
-        refetch();
         return;
       }
       toast.info('Still waiting for the scan. Refresh the dashboard later to check results.');

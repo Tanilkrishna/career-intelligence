@@ -4,7 +4,7 @@ const { successResponse } = require('../../shared/response');
 
 exports.getState = catchAsync(async (req, res) => {
   const userId = req.user.id;
-  const state = await careerService.getCareerState(userId);
+  const state = await careerService.getCareerState(userId, { includeRecommendations: req.query.recommendations !== 'false' });
   return successResponse(res, 200, state, 'Career state retrieved');
 });
 

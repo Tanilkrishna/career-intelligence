@@ -73,3 +73,14 @@ test('assessment routes isolate results and preserve GitHub scores', {
   assert.equal(separate.resume, undefined);
   assert.equal(separate.quizzes[0].score, undefined);
 });
+
+test('resume review and job comparison agree on aliases and ordinary English', () => {
+  const { compare } = require('../src/modules/skills/jobMatch');
+  const targets = ['React', 'Node.js', 'Express', 'MongoDB', 'REST'];
+  const report = evaluate('Built APIs using NodeJS and Mongo. React to feedback, express ideas to the rest of the team.', targets);
+  assert.deepEqual(report.skills, ['Node.js', 'MongoDB']);
+  assert.deepEqual(report.missingKeywords, ['React', 'Express', 'REST']);
+  const match = compare(targets.join(', '), report, {}, []);
+  assert.deepEqual(match.rows.filter(r => !r.mentioned).map(r => r.name), report.missingKeywords);
+  assert.deepEqual(evaluate('ReactJS ExpressJS REST APIs', targets).missingKeywords, ['Node.js', 'MongoDB']);
+});

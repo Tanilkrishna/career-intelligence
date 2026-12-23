@@ -26,7 +26,10 @@ const vocabulary = {
 };
 
 function extract(text) {
-  const normalized = text.replace(/\b(node|next|react|express)\.js\b/gi, '$1js');
+  // Common English phrases should not create framework claims.
+  const normalized = text
+    .replace(/\b(?:react (?:to|quickly|promptly)|express (?:your|our|ideas|interest|yourself)|rest (?:of|assured|periods?))\b/gi, ' ')
+    .replace(/\b(node|next|react|express)\.js\b/gi, '$1js');
   return Object.keys(vocabulary).filter(name => vocabulary[name].test(normalized))
     .sort((a, b) => normalized.search(vocabulary[a]) - normalized.search(vocabulary[b]));
 }
@@ -114,4 +117,4 @@ function compare(text, resume, quizzes, skills) {
   return { rows, covered: rows.filter(r => r.supported).length };
 }
 
-module.exports = { extract, requirements, compare };
+module.exports = { extract, requirements, compare, supportedSkills: Object.keys(vocabulary) };
