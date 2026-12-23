@@ -990,8 +990,8 @@ const Dashboard = () => {
                 )}
                 
                 <div className="mb-2 flex justify-between text-sm">
-                  <span className="text-gray-400">Current Competency</span>
-                  <span className="font-semibold">{gap.userScore}</span>
+                  <span className="text-gray-400">GitHub evidence score</span>
+                  <span className="font-semibold">{gap.hasScore === false ? 'No current evidence' : gap.userScore}</span>
                 </div>
                 
                 {/* Visual Gap Bar */}
@@ -1034,7 +1034,7 @@ const Dashboard = () => {
                 )}
 
                 {/* Skill Explanation Expansion */}
-                {gap.skillId && (
+                {gap.skillId && gap.hasScore !== false && (
                   <SkillExplanationPanel skillId={gap.skillId} skillName={gap.skill} />
                 )}
 

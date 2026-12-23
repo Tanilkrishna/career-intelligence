@@ -145,6 +145,7 @@ async function loadGaps(user) {
         skillId: reqSkill.skillId,
         skill: skillDoc ? skillDoc.name : 'Unknown Skill',
         userScore,
+        hasScore: userSkill?.score != null,
         targetScore: Math.round(adjustedTargetScore),
         gapUrgency,
         priority: reqSkill.priority,
@@ -179,7 +180,9 @@ async function loadGaps(user) {
         status,
         careerImpact: g.priority,
         impactExplanation: g.description,
-        reason: `${g.priority} skill for ${user.targetRole} but currently below target`
+        reason: g.hasScore
+          ? `${g.priority} skill for ${user.targetRole} with a score below target`
+          : `No current GitHub evidence for ${g.skill} in this sample`
       };
     });
 

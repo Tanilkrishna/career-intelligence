@@ -9,7 +9,7 @@ const AppError = require('../../core/AppError');
 exports.getSkillExplanation = async (userId, skillId) => {
   const userSkill = await UserSkill.findOne({ userId, skillId }).populate('skillId');
   
-  if (!userSkill) {
+  if (!userSkill || userSkill.score == null) {
     throw new AppError('No evaluation data found for this skill.', 404);
   }
 

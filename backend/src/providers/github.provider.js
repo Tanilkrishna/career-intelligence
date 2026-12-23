@@ -1,3 +1,4 @@
+const blobResults = require('../services/blobResults');
 const AppError = require('../core/AppError');
 const axios = require('axios');
 
@@ -72,14 +73,16 @@ class GitHubProvider {
       const manifests = repo.tree.filter(node => node.type === 'blob' &&
         /(^|\/)package\.json$/.test(node.path) && !/(^|\/)node_modules\//.test(node.path));
       for (const file of manifests) {
-        const content = await this.fetchFileContent(username, repo.name, file.path, file.sha);
-        let pkg;
-        try {
-          pkg = JSON.parse(content);
-        } catch {
-          continue;
-        }
-        for (const dep of Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies })) dependencies.add(dep);
+        const names = await blobResults.get('manifest', username, repo.name, file, async () => {
+          const content = await this.fetchFileContent(username, repo.name, file.path, file.sha);
+          try {
+            const pkg = JSON.parse(content);
+            return Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies });
+          } catch {
+            return null;
+          }
+        });
+        for (const dep of names ?? []) dependencies.add(dep);
       }
     }
     return [...dependencies];

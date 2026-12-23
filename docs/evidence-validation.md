@@ -48,3 +48,11 @@ We passed pinned Git file lists and file text to the scanner locally, without ex
 The original boilerplate scan read six configuration files and skipped both model files. The revised sampler rotates across source areas and prioritizes explicit model and route filenames. All three scans stayed within eight file reads. The single-file outputs remained unchanged. Five of the ten React components had recognized hooks. Components without hooks illustrate why missing signals cannot establish lack of skill.
 
 These repositories informed this fix. The second pass is a regression check on the same examples, not an independent estimate of general accuracy. Changing which files are selected can change scores without any underlying code changes.
+
+## Incremental scan checks
+
+Every scan refreshes GitHub metadata and file trees. The worker keeps up to 1,024 derived file results in memory, keyed by owner, repository, path, blob ID and analysis type. It retains pattern counts, proof locations and dependency names, without retaining source text or account scores in this cache. Unidentified blobs bypass caching. Restarting the worker clears the cache. Entries are local to one process.
+
+Replaying the three pinned snapshots above with Git file IDs read eight source files and one manifest per repository on the first scan. Repeating the same samples used zero additional content reads. All three repository evidence objects matched the pre-change analyzer at da1fb37. These are local replay results. Metadata calls, real network latency and GitHub rate limits remain separate.
+
+The MongoDB integration test uses simulated GitHub responses. A one-repository profile scan made four reads initially, two metadata reads when unchanged and three reads after a source replacement and manifest deletion. The last scan cleared the old React score. The app treats an absent score as unknown. An empty or unreadable sample fails before scoring. Older saved skills without a known scan target cannot be safely cleared automatically. A new positive scan records the target for future comparisons. A sample can still miss code outside its eight selected files.

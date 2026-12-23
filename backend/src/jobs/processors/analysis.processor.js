@@ -1,7 +1,7 @@
 const githubTarget = require('../../modules/jobs/githubTarget');
 const AppError = require('../../core/AppError');
 const { roleScore } = require('../../modules/skills/roleScore');
-const { applyGitHubScore } = require('../../modules/skills/githubScore');
+const { applyGitHubScore, refreshMissingSkill } = require('../../modules/skills/githubScore');
 const AnalysisJob = require('../../modules/jobs/analysisJob.model');
 const UserSkill = require('../../modules/skills/userSkill.model');
 const Skill = require('../../modules/skills/skill.model');
@@ -45,24 +45,22 @@ exports.processAnalysisJob = async (jobData) => {
     // 2. Evaluate Skills
     await updateJob(job, 'Calculating skill competency scores...', 70);
     
-    const masterSkills = await Skill.find();
+    const [masterSkills, saved] = await Promise.all([Skill.find(), UserSkill.find({ userId })]);
+    const previous = new Map(saved.map(record => [String(record.skillId), record]));
+    const installed = new Set(dependencies.map(dep => dep.toLowerCase().replace(/[^a-z0-9]/g, '')));
     const evaluatedSkills = [];
 
     for (const skill of masterSkills) {
-      
-      const isPresent = dependencies.some(dep => {
-        const normDep = dep.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return skill.normalizedAliases.some(alias => 
-          normDep === alias
-        );
-      });
-
-      const evidence = skill.normalizedAliases.map(alias => codeEvidence?.[alias])
+      const existing = previous.get(String(skill._id));
+      const isPresent = skill.normalizedAliases.some(alias => installed.has(alias));
+      const evidence = skill.normalizedAliases.map(alias => codeEvidence[alias])
         .find(item => item?.usageCount > 0);
-      if (!isPresent && !evidence) continue;
+      if (!isPresent && !evidence) {
+        if (existing && refreshMissingSkill(existing, username, specificRepo)) await existing.save();
+        continue;
+      }
 
-      const key = { userId, skillId: skill._id };
-      const record = await UserSkill.findOne(key) || new UserSkill(key);
+      const record = existing || new UserSkill({ userId, skillId: skill._id });
       applyGitHubScore(record, isPresent, evidence, username, specificRepo);
       evaluatedSkills.push(await record.save());
     }

@@ -105,7 +105,7 @@ function compare(text, resume, quizzes, skills) {
     } else if (mentioned) {
       status = 'Resume mention only';
       action = 'Link your ' + name + ' claim to a concrete example you worked on.';
-    } else if (record) {
+    } else if (record?.evidence?.some(e => e.source === 'dependency' && e.rawScore > 0)) {
       status = 'Dependency only';
     }
     if (code && !conflict && mentioned === false) {

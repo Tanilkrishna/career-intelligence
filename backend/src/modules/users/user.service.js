@@ -43,7 +43,7 @@ exports.getPublicProfile = async (identifier) => {
   }
 
   const scoreData = await careerService.getCareerScore(user._id);
-  const skills = await UserSkill.find({ userId: user._id }).populate('skillId').sort({ score: -1 }).limit(5);
+  const skills = await UserSkill.find({ userId: user._id, score: { $ne: null } }).populate('skillId').sort({ score: -1 }).limit(5);
   const activeProjects = await UserProject.find({ userId: user._id, status: 'In Progress' }).limit(2);
   const completedProjects = await UserProject.find({ userId: user._id, status: 'Completed' }).sort({ completedAt: -1 }).limit(3);
 

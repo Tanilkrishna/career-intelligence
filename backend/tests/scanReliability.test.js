@@ -91,6 +91,38 @@ test('failed and empty scans preserve previous results and status is owner scope
       assert.equal(new Set(calls).size, 4);
     }
   }
+  // Re-run with immutable blob IDs, then remove the manifest and replace the source.
+  const reads = [];
+  let changed = false;
+  const sha = char => char.repeat(40);
+  provider.api.get.mock.mockImplementation(async path => {
+    reads.push(path);
+    if (path.startsWith('/users/')) return { data: [{ name: 'app', default_branch: 'main' }] };
+    if (path.includes('/git/trees/')) return { data: { tree: changed
+      ? [{ type: 'blob', path: 'src/App.jsx', sha: sha('c') }]
+      : [{ type: 'blob', path: 'package.json', sha: sha('a') },
+         { type: 'blob', path: 'src/App.jsx', sha: sha('b') }] } };
+    if (path.endsWith(sha('a'))) return blob('{"dependencies":{"react":"18"}}');
+    if (path.endsWith(sha('b'))) return blob("import {useState} from 'react'; useState(1);");
+    if (path.endsWith(sha('c'))) return blob('export default 42;');
+    throw new Error('Unexpected path');
+  });
+  for (const expected of [4, 2, 3]) {
+    changed = expected === 3;
+    reads.length = 0;
+    const job = await jobs.createAnalysisJob(user.id, 'dev');
+    await processAnalysisJob(queue.popJob());
+    assert.equal((await jobs.getJobStatus(job.id, user.id)).status, 'completed');
+    assert.equal(reads.length, expected);
+    const result = await UserSkill.findOne({ userId: user.id });
+    if (changed) {
+      assert.equal(result.score, null);
+      assert.equal(result.evidence.length, 0);
+    } else {
+      assert.ok(result.score > 0);
+      assert.equal(result.evidence.length, 2);
+    }
+  }
 });
 
 test('malformed scan requests return JSON validation errors using the installed Zod version', async t => {

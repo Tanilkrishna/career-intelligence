@@ -1,3 +1,4 @@
+const blobResults = require('./blobResults');
 const githubProvider = require('../providers/github.provider');
 const parser = require('@babel/parser');
 const traverse = require('@babel/traverse').default;
@@ -139,40 +140,63 @@ function sampleFiles(tree) {
   return selected;
 }
 
+function emptyEvidence() {
+  return {
+    sample: { parsedFiles: 0, reposParsed: 0 },
+    react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+    express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+    mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+    architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
+  };
+}
+
+function analyzeFile(content, file) {
+  const evidence = emptyEvidence();
+  if (scanCode(content, file.path, evidence)) evidence.sample.parsedFiles++;
+  for (const [tech, patterns] of Object.entries(PATTERNS)) {
+    const result = evidence[tech];
+    const before = result.usageCount;
+    for (const pattern of patterns) {
+      for (const match of content.matchAll(pattern.regex)) {
+        result.usageCount++;
+        result.patterns.add(pattern.name);
+        result.depth = Math.max(result.depth, pattern.depth);
+        if (result.proofs.length < 20) {
+          const line = content.slice(0, match.index).split('\n').length;
+          result.proofs.push({ pattern: pattern.name, file: file.path, line });
+        }
+      }
+    }
+    if (result.usageCount > before) result.filesAnalyzed++;
+  }
+  return evidence;
+}
+
+function mergeFile(target, source) {
+  target.sample.parsedFiles += source.sample.parsedFiles;
+  for (const [name, data] of Object.entries(source)) {
+    if (name === 'sample' || !data.usageCount) continue;
+    const result = target[name];
+    result.usageCount += data.usageCount;
+    result.filesAnalyzed += data.filesAnalyzed;
+    result.depth = Math.max(result.depth, data.depth);
+    for (const pattern of data.patterns) result.patterns.add(pattern);
+    result.proofs.push(...data.proofs.slice(0, 20 - result.proofs.length));
+  }
+}
+
 class CodeAnalysisService {
   async getRepoEvidence(username, repoName, snapshot) {
     const tree = snapshot ?? await githubProvider.fetchRepoTree(username, repoName);
     const relevantFiles = sampleFiles(tree);
 
-    const evidence = {
-      sample: { parsedFiles: 0, reposParsed: 0 },
-      react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-      express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-      mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-      architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
-    };
-
+    const evidence = emptyEvidence();
     for (const file of relevantFiles) {
-      const content = await githubProvider.fetchFileContent(username, repoName, file.path, file.sha);
-      if (!content) continue;
-
-      if (scanCode(content, file.path, evidence)) evidence.sample.parsedFiles++;
-      for (const [tech, patterns] of Object.entries(PATTERNS)) {
-        const result = evidence[tech];
-        const before = result.usageCount;
-        for (const pattern of patterns) {
-          for (const match of content.matchAll(pattern.regex)) {
-            result.usageCount++;
-            result.patterns.add(pattern.name);
-            result.depth = Math.max(result.depth, pattern.depth);
-            if (result.proofs.length < 20) {
-              const line = content.slice(0, match.index).split('\n').length;
-              result.proofs.push({ pattern: pattern.name, file: file.path, line });
-            }
-          }
-        }
-        if (result.usageCount > before) result.filesAnalyzed++;
-      }
+      const result = await blobResults.get('source', username, repoName, file, async () => {
+        const content = await githubProvider.fetchFileContent(username, repoName, file.path, file.sha);
+        return content ? analyzeFile(content, file) : null;
+      });
+      if (result) mergeFile(evidence, result);
     }
 
     Object.keys(evidence).forEach(tech => {
