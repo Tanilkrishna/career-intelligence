@@ -49,7 +49,7 @@ exports.submitProject = catchAsync(async (req, res) => {
   const { projectId, githubUrl } = req.body;
   
   const result = await careerService.submitProject(userId, projectId, githubUrl);
-  return successResponse(res, 200, result, 'Project submitted and verified');
+  return successResponse(res, 200, result, 'Project completion recorded');
 });
 
 exports.toggleTask = catchAsync(async (req, res) => {

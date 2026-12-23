@@ -32,7 +32,7 @@ The same mocked single-file repositories were passed through the previous scanne
 | Imported useMemo called through an alias | 0 / 0 | 1 / 2 |
 | Function parameter shadowing useState | 2 / 3 | 0 / 0 |
 
-These examples demonstrate specific defects. They do not estimate population accuracy. The analyzer samples up to five repositories and eight eligible files per repository. It cannot establish who authored the code. Indirect imports can be missed. Express and Mongoose still use pattern matching. Job parsing is limited to a fixed vocabulary and can misinterpret alternatives and complex negation.
+These examples demonstrate specific defects. They do not estimate population accuracy. The analyzer samples up to five repositories and eight eligible files per repository. It cannot establish who authored the code. Indirect imports can be missed. Express and Mongoose now use binding-aware syntax checks. See [validation notes](evidence-validation.md). Job parsing is limited to a fixed vocabulary and can misinterpret alternatives and complex negation.
 
 ## What to validate before expanding
 

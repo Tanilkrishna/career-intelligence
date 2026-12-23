@@ -1,3 +1,4 @@
+const { roleScore } = require('../../modules/skills/roleScore');
 const { applyGitHubScore } = require('../../modules/skills/githubScore');
 const AnalysisJob = require('../../modules/jobs/analysisJob.model');
 const UserSkill = require('../../modules/skills/userSkill.model');
@@ -32,10 +33,10 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
     let dependencies = [];
     let codeEvidence = {};
 
-    let totalReposScanned = 0;
+
     if (specificRepo) {
       await updateJob(job, `Analyzing specific repo: ${specificRepo}...`, 30);
-      totalReposScanned = 1;
+
       const tree = await githubProvider.fetchRepoTree(username, specificRepo);
       const packageFiles = tree.filter(node => node.type === 'blob' && node.path.endsWith('package.json'));
       
@@ -52,8 +53,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
       codeEvidence = await codeAnalysisService.getRepoEvidence(username, specificRepo);
       if (!codeEvidence) throw new Error("Repository analysis failed");
     } else {
-      const repos = await githubProvider.fetchUserRepos(username);
-      totalReposScanned = repos.length;
+
       dependencies = await githubProvider.getUserDependencies(username);
       codeEvidence = await codeAnalysisService.aggregateUserEvidence(username);
     }
@@ -87,36 +87,15 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
     await updateJob(job, 'Applying role-weighted model...', 90);
     
     const jobReq = await JobRequirement.findOne({ role: user.targetRole });
-    let coreScore = 0;
-    let depthBonus = 0;
-    let momentum = 50; // Base momentum for V1
-
-    if (jobReq) {
-      const mandatorySkills = jobReq.requiredSkills.filter(s => s.priority === 'Mandatory');
-      const metMandatory = mandatorySkills.filter(ms => {
-        const evaluated = evaluatedSkills.find(es => es.skillId.toString() === ms.skillId.toString());
-        return evaluated && evaluated.score >= 40; // Threshold for "Met"
-      }).length;
-
-      // 1. Core Score (max 600)
-      coreScore = (metMandatory / mandatorySkills.length) * 600;
-
-      // 2. Depth Bonus (max 300)
-      const avgSkillScore = evaluatedSkills.length > 0 
-        ? evaluatedSkills.reduce((acc, s) => acc + s.score, 0) / evaluatedSkills.length 
-        : 0;
-      depthBonus = Math.min(300, avgSkillScore * 3);
-
-      // 3. Penalty for missing mandatory skills
-      if (metMandatory < mandatorySkills.length) {
-        const penaltyMultiplier = 0.7;
-        coreScore *= penaltyMultiplier;
-        depthBonus *= penaltyMultiplier;
-      }
-    }
+    const { coreScore, depthBonus } = roleScore(
+      jobReq?.requiredSkills ?? [], evaluatedSkills, user.experienceLevel
+    );
+    const momentum = 0;
 
     const computedCareerScore = Math.round(coreScore + depthBonus + momentum + (codeEvidence.engineeringBaseline?.score || 0));
     
+    const totalPatterns = Object.values(codeEvidence)
+      .reduce((sum, entry) => sum + (entry.usageCount || 0), 0);
     await CareerScore.findOneAndUpdate(
       { userId },
       { 
@@ -131,6 +110,8 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
         },
         $push: {
           history: {
+            filesAnalyzed: codeEvidence.sample?.parsedFiles,
+            patternsDetected: totalPatterns,
             score: Math.min(1000, computedCareerScore),
             breakdown: { 
               core: Math.round(coreScore), 
@@ -145,12 +126,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
       { upsert: true }
     );
 
-    // Capture Metadata for "WOW" effect
-    let totalPatterns = 0;
-    Object.values(codeEvidence).forEach(evidence => {
-      if (evidence.usageCount) totalPatterns += evidence.usageCount;
-    });
-    job.metadata = { repoCount: totalReposScanned, totalPatterns };
+    job.metadata = { repoCount: codeEvidence.sample?.reposParsed ?? 0, totalPatterns };
 
     // Step 6: Update AnalysisJob to completed
     await updateJob(job, 'Completed', 100, 'completed');

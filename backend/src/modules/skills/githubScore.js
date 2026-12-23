@@ -7,7 +7,7 @@ function applyGitHubScore(record, present, evidence, username, specificRepo) {
   const repos = count ? (specificRepo ? [specificRepo] : evidence.repos ?? []) : [];
 
   record.score = Math.round(presence * 0.2 + usage * 0.3 + depth * 0.5);
-  record.confidence = 0.8;
+  record.confidence = null; // No human-calibrated probability is available.
   record.lastEvaluatedAt = new Date();
   record.evidence = [
     ...record.evidence.filter(e => !['dependency', 'code_patterns'].includes(e.source)),

@@ -35,9 +35,9 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
           <div className="text-center">
             <p className="text-gray-400 font-medium leading-relaxed">
               {data?.totalPatterns > 0 ? (
-                <>We've scanned <span className="text-white font-bold">{data?.repoCount || 0} repositories</span> on your profile and verified your professional code patterns.</>
+                <>We've scanned <span className="text-white font-bold">{data?.repoCount || 0} repositories</span> and detected patterns in the sampled code.</>
               ) : (
-                <>Limited stack detection. We're still learning your ecosystem—here's what we can verify from your <span className="text-white font-bold">{data?.repoCount || 0} repositories</span> so far.</>
+                <>No tracked patterns detected in the sample from <span className="text-white font-bold">{data?.repoCount || 0} repositories</span> so far.</>
               )}
             </p>
           </div>
@@ -55,7 +55,7 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
               <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400 mb-3">
                 <Target size={24} />
               </div>
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Market Ready</span>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Role score</span>
               <span className="text-2xl font-black text-white">{data?.readinessPercentage || 0}%</span>
             </div>
           </div>
@@ -66,12 +66,14 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
                 <Target size={18} />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-white">Career Blocker Identified</h4>
-                <p className="text-xs text-gray-400">Analysis detected a critical technical hurdle.</p>
+                <h4 className="text-sm font-bold text-white">Role comparison</h4>
+                <p className="text-xs text-gray-400">Based on the configured role targets.</p>
               </div>
             </div>
             <p className="text-sm text-indigo-200 italic leading-relaxed">
-              "You are currently <span className="font-bold text-white">{Math.max(0, 100 - (data?.readinessPercentage || 0))}% away</span> from industry benchmarks for your role. Resolving <span className="font-bold text-white">{data?.topGap || 'Advanced Systems'}</span> is your highest-ROI move."
+              {data?.topGap
+                ? 'Review ' + data.topGap + ' first. Relevant work may be missing from this sample.'
+                : 'No remaining gaps were returned for this role. Check that your role is configured.'}
             </p>
           </div>
 

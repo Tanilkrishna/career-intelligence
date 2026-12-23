@@ -2,28 +2,39 @@ const githubProvider = require('../providers/github.provider');
 const parser = require('@babel/parser');
 const traverse = require('@babel/traverse').default;
 
-// Resolve the actual binding at the call site, including aliases and shadowing.
-function reactHook(path) {
-  const callee = path.node.callee;
-  const member = callee.type === 'MemberExpression' && !callee.computed;
-  const ref = member ? callee.object : callee;
-  if (ref.type !== 'Identifier') return;
-  const binding = path.scope.getBinding(ref.name);
-  if (!binding?.constant) return;
-  const source = binding.path;
-  if (source.parentPath.isImportDeclaration() && source.parent.source.value === 'react') {
-    if (member && (source.isImportDefaultSpecifier() || source.isImportNamespaceSpecifier())) {
-      return callee.property.name;
+// Resolve file-local imports and instances through immutable bindings only.
+// Limit alias chasing, including cycles, and never evaluate source code.
+function origin(path, remaining = 12) {
+  if (!path?.node || remaining <= 0) return;
+  const next = p => origin(p, remaining - 1);
+  const node = path.node;
+  if (path.isIdentifier()) {
+    const binding = path.scope.getBinding(node.name);
+    if (!binding?.constant) return;
+    const source = binding.path;
+    if (source.parentPath.isImportDeclaration()) {
+      const pkg = source.parent.source.value;
+      if (source.parent.importKind === 'type' || source.node.importKind === 'type') return;
+      return source.isImportSpecifier() ? pkg + '.' + source.node.imported.name : pkg;
     }
-    if (!member && source.isImportSpecifier()) return source.node.imported.name;
+    if (!source.isVariableDeclarator()) return;
+    const base = next(source.get('init'));
+    if (!base) return;
+    if (source.get('id').isIdentifier()) return base;
+    if (source.get('id').isObjectPattern()) {
+      const prop = source.node.id.properties.find(p => !p.computed && p.value?.name === node.name);
+      if (prop) return base + '.' + prop.key.name;
+    }
   }
-  if (!source.isVariableDeclarator()) return;
-  const { init, id } = source.node;
-  if (init?.type !== 'CallExpression' || init.callee.name !== 'require' ||
-      init.arguments[0]?.value !== 'react' || source.scope.hasBinding('require')) return;
-  if (member && id.type === 'Identifier') return callee.property.name;
-  if (!member && id.type === 'ObjectPattern') {
-    return id.properties.find(p => p.value?.name === ref.name)?.key.name;
+  if (path.isMemberExpression() && !node.computed) {
+    const base = next(path.get('object'));
+    if (base) return base + '.' + node.property.name;
+  }
+  if (path.isCallExpression() || path.isNewExpression()) {
+    if (node.callee.name === 'require' && !path.scope.hasBinding('require') &&
+        node.arguments[0]?.type === 'StringLiteral') return node.arguments[0].value;
+    const base = next(path.get('callee'));
+    if (base) return base + '()';
   }
 }
 
@@ -32,7 +43,7 @@ const hookDepth = new Map([
   ['useCallback', 2], ['useMemo', 2], ['useReducer', 2], ['useLayoutEffect', 2]
 ]);
 
-function scanReact(content, file, result) {
+function scanCode(content, file, evidence) {
   let ast;
   try {
     ast = parser.parse(content, {
@@ -42,37 +53,54 @@ function scanReact(content, file, result) {
   } catch {
     return; // Unparseable files cannot substantiate a code match.
   }
-  const before = result.usageCount;
-  traverse(ast, {
-    CallExpression(path) {
-      const name = reactHook(path);
-      if (!hookDepth.has(name)) return;
-      const fn = path.getFunctionParent();
-      const owner = fn?.node.id?.name ?? fn?.parentPath.node.id?.name;
-      const custom = /^use[A-Z]/.test(owner ?? '');
+  const touched = new Set();
+  function visit(path) {
+    const target = origin(path.get('callee'));
+    if (!target) return;
+    function record(tech, pattern, depth) {
+      touched.add(tech);
+      const result = evidence[tech];
       result.usageCount++;
-      result.depth = Math.max(result.depth, custom ? 3 : hookDepth.get(name));
-      result.patterns.add(name);
-      if (custom) result.patterns.add('customHooks');
+      result.depth = Math.max(result.depth, depth);
+      result.patterns.add(pattern);
       if (result.proofs.length < 20) {
-        result.proofs.push({ pattern: name, file, line: path.node.loc.start.line });
+        result.proofs.push({ pattern, file, line: path.node.loc.start.line });
       }
     }
-  });
-  if (result.usageCount > before) result.filesAnalyzed++;
+    const args = path.node.arguments.length;
+    if (target === 'mongoose.Schema') return record('mongoose', 'Schema', 1);
+    if (path.isNewExpression()) return;
+    if (target === 'mongoose.model' && args >= 2) return record('mongoose', 'Model', 1);
+    if (/^mongoose\.Schema\(\)\.(pre|post)$/.test(target) && args >= 2) {
+      return record('mongoose', 'Middleware', 3);
+    }
+    if (target === 'mongoose.model().aggregate' && args) return record('mongoose', 'Aggregation', 3);
+    if (target === 'express') return record('express', 'Application', 1);
+    if (target === 'express.Router') return record('express', 'Router', 1);
+    if (/^express(?:\.Router)?\(\)\.(get|post|put|patch|delete|all)$/.test(target) && args >= 2) {
+      return record('express', 'Route', 2);
+    }
+    if (/^express(?:\.Router)?\(\)\.use$/.test(target) && args) {
+      const handler = path.node.arguments.at(-1);
+      const errorHandler = ['FunctionExpression', 'ArrowFunctionExpression'].includes(handler.type)
+        && handler.params.length === 4;
+      return record('express', errorHandler ? 'Error middleware' : 'Middleware', errorHandler ? 3 : 2);
+    }
+    if (!target.startsWith('react.')) return;
+    const name = target.slice(6);
+    if (!hookDepth.has(name)) return;
+    const fn = path.getFunctionParent();
+    const owner = fn?.node.id?.name ?? fn?.parentPath.node.id?.name;
+    const custom = /^use[A-Z]/.test(owner ?? '');
+    record('react', name, custom ? 3 : hookDepth.get(name));
+    if (custom) evidence.react.patterns.add('customHooks');
+  }
+  traverse(ast, { CallExpression: visit, NewExpression: visit });
+  for (const tech of touched) evidence[tech].filesAnalyzed++;
+  return true;
 }
 
 const PATTERNS = {
-  'express': [
-    { name: 'Router', regex: /express\.Router\(\)/g, depth: 2 },
-    { name: 'Middleware', regex: /app\.use\(.*next.*\)/g, depth: 3 },
-    { name: 'Controllers', regex: /require\(.*controllers.*\)/g, depth: 2 }
-  ],
-  'mongoose': [
-    { name: 'Schema', regex: /new mongoose\.Schema\(/g, depth: 1 },
-    { name: 'Aggregation', regex: /\.aggregate\(\[/g, depth: 3 },
-    { name: 'Middleware', regex: /\.pre\(['"]save['"]/g, depth: 3 }
-  ],
   'architecture': [
     { name: 'Microservices', regex: /(gateway|docker-compose|kubernetes|proxy_pass)/gi, depth: 3 },
     { name: 'EventDriven', regex: /(kafka|rabbitmq|pubsub|redis\.createClient.*\.on|EventEmitter)/gi, depth: 3 },
@@ -91,8 +119,7 @@ class CodeAnalysisService {
           node.type === 'blob' && 
           /\.(js|jsx|ts|tsx)$/.test(node.path) &&
           !node.path.includes('node_modules') &&
-          !node.path.includes('dist') &&
-          !node.path.includes('test')
+          !/(^|\/)(dist|build|coverage|tests?|__tests__|vendor)\/|\.(test|spec|min)\./i.test(node.path)
         )
         .sort((a, b) => {
           const priority = (path) => (path.includes('src/') || path.includes('components/') || path.includes('routes/') || path.includes('models/')) ? -1 : 1;
@@ -101,9 +128,10 @@ class CodeAnalysisService {
         .slice(0, 8);
 
       const evidence = {
+        sample: { parsedFiles: 0, reposParsed: 0 },
         react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-        express: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-        mongoose: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+        express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+        mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
         architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
       };
 
@@ -111,7 +139,7 @@ class CodeAnalysisService {
         const content = await githubProvider.fetchFileContent(username, repoName, file.path);
         if (!content) continue;
 
-        scanReact(content, file.path, evidence.react);
+        if (scanCode(content, file.path, evidence)) evidence.sample.parsedFiles++;
         for (const [tech, patterns] of Object.entries(PATTERNS)) {
           const result = evidence[tech];
           const before = result.usageCount;
@@ -131,9 +159,11 @@ class CodeAnalysisService {
       }
 
       Object.keys(evidence).forEach(tech => {
+        if (tech === "sample") return;
         evidence[tech].patterns = Array.from(evidence[tech].patterns);
       });
 
+      evidence.sample.reposParsed = Number(evidence.sample.parsedFiles > 0);
       return evidence;
     } catch (error) {
       console.error(`[CodeAnalysis] Failed to analyze ${repoName}:`, error.message);
@@ -186,6 +216,7 @@ class CodeAnalysisService {
   async aggregateUserEvidence(username) {
     const repos = await githubProvider.fetchUserRepos(username);
     const aggregated = {
+      sample: { parsedFiles: 0, reposParsed: 0 },
       engineeringBaseline: await this.getEngineeringBaseline(username, repos)
     };
 
@@ -196,6 +227,8 @@ class CodeAnalysisService {
       const repoEvidence = await this.getRepoEvidence(username, repo.name);
       if (!repoEvidence) continue;
 
+      aggregated.sample.parsedFiles += repoEvidence.sample.parsedFiles;
+      aggregated.sample.reposParsed += repoEvidence.sample.reposParsed;
       Object.entries(repoEvidence).forEach(([tech, data]) => {
         if (data.usageCount > 0) {
           if (!aggregated[tech]) {
@@ -219,7 +252,7 @@ class CodeAnalysisService {
 
     // Serialize
     Object.keys(aggregated).forEach(tech => {
-      if (tech === 'engineeringBaseline') return;
+      if (tech === 'engineeringBaseline' || tech === 'sample') return;
       aggregated[tech].patterns = Array.from(aggregated[tech].patterns);
       aggregated[tech].repos = Array.from(aggregated[tech].repos);
     });

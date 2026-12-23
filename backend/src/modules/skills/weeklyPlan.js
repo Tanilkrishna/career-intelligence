@@ -6,8 +6,16 @@ module.exports = function weeklyPlan(rows, dailyTime) {
     .sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority));
   const first = gaps[0]?.name ?? rows[0].name;
   const second = gaps[1]?.name ?? first;
+  const focus = gaps[0];
+  const start = {
+    'Mixed evidence': 'Trace one ' + first + ' example in your project and explain the missed quiz topic.',
+    'Resume mention only': 'Find one ' + first + ' example behind your resume claim and document your contribution.',
+    'Practice needed': 'Revisit your missed ' + first + ' questions and reproduce one example.',
+    'Rescan needed': 'Rescan your ' + first + ' repository before deciding what to practice.',
+    'Dependency only': 'Trace where the ' + first + ' dependency is used in your source files.'
+  };
   const tasks = [
-    gaps.length ? 'Read the ' + first + ' quickstart and run one example.'
+    focus ? (start[focus.status] ?? 'Read the ' + first + ' quickstart and run one example.')
       : 'Pick your strongest ' + first + ' project and write down a design decision.',
     'Build a small feature with ' + first + ' and commit it.',
     'Test an edge case in your ' + first + ' feature.',

@@ -72,7 +72,7 @@ function compare(text, resume, quizzes, skills) {
   const rows = requirements(text).map(({ name, priority }) => {
     const record = skills.find(s => s.skillId?.name === name);
     const patterns = record?.evidence?.find(e => e.source === 'code_patterns');
-    const outdated = name === 'React' && patterns?.rawScore > 0 && !patterns.metadata?.bindingChecked;
+    const outdated = ['React', 'Express', 'Mongoose'].includes(name) && patterns?.rawScore > 0 && !patterns.metadata?.bindingChecked;
     const code = !outdated && patterns?.rawScore > 0;
     const quiz = quizzes[name] ?? null;
     const mentioned = resume?.skills?.includes(name) ?? null;
@@ -95,7 +95,7 @@ function compare(text, resume, quizzes, skills) {
       action = 'Show a working ' + name + ' example before claiming practical experience.';
     } else if (outdated) {
       status = 'Rescan needed';
-      action = 'Run GitHub analysis again to check React hook origins.';
+      action = 'Run GitHub analysis again to check ' + name + ' imports.';
     } else if (quiz !== null) {
       status = 'Practice needed';
       action = 'Review missed questions and retake the skill check.';

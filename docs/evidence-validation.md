@@ -1,0 +1,36 @@
+# Evidence quality and validation
+
+## What the score measures
+
+The role score is a heuristic for a sample of accessible code against configured role requirements. It cannot establish authorship, seniority or a hiring probability. Compare scores only across similar scans under the same scoring rules. Existing history is preserved. Earlier entries may include checklist bonuses, so use a new scan as a baseline.
+
+- Up to 600 points come from the weighted mean of progress toward mandatory skill targets, capped at each target. When no skills are mandatory the calculation uses all configured targets.
+- Up to 300 points come from the weighted mean of role skill scores out of 100. Missing samples contribute no evidence. Skills unrelated to the role cannot increase the average.
+- Up to 100 points come from the existing engineering baseline for a profile scan. A single repository scan does not include that baseline. Momentum, task toggles and project submissions add no points.
+- The role target uses the same adjustment as gap analysis. Beginner targets use 80% of the configured target and advanced targets use 120%, capped at 100. These are planning assumptions.
+- The skill score still weights dependency presence at 20%, usage density at 30% and pattern depth at 50%. The practice quizzes remain separate. Two correct answers out of three can provide a practice signal in Job Match. That threshold has not been calibrated against human ratings.
+
+## File-level regression check
+
+The same source files were passed individually to the prior scanner at 51c3458 and the revised scanner using a local provider. The sample contains all route and model files under career-intelligence backend/src/modules and career-intelligence-platform b168624 resume-to-job-gap-analyzer/server/src/routes and src/models. Expected signals were checked by framework role and Router or Schema construction. No files were executed.
+
+| Repository | Signal | Expected | Previous hits | Revised hits |
+| --- | --- | ---: | ---: | ---: |
+| Career Intelligence | Express | 5 | 5 | 5 |
+| Career Intelligence | Mongoose | 9 | 9 | 9 |
+| Platform | Express | 7 | 6 | 7 |
+| Platform | Mongoose | 7 | 7 | 7 |
+
+No cross-framework false positives were observed on these 28 files. This intentionally selected sample tests recognition of common implementation patterns. It bypasses production file sampling. It cannot measure overall accuracy on unfamiliar repositories. Imports through local wrappers, dynamically selected properties and unsupported syntax can still be missed. A code pattern can come from a template or a collaborator. Architecture keywords are still heuristic. Older React, Express and Mongoose pattern records require fresh analysis to count as code in Job Match.
+
+## Independent review still needed
+
+Recruit consenting developers with varied experience and stacks. Use anonymous case IDs and remove personal data from examples. Choose two representative job postings per participant. Keep a subset of developers entirely outside the tuning sample.
+
+1. Before showing system results, ask two reviewers independently to label the posting's requirement priority and cite a relevant code location. Record unavailable or inaccessible evidence as unknown. Ask the author which work they did themselves.
+2. Have reviewers separately rate the demonstrated skill using the same rubric. Use unknown for inadequate evidence, 1 for a basic working example, 2 for an integrated implementation with error handling or tests, and 3 for a justified design with tests and trade-offs. Preserve both labels and resolve disagreements in writing.
+3. Reveal the old and revised recommendations in random order. Ask the developer to explain each recommendation and identify a feasible next action. Record whether they consider it relevant and why.
+4. Compare incorrect positive claims, missed examples, priority errors and actionable recommendations on the same cases. Report raw counts, denominators and reviewer disagreement. Exclude unknown labels from proficiency estimates and report their count separately.
+5. Only change thresholds using the tuning sample. Evaluate once on the held-out developers and report results by skill. A small pilot can reveal failure modes but cannot establish population-wide calibration.
+
+No interviews or independent ratings have been collected. The accompanying CSV is an empty template.

@@ -63,10 +63,10 @@ exports.getSkillExplanation = async (userId, skillId) => {
 };
 
 function getGrade(score) {
-  if (score >= 90) return 'Expert';
-  if (score >= 70) return 'Advanced';
-  if (score >= 40) return 'Competent';
-  return 'Beginner';
+  if (score >= 90) return 'Extensive signals';
+  if (score >= 70) return 'Multiple signals';
+  if (score >= 40) return 'Some signals';
+  return 'Limited signals';
 }
 
 function getMissingSuggestions(skill, score) {

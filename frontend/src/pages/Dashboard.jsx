@@ -76,7 +76,7 @@ const SkillExplanationPanel = ({ skillId, skillName }) => {
           
           {data.evidenceRepos.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center">
-              <span className="text-[10px] text-gray-500 uppercase font-bold">Verified in:</span>
+              <span className="text-[10px] text-gray-500 uppercase font-bold">Detected in</span>
               {data.evidenceRepos.map((repo, idx) => (
                 <a 
                   key={idx} 
@@ -424,13 +424,12 @@ const Dashboard = () => {
         setPromptModal(prev => ({ ...prev, isOpen: false }));
         try {
           setAnalyzing(true);
-          const res = await apiClient.post('/career/projects/submit', { projectId, githubUrl: url });
-          const { beforeScore, afterScore, gain } = res.data.data;
-          toast.success(`Project verified! Score +${gain}`);
+          await apiClient.post('/career/projects/submit', { projectId, githubUrl: url });
+          toast.success(`Completion saved. Run an analysis to update your score.`);
           refetch();
           fetchProjects();
         } catch (err) {
-          toast.error("Submission failed. Ensure the repo is public.");
+          toast.error("Check the repository URL and complete all tasks.");
         } finally {
           setAnalyzing(false);
         }
@@ -562,7 +561,7 @@ const Dashboard = () => {
                   repoCount: job.metadata?.repoCount || 0,
                   totalPatterns: job.metadata?.totalPatterns || 0,
                   readinessPercentage: scoreRes.data.data.readinessPercentage,
-                  topGap: gapsRes.data.data[0]?.skill || 'Advanced Systems'
+                  topGap: gapsRes.data.data[0]?.skill
                 }
               });
 
@@ -620,12 +619,14 @@ const Dashboard = () => {
             <Target size={16} className="text-emerald-400" />
           </div>
           <p className="text-xs text-gray-400 font-medium">
-            System Calibration: <span className="text-gray-200">Based on {state?.analysisMetadata?.filesAnalyzed || 0} files analyzed. Compared with industry-aligned {user?.targetRole || 'Backend'} standards.</span>
+            <span className="text-gray-200">{state?.analysisMetadata?.filesAnalyzed == null
+              ? 'Run a new analysis to measure the sample size.'
+              : state.analysisMetadata.filesAnalyzed + ' files parsed for ' + (user?.targetRole || 'your role') + '.'}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Diagnostic Integrity: High</p>
+          <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Sampled code only</p>
         </div>
       </div>
       
@@ -657,8 +658,8 @@ const Dashboard = () => {
                 {score.score > 700 && <Sparkles className="text-yellow-400" size={16} />}
               </h3>
               <p className="text-gray-400 text-sm max-w-md font-medium leading-relaxed">
-                {score.score > 600 ? 'Your portfolio and code patterns demonstrate senior-grade architectural thinking.' :
-                 score.score > 300 ? 'You have a solid technical foundation. Focus on consistency and implementation depth.' :
+                {score.score > 600 ? 'Choose a project where you can explain the design trade-offs.' :
+                 score.score > 300 ? 'Compare your project examples with the role requirements.' :
                  'Building initial foundations. Focus on mandatory core skills to see the biggest gains.'}
               </p>
             </div>
@@ -668,7 +669,7 @@ const Dashboard = () => {
             score.score > 300 ? 'bg-blue-950/40 border-blue-500/30 text-blue-400' : 
             'bg-gray-900 border-gray-700 text-gray-400'
           }`}>
-            <span className="block text-xs uppercase font-black mb-1 tracking-widest opacity-70">Readiness Grade</span>
+            <span className="block text-xs uppercase font-black mb-1 tracking-widest opacity-70">Score band</span>
             <span className="text-4xl font-black italic">
               {score.score > 850 ? 'A+' :
                score.score > 700 ? 'A' :
@@ -798,7 +799,7 @@ const Dashboard = () => {
                   <span className="text-6xl font-black text-white tracking-tighter">{score?.readinessPercentage || 0}</span>
                   <span className="text-2xl font-bold text-indigo-400">%</span>
                 </div>
-                <span className="text-[10px] text-gray-500 font-bold uppercase mt-1 tracking-tighter">Ready for Hire</span>
+                <span className="text-[10px] text-gray-500 font-bold uppercase mt-1 tracking-tighter">Role score</span>
               </div>
             </div>
 
@@ -838,7 +839,7 @@ const Dashboard = () => {
                           {isStuck && <span className="text-[10px] font-black text-amber-500 animate-pulse uppercase tracking-tighter">Stuck? Ask Mentor →</span>}
                           {isAlmostDone && <span className="text-[10px] font-black text-indigo-400 uppercase tracking-tighter">Almost there! 🚀</span>}
                         </div>
-                        <span className="text-[10px] font-black text-emerald-400">+{p.predictedGain} PTS</span>
+                        <span className="text-[10px] font-black text-emerald-400">{p.difficulty}</span>
                       </div>
                       
                       <div className="flex justify-between items-center text-[10px] text-gray-500 mb-2 font-bold uppercase">
@@ -877,7 +878,7 @@ const Dashboard = () => {
                           className={`flex-[2] py-2 font-black rounded-lg transition-all uppercase tracking-tighter text-[10px] border ${p.progress < 100 ? 'bg-gray-800/50 text-gray-600 border-gray-700' : 'bg-white/5 hover:bg-emerald-500 hover:text-white text-emerald-400 border-emerald-500/20'}`}
                           disabled={p.progress < 100}
                         >
-                          {p.progress < 100 ? 'Complete Tasks First' : 'Submit for Verification'}
+                          {p.progress < 100 ? 'Complete Tasks First' : 'Record completion'}
                         </button>
                       </div>
                     </div>
@@ -955,8 +956,8 @@ const Dashboard = () => {
                 {/* Decision Engine Metadata (V2) */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                    <div className="bg-gray-900/50 p-3 rounded-xl border border-gray-700/50">
-                      <p className="text-[10px] text-gray-500 uppercase font-black mb-1 tracking-tighter">Impact</p>
-                      <p className="text-sm font-bold text-emerald-400">{gap.careerImpact || '+120 PTS'}</p>
+                      <p className="text-[10px] text-gray-500 uppercase font-black mb-1 tracking-tighter">Role priority</p>
+                      <p className="text-sm font-bold text-emerald-400">{gap.priority}</p>
                    </div>
                    <div className="bg-gray-900/50 p-3 rounded-xl border border-gray-700/50">
                       <p className="text-[10px] text-gray-500 uppercase font-black mb-1 tracking-tighter">Difficulty</p>
@@ -990,7 +991,7 @@ const Dashboard = () => {
                           </div>
                         ))}
                       </div>
-                      {gap.proofs.length > 4 && <p className="text-[9px] text-gray-600 text-center italic mt-1">+ {gap.proofs.length - 4} other verified signals across your repos</p>}
+                      {gap.proofs.length > 4 && <p className="text-[9px] text-gray-600 text-center italic mt-1">+ {gap.proofs.length - 4} other detected signals across your repos</p>}
                    </div>
                 )}
 

@@ -1,3 +1,4 @@
+const { targetFor } = require('../skills/roleScore');
 const CareerScore = require('./careerScore.model');
 const UserSkill = require('../skills/userSkill.model');
 const JobRequirement = require('../jobs/jobRequirement.model');
@@ -25,10 +26,8 @@ exports.getCareerState = async (userId) => {
     activeProjects,
     userLevel: user.projectsCompleted || 0,
     analysisMetadata: {
-      confidence: 92,
-      filesAnalyzed: score.history?.[0]?.filesAnalyzed || 14,
-      patternsDetected: score.history?.[0]?.patternsDetected || 3,
-      calibratedTo: "Mid-Level Backend Standard"
+      filesAnalyzed: score.history?.at(-1)?.filesAnalyzed ?? null,
+      patternsDetected: score.history?.at(-1)?.patternsDetected ?? null
     }
   };
 };
@@ -80,9 +79,9 @@ exports.getCareerScore = async (userId) => {
 
   // Milestone Messages
   let milestoneMessage = "Keep building to unlock your potential.";
-  if (readinessPercentage >= 80) milestoneMessage = "You're in the elite tier. Ready for Senior roles.";
-  else if (readinessPercentage >= 60) milestoneMessage = "High competence detected. Competitive for most roles.";
-  else if (readinessPercentage >= 40) milestoneMessage = "Solid foundation. Focus on closing critical gaps.";
+  if (readinessPercentage >= 80) milestoneMessage = "Review the strongest examples from this scan.";
+  else if (readinessPercentage >= 60) milestoneMessage = "Check your remaining role requirements.";
+  else if (readinessPercentage >= 40) milestoneMessage = "Review the most important gaps in the sample.";
 
   return {
     ...score.toObject(),
@@ -103,15 +102,11 @@ exports.getCareerGaps = async (userId) => {
   const userSkills = await UserSkill.find({ userId });
   const userSkillMap = new Map(userSkills.map(us => [us.skillId.toString(), us.score]));
 
-  // Experience level modifier
-  const experienceModifier = user.experienceLevel === 'Beginner' ? 0.8 : 
-                             user.experienceLevel === 'Advanced' ? 1.2 : 1.0;
-
   let rawGaps = [];
 
   for (const reqSkill of jobReq.requiredSkills) {
     const userScore = userSkillMap.get(reqSkill.skillId.toString()) || 0;
-    const adjustedTargetScore = Math.min(100, reqSkill.targetScore * experienceModifier);
+    const adjustedTargetScore = targetFor(reqSkill, user.experienceLevel);
     
     if (userScore < adjustedTargetScore) {
       const skillDoc = await Skill.findById(reqSkill.skillId);
@@ -142,13 +137,13 @@ exports.getCareerGaps = async (userId) => {
 
   if (rawGaps.length === 0) return [];
 
-  const maxUrgency = Math.max(...rawGaps.map(g => g.gapUrgency));
+  const maxUrgency = 15; // maximum weight 10 × mandatory multiplier 1.5
   const gaps = rawGaps.map(g => {
     const normalizedUrgency = maxUrgency > 0 ? Math.round((g.gapUrgency / maxUrgency) * 100) : 0;
       
       // Status Labels & Urgency
       let status = 'Stable';
-      if (normalizedUrgency >= 70) status = 'Critical (Hiring Blocker)';
+      if (normalizedUrgency >= 70) status = 'High priority';
       else if (normalizedUrgency >= 30) status = 'Moderate Gap';
       else if (normalizedUrgency > 0) status = 'Minor Gap';
 
@@ -163,7 +158,7 @@ exports.getCareerGaps = async (userId) => {
         difficulty,
         estTime,
         status,
-        careerImpact: `+${Math.round(normalizedUrgency * 1.2)} Career Score`,
+        careerImpact: g.priority,
         impactExplanation: g.description,
         reason: `${g.priority} skill for ${user.targetRole} but currently below target`
       };
@@ -175,123 +170,42 @@ exports.getCareerGaps = async (userId) => {
 
 
 exports.getRecommendations = async (userId) => {
-  const user = await User.findById(userId);
-  const gaps = await this.getCareerGaps(userId);
-  const careerScore = await CareerScore.findOne({ userId });
-  
-  // Detection for Cold Start (Low depth or no gaps analyzed yet)
-  const isColdStart = (careerScore?.breakdown?.depth || 0) < 50;
-
-  // Fetch all projects and populate skills
-  const projects = await Project.find().populate('targetSkillIds');
-  const userSkills = await UserSkill.find({ userId });
-  const userSkillMap = new Map(userSkills.map(us => [us.skillId.toString(), us.score]));
-  
-  let recommendations = [];
-
-  if (isColdStart) {
-    recommendations.push(
-      {
-        title: "Professional Boilerplate & CI/CD",
-        description: "Set up a high-quality project skeleton with testing suites (Jest/Cypress), ESLint, Prettier, and GitHub Actions for CI/CD.",
-        difficulty: "Intermediate",
-        estimatedDays: 5,
-        skills: ["Testing", "CI/CD", "DevOps"],
-        predictedGain: 120,
-        relevanceScore: 95,
-        impactSummary: "Foundational engineering maturity is stack-agnostic. Good testing and CI/CD habits define a professional engineer.",
-        impactScore: 85,
-        recommendationType: "Career Accelerator"
-      }
-    );
+  const [user, gaps, projects, active] = await Promise.all([
+    User.findById(userId), this.getCareerGaps(userId),
+    Project.find().populate('targetSkillIds'), this.getActiveProjects(userId)
+  ]);
+  const started = new Set(active.map(p => p.title));
+  const ranked = [];
+  for (const project of projects) {
+    if (started.has(project.title)) continue;
+    const targets = project.targetSkillIds.filter(Boolean);
+    const ids = new Set(targets.map(s => String(s._id)));
+    const matches = gaps.filter(g => ids.has(String(g.skillId)));
+    if (!matches.length) continue;
+    const matchedSkills = matches.map(g => g.skill);
+    const priority = matches.reduce((sum, gap) => sum + gap.gapUrgency, 0);
+    const distance = Math.abs(project.difficultyScore - (matches[0].userScore + 10));
+    ranked.push({ priority, distance, project, matchedSkills, targets });
   }
+  ranked.sort((a, b) => b.priority - a.priority || a.distance - b.distance ||
+    a.project.title.localeCompare(b.project.title));
 
-  const jobReq = await JobRequirement.findOne({ role: user.targetRole });
-  const mandatorySkillIds = new Set(
-    jobReq?.requiredSkills
-      .filter(s => s.priority === 'Mandatory')
-      .map(s => s.skillId.toString()) || []
-  );
-
-  const scoredProjects = projects.map(project => {
-    // ... same scoring logic as before ...
-    // (I'll keep the logic but wrap the output in AI enrichment)
-    const projectSkillIds = project.targetSkillIds.map(s => s._id.toString());
-    const relevantScores = projectSkillIds.map(id => userSkillMap.get(id) || 0);
-    const userLevel = relevantScores.reduce((a, b) => a + b, 0) / (relevantScores.length || 1);
-
-    let baseImpact = 0;
-    let coveredGaps = [];
-    project.targetSkillIds.forEach(targetSkill => {
-      const targetSkillId = targetSkill._id.toString();
-      const matchingGap = gaps.find(g => g.skillId.toString() === targetSkillId);
-      if (matchingGap) {
-        baseImpact += matchingGap.urgencyScore;
-        coveredGaps.push(targetSkill.name);
-      }
+  return Promise.all(ranked.slice(0, 3).map(async ({ project, matchedSkills, targets }) => {
+    const result = await aiService.generateProjectEnrichment({
+      role: user.targetRole, gaps: matchedSkills, level: user.experienceLevel
+    }, {
+      title: project.title, description: project.description,
+      difficulty: project.difficulty, skills: targets.map(s => s.name),
+      requirements: project.requirements, matchedSkills,
+      learningStyle: 'Role practice',
+      whyRecommended: 'Practice ' + matchedSkills.join(', ') + ' against the targets for ' + user.targetRole + '.'
     });
-
-    if (baseImpact === 0) return null;
-
-    const diff = project.difficultyScore - userLevel;
-    const finalImpactScore = baseImpact * 1.2; // Simplified for snippet
-    const predictedGain = Math.min(200, Math.max(20, Math.round(finalImpactScore * 0.8)));
-
-    return {
-      title: project.title,
-      description: project.description,
-      difficulty: project.difficulty,
-      skills: project.targetSkillIds.map(s => s.name),
-      predictedGain,
-      estimatedDays: 7,
-      impactSummary: project.description,
-      relevanceScore: 90,
-      recommendationType: "Role Mastery"
-    };
-  }).filter(p => p !== null);
-
-  // Rankings
-  scoredProjects.sort((a, b) => b.predictedGain - a.predictedGain);
-  const topProjects = scoredProjects.slice(0, 2);
-
-  // GENERATIVE LAYER: Personalize the top recommendations
-  const personalizedProjects = await Promise.all(topProjects.map(async (p) => {
-    return await aiService.generateProjectEnrichment({
-      role: user.targetRole,
-      gaps: gaps.map(g => g.skill),
-      level: user.experienceLevel
-    }, p);
+    if (!Array.isArray(result.requirements) || !result.requirements.length) {
+      result.requirements = project.requirements;
+    }
+    return result;
   }));
-
-  const combined = [...recommendations, ...personalizedProjects];
-  
-  return combined.map(rec => {
-    // Identity Variations logic
-    const learningStyle = rec.title.includes('API') ? '⚡ Real-world Product' : 
-                          (rec.title.includes('System') ? '🧠 System Design Focus' : '🚀 Rapid Builder');
-
-    // Find the primary gap this project addresses (fuzzy match on skill names)
-    const primaryGap = (gaps || []).find(g => 
-      (rec.skills || []).some(s => s.toLowerCase().includes(g.skill.toLowerCase()))
-    );
-
-    return {
-      ...rec,
-      learningStyle,
-      whyRecommended: primaryGap 
-        ? `You are currently NOT hireable for ${user.targetRole} because your code lacks centralized ${primaryGap.skill} patterns.` 
-        : `Expand your technical range for competitive ${user.targetRole} roles.`,
-      lossAversion: primaryGap 
-        ? `If you ignore this: Recruiters will flag your technical depth as "junior-level" during architectural rounds.` 
-        : "Without evidence of production patterns, you will likely fail system design interviews.",
-      outcomes: {
-        readinessGain: primaryGap ? `+${Math.round(primaryGap.severity / 4)}%` : '+5%',
-        timeReduction: primaryGap ? `-${Math.max(1, Math.round(primaryGap.severity / 25))} weeks` : '-1 week'
-      }
-    };
-  }).slice(0, 3);
 };
-
 
 exports.startProject = async (userId, projectData) => {
   // Check if project already exists
@@ -302,7 +216,10 @@ exports.startProject = async (userId, projectData) => {
 
   const userProject = await UserProject.create({
     userId,
-    ...projectData,
+    title: projectData.title,
+    description: projectData.description,
+    difficulty: projectData.difficulty,
+    skills: projectData.skills,
     tasks: (projectData.requirements || []).map(r => ({ label: r, completed: false })),
     status: 'In Progress',
     progress: 0
@@ -315,44 +232,21 @@ exports.submitProject = async (userId, projectId, githubUrl) => {
   const project = await UserProject.findOne({ _id: projectId, userId });
   if (!project) throw new AppError('Project not found', 404);
 
-  // 1. Verify Submission (AST Analysis on project repo)
-  // For V2.4, we'll simulate the "Before vs After" gain
-  // Real implementation would trigger a worker job
-  const beforeScore = await CareerScore.findOne({ userId });
-  const scoreGain = project.predictedGain || 50;
-  
-  // 2. Mark Completed
+  if (typeof githubUrl !== 'string' || !/^https:\/\/github\.com\/[a-z0-9-]+\/[\w.-]+\/?$/i.test(githubUrl)) {
+    throw new AppError('Enter a GitHub repository URL.', 400);
+  }
+  if (project.status !== 'In Progress' || project.tasks.some(task => !task.completed)) {
+    throw new AppError('Complete the remaining project tasks first.', 409);
+  }
   project.status = 'Completed';
   project.githubUrl = githubUrl;
   project.completedAt = new Date();
   project.verificationResults = {
-    verified: true,
-    scoreGain,
-    feedback: `Great work on "${project.title}"! Your implementation of ${project.skills.join(', ')} was verified.`
+    verified: false, scoreGain: 0, feedback: 'Completion recorded. Run a repository analysis to update your score.'
   };
   await project.save();
-
-  // 3. Update Global Career Score
-  const newScore = await CareerScore.findOneAndUpdate(
-    { userId },
-    { 
-      $inc: { score: scoreGain },
-      $push: { 
-        history: { 
-          score: (beforeScore?.score || 0) + scoreGain,
-          createdAt: new Date()
-        } 
-      }
-    },
-    { new: true }
-  );
-
-  return {
-    project,
-    beforeScore: beforeScore?.score || 0,
-    afterScore: newScore.score,
-    gain: scoreGain
-  };
+  const score = (await CareerScore.findOne({ userId }))?.score ?? 0;
+  return { project, beforeScore: score, afterScore: score, gain: 0 };
 };
 
 exports.getActiveProjects = async (userId) => {
@@ -363,6 +257,7 @@ exports.toggleProjectTask = async (userId, projectId, taskId) => {
   const project = await UserProject.findOne({ _id: projectId, userId });
   if (!project) throw new AppError('Project not found', 404);
 
+  if (project.status !== 'In Progress') throw new AppError('Project is closed.', 409);
   const task = project.tasks.id(taskId);
   if (!task) throw new AppError('Task not found', 404);
 
@@ -375,22 +270,6 @@ exports.toggleProjectTask = async (userId, projectId, taskId) => {
   
   await project.save();
 
-  // 2. Micro-Reward: Small boost for ticking a box (Dopamine hit)
-  if (task.completed) {
-    await CareerScore.findOneAndUpdate(
-      { userId },
-      { 
-        $inc: { score: 10 },
-        $push: { 
-          history: { 
-            score: (await CareerScore.findOne({ userId }))?.score + 10,
-            createdAt: new Date()
-          } 
-        }
-      }
-    );
-  }
-  
   return project;
 };
 

@@ -83,7 +83,7 @@ const PublicProfile = () => {
             
             <div className="flex items-center justify-between mb-8">
               <div>
-                <h2 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-1">Market Readiness</h2>
+                <h2 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-1">Role score</h2>
                 <p className="text-gray-400 text-xs">Based on real-world engineering patterns</p>
               </div>
               <div className="text-right">
@@ -141,7 +141,7 @@ const PublicProfile = () => {
                Want to hire {user.username}?
              </h3>
              <p className="text-indigo-100 text-sm mb-6 leading-relaxed">
-               Verified expertise in {user.targetRole} roles with a momentum of +{careerScore.weeklyGain} points this week.
+               Ask about a project relevant to {user.targetRole} and which parts they implemented.
              </p>
              <button className="w-full py-4 bg-white text-gray-950 font-black rounded-2xl shadow-xl shadow-black/20 hover:bg-gray-100 transition-all active:scale-95 flex items-center justify-center gap-2">
                CONTACT CANDIDATE
@@ -172,25 +172,25 @@ const PublicProfile = () => {
             </div>
           </div>
 
-          {/* Verified Proof (V2.4) */}
+          {/* Self-reported projects */}
           <div className="bg-gray-900 border border-gray-800 p-6 rounded-3xl">
             <h4 className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-4 flex items-center gap-2">
               <Star size={12} fill="currentColor" />
-              Verified Proof of Skill
+              Self-reported projects
             </h4>
             <div className="space-y-4">
               {data.completedProjects?.map((project, i) => (
                 <div key={i} className="p-3 bg-gray-950 rounded-xl border border-emerald-500/10">
                   <p className="text-xs font-bold text-white mb-1">{project.title}</p>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-emerald-400">+{project.verificationResults?.scoreGain} PTS</span>
+                    <span className="text-[10px] font-bold text-emerald-400">Completed</span>
                     <span className="text-[10px] text-gray-600">•</span>
                     <span className="text-[10px] text-gray-500">{new Date(project.completedAt).toLocaleDateString()}</span>
                   </div>
                 </div>
               ))}
               {(!data.completedProjects || data.completedProjects.length === 0) && (
-                <p className="text-xs text-gray-600 italic">No verified projects completed yet.</p>
+                <p className="text-xs text-gray-600 italic">No projects marked complete yet.</p>
               )}
             </div>
           </div>

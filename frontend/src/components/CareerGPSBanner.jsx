@@ -17,17 +17,17 @@ const CareerGPSBanner = ({ weeksToReady, targetRole, readinessPercentage }) => {
           </div>
           <div className="flex flex-col">
             <span className="text-white text-lg font-black italic uppercase leading-none">
-              ~{weeksToReady} Weeks to Hire
+              ~{weeksToReady} weeks of practice
             </span>
             <span className="text-emerald-300/60 text-[10px] font-bold uppercase tracking-tighter">
-              Based on your pace & similar users
+              Estimate based on gap priorities and daily study time
             </span>
           </div>
         </div>
 
         <div className="w-full md:w-64 space-y-2">
           <div className="flex justify-between text-xs font-bold text-white uppercase tracking-wider">
-            <span>Market Readiness</span>
+            <span>Role score</span>
             <span>{readinessPercentage}%</span>
           </div>
           <div className="w-full bg-white/20 rounded-full h-3 backdrop-blur-sm p-0.5 border border-white/10">
