@@ -27,32 +27,15 @@ const sendErrorProd = (err, res) => {
 };
 
 module.exports = (err, req, res, next) => {
+  if (err.name === 'ZodError' && Array.isArray(err.issues)) {
+    const messages = err.issues.map(issue => [issue.path.join('.'), issue.message].filter(Boolean).join(': '));
+    err = new AppError(`Validation failed. ${messages.join('. ')}`, 400);
+  } else if (err.name === 'ValidationError' && err.errors) {
+    const messages = Object.values(err.errors).map(value => value.message);
+    err = new AppError(`Invalid input data. ${messages.join('. ')}`, 400);
+  }
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
-
-  if (process.env.NODE_ENV === 'development') {
-    sendErrorDev(err, res);
-  } else {
-    let error = { ...err };
-    error.message = err.message;
-
-    // Handle mongoose validation errors
-    if (err.name === 'ValidationError') {
-      const messages = Object.values(err.errors).map(val => val.message);
-      error = new AppError(`Invalid input data. ${messages.join('. ')}`, 400);
-    }
-    
-    // Handle Zod validation errors
-    if (err.name === 'ZodError') {
-      const messages = err.errors.map(e => `${e.path.join('.')}: ${e.message}`);
-      error = new AppError(`Validation failed. ${messages.join('. ')}`, 400);
-    }
-
-    // Ensure our new error object is also operational
-    if (err.name === 'ValidationError' || err.name === 'ZodError') {
-      error.isOperational = true;
-    }
-
-    sendErrorProd(error, res);
-  }
+  if (process.env.NODE_ENV === 'development') return sendErrorDev(err, res);
+  return sendErrorProd(err, res);
 };

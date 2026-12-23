@@ -140,54 +140,48 @@ function sampleFiles(tree) {
 }
 
 class CodeAnalysisService {
-  async getRepoEvidence(username, repoName) {
-    try {
-      const tree = await githubProvider.fetchRepoTree(username, repoName);
-      
-      const relevantFiles = sampleFiles(tree);
+  async getRepoEvidence(username, repoName, snapshot) {
+    const tree = snapshot ?? await githubProvider.fetchRepoTree(username, repoName);
+    const relevantFiles = sampleFiles(tree);
 
-      const evidence = {
-        sample: { parsedFiles: 0, reposParsed: 0 },
-        react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-        express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-        mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
-        architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
-      };
+    const evidence = {
+      sample: { parsedFiles: 0, reposParsed: 0 },
+      react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+      express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+      mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
+      architecture: { usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] }
+    };
 
-      for (const file of relevantFiles) {
-        const content = await githubProvider.fetchFileContent(username, repoName, file.path);
-        if (!content) continue;
+    for (const file of relevantFiles) {
+      const content = await githubProvider.fetchFileContent(username, repoName, file.path, file.sha);
+      if (!content) continue;
 
-        if (scanCode(content, file.path, evidence)) evidence.sample.parsedFiles++;
-        for (const [tech, patterns] of Object.entries(PATTERNS)) {
-          const result = evidence[tech];
-          const before = result.usageCount;
-          for (const pattern of patterns) {
-            for (const match of content.matchAll(pattern.regex)) {
-              result.usageCount++;
-              result.patterns.add(pattern.name);
-              result.depth = Math.max(result.depth, pattern.depth);
-              if (result.proofs.length < 20) {
-                const line = content.slice(0, match.index).split('\n').length;
-                result.proofs.push({ pattern: pattern.name, file: file.path, line });
-              }
+      if (scanCode(content, file.path, evidence)) evidence.sample.parsedFiles++;
+      for (const [tech, patterns] of Object.entries(PATTERNS)) {
+        const result = evidence[tech];
+        const before = result.usageCount;
+        for (const pattern of patterns) {
+          for (const match of content.matchAll(pattern.regex)) {
+            result.usageCount++;
+            result.patterns.add(pattern.name);
+            result.depth = Math.max(result.depth, pattern.depth);
+            if (result.proofs.length < 20) {
+              const line = content.slice(0, match.index).split('\n').length;
+              result.proofs.push({ pattern: pattern.name, file: file.path, line });
             }
           }
-          if (result.usageCount > before) result.filesAnalyzed++;
         }
+        if (result.usageCount > before) result.filesAnalyzed++;
       }
-
-      Object.keys(evidence).forEach(tech => {
-        if (tech === "sample") return;
-        evidence[tech].patterns = Array.from(evidence[tech].patterns);
-      });
-
-      evidence.sample.reposParsed = Number(evidence.sample.parsedFiles > 0);
-      return evidence;
-    } catch (error) {
-      console.error(`[CodeAnalysis] Failed to analyze ${repoName}:`, error.message);
-      return null;
     }
+
+    Object.keys(evidence).forEach(tech => {
+      if (tech === "sample") return;
+      evidence[tech].patterns = Array.from(evidence[tech].patterns);
+    });
+
+    evidence.sample.reposParsed = Number(evidence.sample.parsedFiles > 0);
+    return evidence;
   }
 
   async getEngineeringBaseline(username, repos) {
@@ -200,7 +194,7 @@ class CodeAnalysisService {
     const sampleRepos = repos.slice(0, 3);
     
     for (const repo of sampleRepos) {
-      const tree = await githubProvider.fetchRepoTree(username, repo.name);
+      const tree = repo.tree;
       
       // 1. Check for tests
       const hasTests = tree.some(n => 
@@ -232,8 +226,7 @@ class CodeAnalysisService {
     };
   }
 
-  async aggregateUserEvidence(username) {
-    const repos = await githubProvider.fetchUserRepos(username);
+  async aggregateUserEvidence(username, repos) {
     const aggregated = {
       sample: { parsedFiles: 0, reposParsed: 0 },
       engineeringBaseline: await this.getEngineeringBaseline(username, repos)
@@ -243,7 +236,7 @@ class CodeAnalysisService {
     const topRepos = repos.slice(0, 5);
     
     for (const repo of topRepos) {
-      const repoEvidence = await this.getRepoEvidence(username, repo.name);
+      const repoEvidence = await this.getRepoEvidence(username, repo.name, repo.tree);
       if (!repoEvidence) continue;
 
       aggregated.sample.parsedFiles += repoEvidence.sample.parsedFiles;

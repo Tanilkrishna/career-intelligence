@@ -22,6 +22,6 @@ exports.runAnalysis = catchAsync(async (req, res) => {
 exports.getAnalysisStatus = catchAsync(async (req, res) => {
   const { jobId } = statusSchema.parse(req.params);
   
-  const jobStatus = await analysisService.getJobStatus(jobId);
+  const jobStatus = await analysisService.getJobStatus(jobId, req.user.id);
   return successResponse(res, 200, jobStatus, 'Analysis job status retrieved');
 });

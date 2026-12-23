@@ -1,3 +1,4 @@
+const AppError = require('../core/AppError');
 const axios = require('axios');
 
 class GitHubProvider {
@@ -13,91 +14,75 @@ class GitHubProvider {
     this.api = axios.create({
       baseURL: 'https://api.github.com',
       headers,
+      timeout: 12000,
     });
+  }
+
+  async read(path) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return (await this.api.get(path)).data;
+      } catch (error) {
+        const status = error.response?.status;
+        if (status === 404) throw new AppError('GitHub could not find the requested public profile, repository or file.', 404);
+        if (status === 403 || status === 429) throw new AppError('GitHub limited this request. Check access or try again later.', 429);
+        if (status === 409) throw new AppError('This repository is empty.', 409);
+        if (attempt || (status && status < 500)) {
+          throw new AppError('GitHub data could not be retrieved. Try again later.', 502);
+        }
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    }
   }
 
   async fetchUserRepos(username) {
-    try {
-      // Fetch public repos for the user. We limit to 30 for V1 basic testing
-      const response = await this.api.get(`/users/${username}/repos?per_page=30&sort=updated`);
-      return response.data;
-    } catch (error) {
-      console.error(`[GitHub] Failed to fetch repos for user ${username}:`, error.message);
-      return [];
+    const repos = await this.read('/users/' + username + '/repos?per_page=30&sort=updated');
+    if (!Array.isArray(repos)) throw new AppError('Incomplete GitHub repository list.', 502);
+    return repos;
+  }
+
+  async fetchRepoTree(username, repoName, branch) {
+    const base = '/repos/' + username + '/' + repoName;
+    if (!branch) {
+      const info = await this.read(base);
+      if (info.private) throw new AppError('Choose a public repository.', 400);
+      branch = info.default_branch;
     }
-  }
-
-  async fetchRepoTree(username, repoName) {
-    try {
-      // Get the main branch SHA first to get the recursive tree
-      const repoInfo = await this.api.get(`/repos/${username}/${repoName}`);
-      const defaultBranch = repoInfo.data.default_branch;
-      
-      const response = await this.api.get(`/repos/${username}/${repoName}/git/trees/${defaultBranch}?recursive=1`);
-      return response.data.tree;
-    } catch (error) {
-      console.error(`[GitHub] Failed to fetch tree for ${repoName}:`, error.message);
-      return [];
+    const result = await this.read(base + '/git/trees/' + encodeURIComponent(branch) + '?recursive=1');
+    if (result.truncated || !Array.isArray(result.tree)) {
+      throw new AppError('GitHub returned an incomplete file tree. Try a smaller repository.', 422);
     }
+    return result.tree;
   }
 
-  async fetchFileContent(username, repoName, path) {
-    try {
-      const response = await this.api.get(`/repos/${username}/${repoName}/contents/${path}`);
-      if (Array.isArray(response.data)) return null; // Path is a directory
-      const decodedContent = Buffer.from(response.data.content, 'base64').toString('utf-8');
-      return decodedContent;
-    } catch (error) {
-      if (error.response && error.response.status !== 404) {
-        console.error(`[GitHub] Error fetching file ${path} for ${repoName}:`, error.message);
-      }
-      return null;
+  async fetchFileContent(username, repoName, path, sha) {
+    const base = '/repos/' + username + '/' + repoName;
+    // Fetch the exact blob from the sampled tree even if the branch advances.
+    const route = sha ? '/git/blobs/' + sha : '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+    const file = await this.read(base + route);
+    if (file.encoding !== 'base64' || typeof file.content !== 'string') {
+      throw new AppError('GitHub returned incomplete file contents.', 502);
     }
+    return Buffer.from(file.content, 'base64').toString('utf8');
   }
 
-  async fetchPackageJson(username, repoName) {
-    return this.fetchFileContent(username, repoName, 'package.json').then(content => {
-      try {
-        return content ? JSON.parse(content) : null;
-      } catch (e) {
-        return null;
-      }
-    });
-  }
-
-  async getUserDependencies(username) {
-    const repos = await this.fetchUserRepos(username);
-    const uniqueDependencies = new Set();
-
-    // Limit to top 5 most recently updated repos to stay within rate limits but gain depth
-    const topRepos = repos.slice(0, 5);
-
-    for (const repo of topRepos) {
-      const tree = await this.fetchRepoTree(username, repo.name);
-      
-      // Look for package.json files recursively
-      const packageFiles = tree.filter(node => 
-        node.type === 'blob' && node.path.endsWith('package.json')
-      );
-
-      for (const file of packageFiles) {
-        const content = await this.fetchFileContent(username, repo.name, file.path);
-        if (content) {
-          try {
-            const packageJson = JSON.parse(content);
-            const deps = {
-              ...(packageJson.dependencies || {}),
-              ...(packageJson.devDependencies || {})
-            };
-            Object.keys(deps).forEach(dep => uniqueDependencies.add(dep));
-          } catch (e) {
-            // Skip invalid JSON
-          }
+  async getDependencies(username, repos) {
+    const dependencies = new Set();
+    for (const repo of repos) {
+      const manifests = repo.tree.filter(node => node.type === 'blob' &&
+        /(^|\/)package\.json$/.test(node.path) && !/(^|\/)node_modules\//.test(node.path));
+      for (const file of manifests) {
+        const content = await this.fetchFileContent(username, repo.name, file.path, file.sha);
+        let pkg;
+        try {
+          pkg = JSON.parse(content);
+        } catch {
+          continue;
         }
+        for (const dep of Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies })) dependencies.add(dep);
       }
     }
-
-    return Array.from(uniqueDependencies);
+    return [...dependencies];
   }
 }
 

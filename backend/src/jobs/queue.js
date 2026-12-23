@@ -6,8 +6,9 @@ exports.pushJob = (jobData) => {
   console.log(`[Queue] Job pushed: ${jobData.jobId}`);
 };
 
-exports.popJob = () => {
-  return jobQueue.shift();
+exports.popJob = (activeUsers = new Set()) => {
+  const index = jobQueue.findIndex(job => !activeUsers.has(String(job.userId)));
+  return index === -1 ? undefined : jobQueue.splice(index, 1)[0];
 };
 
 exports.getQueueLength = () => {

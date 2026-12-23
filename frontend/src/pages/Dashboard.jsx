@@ -520,68 +520,68 @@ const Dashboard = () => {
     }
   };
 
+  const scanRequest = React.useRef(null);
+  React.useEffect(() => () => scanRequest.current?.abort(), []);
+
   const runAnalysis = async () => {
+    if (!githubUrl.trim() || scanRequest.current) return;
+    const controller = new AbortController();
+    scanRequest.current = controller;
+    const options = { signal: controller.signal, timeout: 15000 };
+    const loadingId = toast.loading('Evaluation started');
+    const cleanup = () => toast.dismiss(loadingId);
+    controller.signal.addEventListener('abort', cleanup, { once: true });
+    setAnalyzing(true);
+    setAnalysisProgress(0);
+    setAnalysisStep('Starting analysis…');
+    let submitted = false;
+    let completed = false;
     try {
-      if (!githubUrl.trim()) return;
-      
-      setAnalyzing(true);
-      setAnalysisProgress(0);
-      setAnalysisStep('Initializing pipeline...');
-      const loadingToastId = toast.loading('Evaluation started ⏳');
-
-      // 1. Trigger the background job
-      const res = await apiClient.post('/analysis/run', { githubUrl });
+      const res = await apiClient.post('/analysis/run', { githubUrl }, options);
+      submitted = true;
       const jobId = res.data.data._id;
-
-      // 2. Poll for status
-      const poll = setInterval(async () => {
-        try {
-          const statusRes = await apiClient.get(`/analysis/status/${jobId}`);
-          const job = statusRes.data.data;
-          
-          setAnalysisProgress(job.progress);
-          setAnalysisStep(job.currentStep);
-
-          if (job.status === 'completed' || job.status === 'failed') {
-            clearInterval(poll);
-            setAnalyzing(false);
-            toast.dismiss(loadingToastId);
-
-            if (job.status === 'completed') {
-              toast.success('Analysis complete 🚀');
-              
-              // Trigger Wow Modal (V2.1)
-              // Fetch latest score to get readiness % and milestone
-              const scoreRes = await apiClient.get('/career/score');
-              const gapsRes = await apiClient.get('/career/gaps');
-              
-              setWowModal({
-                isOpen: true,
-                data: {
-                  repoCount: job.metadata?.repoCount || 0,
-                  totalPatterns: job.metadata?.totalPatterns || 0,
-                  readinessPercentage: scoreRes.data.data.readinessPercentage,
-                  topGap: gapsRes.data.data[0]?.skill
-                }
-              });
-
-              refetch(); // Refresh the dashboard data
-            } else {
-              toast.error(`Analysis failed: ${job.error || 'Unknown error'}`);
-            }
-          }
-        } catch (e) {
-          clearInterval(poll);
-          setAnalyzing(false);
-          toast.dismiss(loadingToastId);
-          toast.error('Failed to fetch analysis status');
+      const deadline = Date.now() + 5 * 60 * 1000;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (controller.signal.aborted) return;
+        const status = await apiClient.get('/analysis/status/' + jobId, options);
+        const job = status.data.data;
+        setAnalysisProgress(job.progress);
+        setAnalysisStep(job.currentStep);
+        if (job.status === 'failed') {
+          toast.error(job.error || 'Analysis could not finish.');
+          return;
         }
-      }, 1000); // poll every second
-
+        if (job.status !== 'completed') continue;
+        completed = true;
+        const [scoreRes, gapsRes] = await Promise.all([
+          apiClient.get('/career/score', options), apiClient.get('/career/gaps', options)
+        ]);
+        setWowModal({
+          isOpen: true,
+          data: {
+            repoCount: job.metadata?.repoCount ?? 0,
+            totalPatterns: job.metadata?.totalPatterns ?? 0,
+            readinessPercentage: scoreRes.data.data.readinessPercentage,
+            topGap: gapsRes.data.data[0]?.skill
+          }
+        });
+        refetch();
+        return;
+      }
+      toast.info('Still waiting for the scan. Refresh the dashboard later to check results.');
     } catch (err) {
-      console.error(err);
-      setAnalyzing(false);
-      toast.error(err.response?.data?.message || 'Failed to start evaluation');
+      if (controller.signal.aborted) return;
+      if (completed) toast.error('Analysis completed. Refresh to reload the results.');
+      else if (submitted) toast.error('Status unavailable. The scan may still finish.');
+      else toast.error(err.response?.data?.message || 'Could not start evaluation.');
+    } finally {
+      controller.signal.removeEventListener('abort', cleanup);
+      if (!controller.signal.aborted) {
+        cleanup();
+        setAnalyzing(false);
+      }
+      scanRequest.current = null;
     }
   };
 

@@ -1,18 +1,17 @@
-const { popJob, getQueueLength } = require('./queue');
+const { popJob } = require('./queue');
 const { processAnalysisJob } = require('./processors/analysis.processor');
 
-const WORKER_POLL_INTERVAL = 2000; // Check queue every 2 seconds
-
-console.log('[Worker] Background worker process started.');
-
+const activeUsers = new Set();
 setInterval(async () => {
-  const jobData = popJob();
-  
-  if (jobData) {
-    console.log(`[Worker] Picked up job ${jobData.jobId}. Remaining in queue: ${getQueueLength()}`);
-    // We intentionally don't await here so the worker loop isn't fully blocked, 
-    // though in V1 we could await to process strictly sequentially.
-    await processAnalysisJob(jobData);
-    console.log(`[Worker] Finished processing job ${jobData.jobId}`);
+  const job = popJob(activeUsers);
+  if (!job) return;
+  const key = String(job.userId);
+  activeUsers.add(key);
+  try {
+    await processAnalysisJob(job);
+  } catch (error) {
+    console.error('[Worker] Could not persist job state', job.jobId, error.name);
+  } finally {
+    activeUsers.delete(key);
   }
-}, WORKER_POLL_INTERVAL);
+}, 2000);
