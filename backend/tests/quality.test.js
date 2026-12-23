@@ -94,3 +94,26 @@ test('MongoDB project lifecycle cannot award unverified points', {
   assert.equal(after.score, 230);
   assert.equal(after.history.length, 1);
 });
+
+test('file sampling reaches models and routes beyond a large config folder within eight reads', async t => {
+  const paths = [...Array.from({ length: 15 }, (_, i) => 'src/config/c' + i + '.js'),
+    'src/routes/books.js', 'src/models/index.js', 'src/models/book.model.js',
+    'src/components/Header.jsx', 'src/app.js', 'tests/routes/fake.js', 'src/models/fake.test.js'];
+  const reads = [];
+  t.mock.method(provider, 'fetchRepoTree', async () => paths.map(path => ({ type: 'blob', path })));
+  t.mock.method(provider, 'fetchFileContent', async (_, repo, path) => {
+    reads.push(path);
+    return 'export default 1;';
+  });
+  await analysis.getRepoEvidence('dev', 'app');
+  assert.equal(reads.length, 8);
+  assert.equal(new Set(reads).size, 8);
+  for (const path of ['src/models/book.model.js', 'src/components/Header.jsx', 'src/routes/books.js', 'src/app.js']) {
+    assert.ok(reads.includes(path));
+  }
+  assert.ok(!reads.some(path => path.includes('fake')));
+  const first = reads.splice(0);
+  paths.reverse();
+  await analysis.getRepoEvidence('dev', 'app');
+  assert.deepEqual(reads, first);
+});

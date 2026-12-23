@@ -109,23 +109,42 @@ const PATTERNS = {
   ]
 };
 
+// Take one file per source area before taking another from the same area.
+// Keep the API budget fixed and the selection stable across tree orderings.
+function sampleFiles(tree) {
+  const groups = [ 'model', 'route', 'hook', 'page', 'component', 'entry', 'source', 'other' ];
+  const buckets = new Map(groups.map(group => [group, []]));
+  for (const file of tree) {
+    const path = file.path;
+    if (file.type !== 'blob' || !/\.[jt]sx?$/.test(path) ||
+        /(^|\/)(node_modules|dist|build|coverage|tests?|__tests__|vendor)\/|\.(test|spec|min|d)\./i.test(path)) continue;
+    const match = path.match(/(?:^|[/.])(model|route|hook|page|component)s?(?:\/|\.)/i);
+    const group = match ? match[1].toLowerCase()
+      : /(?:^|\/)(app|server|main)\.[jt]sx?$/i.test(path) ? 'entry'
+      : /(?:^|\/)src\//.test(path) ? 'source' : 'other';
+    buckets.get(group).push(file);
+  }
+  const priority = path => /\.model\.|\.route\./i.test(path) ? 0
+    : /(?:^|\/)index\.|\/plugins\//i.test(path) ? 2 : 1;
+  for (const files of buckets.values()) {
+    files.sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path, 'en'));
+  }
+  const selected = [];
+  for (let i = 0; i < 8; i++) {
+    for (const files of buckets.values()) {
+      if (files[i]) selected.push(files[i]);
+      if (selected.length === 8) return selected;
+    }
+  }
+  return selected;
+}
+
 class CodeAnalysisService {
   async getRepoEvidence(username, repoName) {
     try {
       const tree = await githubProvider.fetchRepoTree(username, repoName);
       
-      const relevantFiles = tree
-        .filter(node => 
-          node.type === 'blob' && 
-          /\.(js|jsx|ts|tsx)$/.test(node.path) &&
-          !node.path.includes('node_modules') &&
-          !/(^|\/)(dist|build|coverage|tests?|__tests__|vendor)\/|\.(test|spec|min)\./i.test(node.path)
-        )
-        .sort((a, b) => {
-          const priority = (path) => (path.includes('src/') || path.includes('components/') || path.includes('routes/') || path.includes('models/')) ? -1 : 1;
-          return priority(a.path) - priority(b.path);
-        })
-        .slice(0, 8);
+      const relevantFiles = sampleFiles(tree);
 
       const evidence = {
         sample: { parsedFiles: 0, reposParsed: 0 },

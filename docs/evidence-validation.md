@@ -34,3 +34,17 @@ Recruit consenting developers with varied experience and stacks. Use anonymous c
 5. Only change thresholds using the tuning sample. Evaluate once on the held-out developers and report results by skill. A small pilot can reveal failure modes but cannot establish population-wide calibration.
 
 No interviews or independent ratings have been collected. The accompanying CSV is an empty template.
+
+## External repository sampling check
+
+We passed pinned Git file lists and file text to the scanner locally, without executing third-party code. The first pass at 34a4374 tested 29 individual files across app entry points, models, routes and React components. We then supplied each entire tree to the normal eight-file sampler. The table tracks framework signals only.
+
+| Public repository snapshot | Individual files | Original full-tree sample | Revised full-tree sample |
+| --- | ---: | --- | --- |
+| [MDN Local Library](https://github.com/mdn/express-locallibrary-tutorial/tree/c58e408e8634765f0e32e60dd85de9f3dd65063d) | 8 | Express, Mongoose | Express, Mongoose |
+| [Node Express Boilerplate](https://github.com/hagopj13/node-express-boilerplate/tree/179ae84efec61b14206d0305d941daed6c6d07f9) | 11 | Express | Express, Mongoose |
+| [React Movie](https://github.com/trananhtuat/react-movie/tree/62e310789f6347f253399b47f3dc74b6d1632624) | 10 | React hooks | React hooks |
+
+The original boilerplate scan read six configuration files and skipped both model files. The revised sampler rotates across source areas and prioritizes explicit model and route filenames. All three scans stayed within eight file reads. The single-file outputs remained unchanged. Five of the ten React components had recognized hooks. Components without hooks illustrate why missing signals cannot establish lack of skill.
+
+These repositories informed this fix. The second pass is a regression check on the same examples, not an independent estimate of general accuracy. Changing which files are selected can change scores without any underlying code changes.
