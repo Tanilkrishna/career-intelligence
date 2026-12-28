@@ -1,6 +1,11 @@
 const LEVEL_VALUE = { none: 0, beginner: 1, intermediate: 2, advanced: 3 };
 const IMPORTANCE_WEIGHT = { core: 3, secondary: 2, 'nice-to-have': 1 };
 
+function verifiedLevel(skill) {
+   const level = skill?.verifiedLevel;
+   return Object.hasOwn(LEVEL_VALUE, level) ? level : 'none';
+ }
+
 /**
  * Calculate skill coverage: weighted ratio of user level vs required level
  * For each required skill, compute: min(currentValue, requiredValue) / requiredValue * weight
@@ -16,11 +21,7 @@ function calculateSkillCoverage(userSkillMap, requiredSkills) {
     totalWeight += weight;
 
     const userSkill = userSkillMap[skillIdStr];
-    const currentLevel = userSkill
-      ? (userSkill.verifiedLevel && userSkill.verifiedLevel !== 'unverified'
-        ? userSkill.verifiedLevel
-        : userSkill.claimedLevel || 'none')
-      : 'none';
+    const currentLevel = verifiedLevel(userSkill);
 
     const currentValue = LEVEL_VALUE[currentLevel] || 0;
     const requiredValue = LEVEL_VALUE[req.minimumLevel] || 1;
@@ -102,11 +103,7 @@ function identifySkillGaps(userSkillMap, requiredSkills) {
     const skillName = skillDoc?.name || 'Unknown';
 
     const userSkill = userSkillMap[skillIdStr];
-    const currentLevel = userSkill
-      ? (userSkill.verifiedLevel && userSkill.verifiedLevel !== 'unverified'
-        ? userSkill.verifiedLevel
-        : userSkill.claimedLevel || 'none')
-      : 'none';
+    const currentLevel = verifiedLevel(userSkill);
 
     const currentValue = LEVEL_VALUE[currentLevel] || 0;
     const requiredValue = LEVEL_VALUE[req.minimumLevel] || 1;
@@ -122,6 +119,7 @@ function identifySkillGaps(userSkillMap, requiredSkills) {
     return {
       skillName,
       skillId: skillIdStr,
+      claimedLevel: userSkill?.claimedLevel || null,
       currentLevel,
       requiredLevel: req.minimumLevel,
       importance: req.importance,

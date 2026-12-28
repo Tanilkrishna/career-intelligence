@@ -63,6 +63,14 @@ const CONTACT_PATTERNS = {
 
 // ── HELPERS ──
 
+function hasSkill(text, name) {
+  const term = name.trim();
+  return !!term && new RegExp(
+    '(?<![\\p{L}\\p{N}_+#])' + escapeRegex(term) +
+    '(?![\\p{L}\\p{N}_#]|\\+\\+)', 'iu'
+  ).test(text);
+}
+
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -75,7 +83,7 @@ function clamp(value, min = 0, max = 100) {
 
 function computeResumeHash(text) {
   const normalized = text.replace(/\s+/g, ' ').trim().toLowerCase();
-  return crypto.createHash('sha256').update(normalized).digest('hex');
+  return crypto.createHash('sha256').update('skills-v2:').update(normalized).digest('hex');
 }
 
 function detectSections(text) {
@@ -216,7 +224,7 @@ function calculateSkillMatchScore(text, targetRoleSkills) {
 
   const detectedSkills = [];
   for (const kw of TECH_KEYWORDS) {
-    if (lowerText.includes(kw) && !detectedSkills.includes(kw)) detectedSkills.push(kw);
+    if (hasSkill(lowerText, kw) && !detectedSkills.includes(kw)) detectedSkills.push(kw);
   }
   const coverageScore = Math.round(Math.min(detectedSkills.length / 10, 1) * 35);
 
@@ -229,10 +237,10 @@ function calculateSkillMatchScore(text, targetRoleSkills) {
 
   let contextScore = 0;
   let contextualSkills = 0;
+  const action = new RegExp('\\b(?:' + ACTION_VERBS.slice(0, 15).join('|') + ')\\b', 'i');
+  const examples = text.split(/[!?\n]|\.(?=\s|$)/).filter(line => action.test(line));
   for (const skill of detectedSkills.slice(0, 15)) {
-    const regex = new RegExp(`\\b(?:${escapeRegex(skill)})\\b[^.]*\\b(?:${ACTION_VERBS.slice(0, 15).join('|')})`, 'i');
-    const regex2 = new RegExp(`\\b(?:${ACTION_VERBS.slice(0, 15).join('|')})\\b[^.]*\\b(?:${escapeRegex(skill)})`, 'i');
-    if (regex.test(text) || regex2.test(text)) contextualSkills++;
+    if (examples.some(line => hasSkill(line, skill))) contextualSkills++;
   }
   contextScore = Math.round(Math.min(contextualSkills / 5, 1) * 15);
 
@@ -241,7 +249,7 @@ function calculateSkillMatchScore(text, targetRoleSkills) {
   if (targetRoleSkills && targetRoleSkills.length > 0) {
     let matched = 0;
     for (const skillName of targetRoleSkills) {
-      if (lowerText.includes(skillName.toLowerCase())) matched++;
+      if (hasSkill(lowerText, skillName)) matched++;
       else missingKeywords.push(skillName);
     }
     roleScore = Math.round((matched / Math.max(targetRoleSkills.length, 1)) * 25);
@@ -379,7 +387,7 @@ function calculateProjectScore(text, lines, detectedSections) {
   let techInProjects = 0;
   const projectLower = projectText.toLowerCase();
   for (const kw of TECH_KEYWORDS) {
-    if (projectLower.includes(kw)) techInProjects++;
+    if (hasSkill(projectLower, kw)) techInProjects++;
   }
   const techScore = Math.round(Math.min(techInProjects / 4, 1) * 25);
 

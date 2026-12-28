@@ -39,8 +39,8 @@ describe('calculateSkillCoverage', () => {
       { skillId: 'skill2', minimumLevel: 'beginner', importance: 'secondary' },
     ];
     const userSkillMap = {
-      skill1: { claimedLevel: 'advanced' },
-      skill2: { claimedLevel: 'beginner' },
+      skill1: { verifiedLevel: 'advanced' },
+      skill2: { verifiedLevel: 'beginner' },
     };
     const result = calculateSkillCoverage(userSkillMap, requiredSkills);
     expect(result).toBe(100);
@@ -51,7 +51,7 @@ describe('calculateSkillCoverage', () => {
       { skillId: 'skill1', minimumLevel: 'advanced', importance: 'core' },
     ];
     const userSkillMap = {
-      skill1: { claimedLevel: 'beginner' },
+      skill1: { verifiedLevel: 'beginner' },
     };
     // currentValue=1, requiredValue=3, ratio=1/3, weight=3
     // earnedWeight = (1/3)*3 = 1, totalWeight = 3
@@ -65,7 +65,7 @@ describe('calculateSkillCoverage', () => {
       { skillId: 'skill1', minimumLevel: 'beginner', importance: 'core' },
     ];
     const userSkillMap = {
-      skill1: { claimedLevel: 'advanced' },
+      skill1: { verifiedLevel: 'advanced' },
     };
     // min(3,1)/1 = 1, weight=3 → earned=3, total=3 → 100
     const result = calculateSkillCoverage(userSkillMap, requiredSkills);
@@ -83,16 +83,14 @@ describe('calculateSkillCoverage', () => {
     expect(result).toBe(100);
   });
 
-  it('falls back to claimedLevel when verifiedLevel is "unverified"', () => {
+  it('gives no verified credit when verifiedLevel is "unverified"', () => {
     const requiredSkills = [
       { skillId: 'skill1', minimumLevel: 'advanced', importance: 'core' },
     ];
     const userSkillMap = {
       skill1: { claimedLevel: 'beginner', verifiedLevel: 'unverified' },
     };
-    // claimedLevel beginner=1, required advanced=3 → ratio=1/3
-    const result = calculateSkillCoverage(userSkillMap, requiredSkills);
-    expect(result).toBe(33);
+    expect(calculateSkillCoverage(userSkillMap, requiredSkills)).toBe(0);
   });
 
   it('handles mixed coverage across multiple skills with different weights', () => {
@@ -102,8 +100,8 @@ describe('calculateSkillCoverage', () => {
       { skillId: 'skill3', minimumLevel: 'beginner', importance: 'nice-to-have' }, // weight 1
     ];
     const userSkillMap = {
-      skill1: { claimedLevel: 'none' },         // 0/3 * 3 = 0
-      skill2: { claimedLevel: 'intermediate' },  // 2/2 * 2 = 2
+      skill1: { verifiedLevel: 'none' },         // 0/3 * 3 = 0
+      skill2: { verifiedLevel: 'intermediate' },  // 2/2 * 2 = 2
       // skill3 missing → 0/1 * 1 = 0
     };
     // totalWeight = 3+2+1 = 6, earnedWeight = 0+2+0 = 2
@@ -117,7 +115,7 @@ describe('calculateSkillCoverage', () => {
       { skillId: { _id: { toString: () => 'abc123' }, name: 'React' }, minimumLevel: 'beginner', importance: 'core' },
     ];
     const userSkillMap = {
-      abc123: { claimedLevel: 'beginner' },
+      abc123: { verifiedLevel: 'beginner' },
     };
     const result = calculateSkillCoverage(userSkillMap, requiredSkills);
     expect(result).toBe(100);
@@ -393,7 +391,7 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's1' }, name: 'React' }, minimumLevel: 'intermediate', importance: 'core' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'advanced' },
+      s1: { verifiedLevel: 'advanced' },
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     expect(gaps).toHaveLength(1);
@@ -408,7 +406,7 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's1' }, name: 'Node' }, minimumLevel: 'intermediate', importance: 'core' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'beginner' },
+      s1: { verifiedLevel: 'beginner' },
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     expect(gaps[0].met).toBe(false);
@@ -421,7 +419,7 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's1' }, name: 'Python' }, minimumLevel: 'advanced', importance: 'core' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'beginner' },
+      s1: { verifiedLevel: 'beginner' },
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     expect(gaps[0].met).toBe(false);
@@ -449,10 +447,10 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's4' }, name: 'High Skill' }, minimumLevel: 'advanced', importance: 'secondary' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'advanced' },   // met
+      s1: { verifiedLevel: 'advanced' },   // met
       // s2 missing → none vs advanced → gap 3 → critical
-      s3: { claimedLevel: 'beginner' },    // gap 1 → medium
-      s4: { claimedLevel: 'beginner' },    // gap 2 → high
+      s3: { verifiedLevel: 'beginner' },    // gap 1 → medium
+      s4: { verifiedLevel: 'beginner' },    // gap 2 → high
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     expect(gaps[0].priority).toBe('critical');
@@ -472,9 +470,9 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's3' }, name: 'Secondary' }, minimumLevel: 'intermediate', importance: 'secondary' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'beginner' }, // gap 1 → medium
-      s2: { claimedLevel: 'beginner' }, // gap 1 → medium
-      s3: { claimedLevel: 'beginner' }, // gap 1 → medium
+      s1: { verifiedLevel: 'beginner' }, // gap 1 → medium
+      s2: { verifiedLevel: 'beginner' }, // gap 1 → medium
+      s3: { verifiedLevel: 'beginner' }, // gap 1 → medium
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     // All medium priority, sorted by importance weight desc: core(3) > secondary(2) > nice-to-have(1)
@@ -488,12 +486,13 @@ describe('identifySkillGaps', () => {
       { skillId: { _id: { toString: () => 's1' }, name: 'TypeScript' }, minimumLevel: 'advanced', importance: 'core' },
     ];
     const userSkillMap = {
-      s1: { claimedLevel: 'intermediate' },
+      s1: { verifiedLevel: 'intermediate' },
     };
     const gaps = identifySkillGaps(userSkillMap, requiredSkills);
     expect(gaps[0]).toEqual({
       skillName: 'TypeScript',
       skillId: 's1',
+      claimedLevel: null,
       currentLevel: 'intermediate',
       requiredLevel: 'advanced',
       importance: 'core',
@@ -515,4 +514,24 @@ describe('identifySkillGaps', () => {
     const gaps = identifySkillGaps({}, requiredSkills);
     expect(gaps[0].skillName).toBe('Unknown');
   });
+});
+
+it('retains self reports separately from demonstrated coverage', () => {
+  const requirements = [{ skillId: 'id', minimumLevel: 'advanced', importance: 'core' }];
+  const skills = { id: { claimedLevel: 'advanced' } };
+  const [gap] = identifySkillGaps(skills, requirements);
+  expect(gap.claimedLevel).toBe('advanced');
+  expect(gap.met).toBe(false);
+  expect(calculateSkillCoverage(skills, requirements)).toBe(0);
+  skills.id.verifiedLevel = 'beginner';
+  expect(identifySkillGaps(skills, requirements)[0].gap).toBe(2);
+  expect(calculateSkillCoverage(skills, requirements)).toBe(33);
+});
+
+it('matches whole technical terms in resume and role requirements', () => {
+  const { calculateSkillMatchScore } = require('../src/services/resumeEvalService');
+  const missing = ['Java', 'SQL', 'Go', 'Git', 'C'];
+  const result = calculateSkillMatchScore('JavaScript NoSQL Django GitHub C# C++ Node.js.', [...missing, 'C#', 'C++', 'Node.js']);
+  expect(result.missingKeywords).toEqual(missing);
+  for (const term of ['java', 'sql', 'go', 'git']) expect(result.detectedSkills.includes(term)).toBe(false);
 });
