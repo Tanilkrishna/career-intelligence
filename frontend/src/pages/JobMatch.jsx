@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Practice } from './Company';
+import { readDraft } from '../jobDraft';
+import { useState, useEffect } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
 import api from '../services/api/client';
 
@@ -51,6 +53,7 @@ function Results({ report, toggle, busy }) {
         <ul>{group.map(row => <Evidence key={row.name} row={row} toggle={toggle} busy={busy} />)}</ul>
       </section>;
     })}
+    {report.preparation && <Practice data={report.preparation} />}
     <section className="my-5 rounded-xl bg-indigo-950/40 p-4">
       <h3 className="font-semibold mb-3">Your seven-day plan</h3>
       <ol className="space-y-3">
@@ -67,7 +70,13 @@ function Results({ report, toggle, busy }) {
 }
 
 export default function JobMatch() {
-  const [text, setText] = useState('');
+  const { activeJob, setActiveJob } = useOutletContext();
+  const [draft, setDraft] = useState(() => readDraft() || activeJob);
+  const [text, setText] = useState(draft?.text || '');
+  useEffect(() => {
+    sessionStorage.removeItem('companyJob');
+    setActiveJob(draft);
+  }, [draft, setActiveJob]);
   const [report, setReport] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -78,6 +87,7 @@ export default function JobMatch() {
   function edit(value) {
     setExcluded([]);
     setText(value);
+    setDraft(null);
     setReport(null);
     setError('');
   }
@@ -89,7 +99,7 @@ export default function JobMatch() {
     setBusy(true);
     setError('');
     try {
-      const response = await api.post('/skills/assessments/match', { text, excludeCode });
+      const response = await api.post('/skills/assessments/match', { text, excludeCode, companyContext: draft && {company: draft.company, role: draft.role || ''} });
       setExcluded(excludeCode);
       setReport(response.data);
     } catch {
@@ -98,6 +108,8 @@ export default function JobMatch() {
   }
   return <div className="grid lg:grid-cols-2 gap-6 items-start text-white">
     <form onSubmit={submit} className={shell}>
+      <Link to="/research" className="text-teal-300 text-sm underline">Research a company</Link>
+      {draft && <p className="mt-3 text-teal-200">{draft.company} · {draft.role}</p>}
       <h1 className="text-2xl font-semibold">Compare a job posting</h1>
       <p className="text-gray-300 text-sm mt-2">Paste the skills section. We look for common developer tools and languages. Check the detected priorities against the original posting.</p>
       <div className="flex justify-between my-4 text-sm">
@@ -106,7 +118,12 @@ export default function JobMatch() {
       </div>
       <textarea id="posting" value={text} onChange={e => edit(e.target.value)} readOnly={busy}
         maxLength={15000} rows={10} placeholder={example} className="bg-gray-950 rounded-xl border border-gray-700 text-sm w-full p-4" />
-      <p className="text-xs my-3 text-gray-400">The job description is discarded after comparison.</p>
+      <p className="text-xs my-3 text-gray-400">The server discards the description after comparison. {draft && 'This dashboard keeps your research draft in memory until you clear it, edit it, reload or leave the dashboard.'}</p>
+      {draft && <div className="flex flex-wrap gap-4 mb-4 text-sm text-teal-300 underline">
+        <Link to="/dashboard/assessments">Review resume</Link>
+        <Link to="/dashboard">Scan GitHub</Link>
+        <button type="button" disabled={busy} onClick={() => edit('')}>Clear posting</button>
+      </div>}
       <button className="w-full rounded-lg bg-indigo-600 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
         disabled={busy || text.trim().length < 3}>{busy ? 'Comparing…' : 'Compare skills'}</button>
       {error && <p role="alert" className="mt-3 text-amber-300">{error}</p>}

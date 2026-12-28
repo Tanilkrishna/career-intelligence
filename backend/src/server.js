@@ -140,6 +140,7 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 // Public Routes
+app.use('/api/v1/intelligence', require('./modules/intelligence/routes'));
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/skills', skillRoutes); // Skills dict can be public
 

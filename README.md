@@ -1,5 +1,7 @@
 # Career Intelligence
 
+[Company research and model setup](docs/company-intelligence.md) · Start at /research before linking GitHub. Run npm run model in backend after installing dependencies.
+
 **Which job requirements can you back up with code?**
 
 Compare a developer job posting with your resume, sampled public GitHub code and practice results. See what supports each match and choose a project that addresses a gap.
@@ -34,10 +36,10 @@ React, Vite, Tailwind CSS, Recharts, Express, Node.js and MongoDB with Mongoose.
 # Start in the extracted project directory
 
 # Install Backend
-cd backend && npm install
+cd backend && npm ci && npm run model
 
 # Install Frontend
-cd ../frontend && npm install
+cd ../frontend && npm ci
 ```
 
 ### 3. Environment Configuration

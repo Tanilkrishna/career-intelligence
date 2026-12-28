@@ -25,6 +25,7 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
           </div>
           <button 
             onClick={onClose}
+            aria-label="Close evaluation"
             className="absolute top-4 right-4 text-white/50 hover:text-white transition-colors"
           >
             <X size={24} />

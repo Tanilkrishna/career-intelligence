@@ -1,3 +1,4 @@
+import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../services/api/client';
@@ -32,7 +33,7 @@ const Login = () => {
       localStorage.setItem('user', JSON.stringify(user));
 
       toast.success("Login successful ✅");
-      navigate('/dashboard');
+      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to login';
       toast.error(message);

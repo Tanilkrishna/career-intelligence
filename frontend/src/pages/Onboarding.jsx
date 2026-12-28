@@ -1,3 +1,4 @@
+import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/api/client';
@@ -112,7 +113,7 @@ const Onboarding = () => {
       }
 
       toast.success("Profile configured! Let's go 🚀");
-      navigate('/dashboard');
+      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
     } catch (err) {
       console.error("Failed to complete onboarding:", err);
       toast.error(err.response?.data?.message || "Failed to save profile");

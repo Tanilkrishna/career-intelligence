@@ -21,6 +21,15 @@ const vocabulary = {
   'C#': /(?<![\w#])c#(?![\w#])/i,
   Rust: /\brust\b/i,
   Go: /\b(?:golang|go programming|go modules)\b/i,
+  Kafka: /\bkafka\b/i,
+  Kubernetes: /\b(?:kubernetes|k8s)\b/i,
+  'Spring Boot': /\bspring\s*boot\b/i,
+  Azure: /\bazure\b/i,
+  Redis: /\bredis\b/i,
+  MySQL: /\bmysql\b/i,
+  '.NET': /(?<!\w)\.net\b/i,
+  Angular: /\bangular(?:js)?\b/i,
+  Django: /\bdjango\b/i,
   Python: /\bpython\b/i,
   Java: /\bjava\b/i,
   Jest: /\bjest\b/i,
@@ -51,7 +60,8 @@ function requirements(text) {
   for (const line of clauses) {
     const clean = line.replace(/^[\s#*•-]+/, '').trim();
     if (!clean) continue;
-    if (/^(?:benefits|about us|what we offer|perks)\s*:?$/i.test(clean)) {
+    if (/^(?:company|employer|role|title|job title|location)\s*:/i.test(clean)) continue;
+    if (/^(?:benefits|about us|about the company|company overview|what we offer|perks)\s*:?$/i.test(clean)) {
       section = 'Ignore';
       continue;
     }
@@ -67,6 +77,7 @@ function requirements(text) {
       else if (required.test(heading)) section = 'Required';
       else if (/^(benefits|about us|responsibilities|what we offer)$/i.test(heading)) section = 'Unspecified';
     }
+    if (section === 'Ignore' && !optional.test(clean) && !required.test(clean)) continue;
     const priority = optional.test(clean) ? 'Preferred' : required.test(clean) ? 'Required' : section;
     if (priority === 'Ignore') continue;
     for (const name of extract(clean)) {

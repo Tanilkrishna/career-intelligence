@@ -7,6 +7,7 @@ import apiClient from '../services/api/client';
 
 const DashboardLayout = () => {
   const location = useLocation();
+  const [activeJob, setActiveJob] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [serviceStatus, setServiceStatus] = useState({ type: 'info', message: '' });
   const toast = useToast();
@@ -52,6 +53,7 @@ const DashboardLayout = () => {
     } catch (err) {
       console.error('Logout API failed:', err);
     } finally {
+      sessionStorage.removeItem('companyJob');
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login?logout=1';
@@ -144,7 +146,7 @@ const DashboardLayout = () => {
         {/* Dynamic Outlet */}
         <div className="flex-1 overflow-auto p-4 lg:p-8 relative">
           <div className="max-w-7xl mx-auto">
-            <Outlet />
+            <Outlet context={{ activeJob, setActiveJob }} />
           </div>
         </div>
       </main>

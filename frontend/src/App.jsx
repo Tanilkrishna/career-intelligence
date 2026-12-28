@@ -19,12 +19,13 @@ export default function App() {
       </header>
       <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 sm:px-10 md:py-24 lg:grid-cols-[1.12fr_1fr]">
         <section>
-          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Developer job match</p>
-          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Which job requirements can you back up with code?</h1>
-          <p className="mt-6 text-lg leading-relaxed text-slate-300">Compare a job posting with your resume, public GitHub code and practice results. See where you have evidence and what to work on next.</p>
-          <Link to={signedIn ? '/dashboard/gaps' : '/register'} className="mt-8 inline-flex items-center gap-3 rounded-xl bg-teal-300 px-6 py-4 font-bold text-slate-950 hover:bg-teal-200">
-            {signedIn ? 'Compare a job' : 'Create an account'} <ArrowRight size={18} />
+          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Company intelligence</p>
+          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Know the company. Show what you can build.</h1>
+          <p className="mt-6 text-lg leading-relaxed text-slate-300">Research the employer and role first. Then compare the posting with your resume, code and practice results.</p>
+          <Link to="/research" className="mt-8 inline-flex items-center gap-3 rounded-xl bg-teal-300 px-6 py-4 font-bold text-slate-950 hover:bg-teal-200">
+            Research a company <ArrowRight size={18} />
           </Link>
+          <Link className="block mt-4 text-sm text-teal-200 underline" to={signedIn ? '/dashboard/gaps' : '/register'}>{signedIn ? 'Go straight to Job Match' : 'Create an account'}</Link>
         </section>
         <section aria-label="Example job comparison" className="rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-xl sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Example report</p>

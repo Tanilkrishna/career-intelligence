@@ -112,6 +112,15 @@ router.post('/match', async (req, res) => {
   if (!omitted.success) return res.status(400).json({ message: 'Invalid exclusions.' });
   const report = compare(input.data, result?.resume, scores, skills, omitted.data);
   const user = await User.findById(userId).select('dailyTime');
+  if (req.body.companyContext) {
+    const context = z.object({ company: z.string().trim().min(1).max(85), role: z.string().max(110) })
+      .safeParse(req.body.companyContext);
+    if (!context.success) return res.status(400).json({ message: 'Invalid company context.' });
+    const { prepare } = require('../intelligence/preparation');
+    const preparation = await prepare({ ...context.data, text: input.data, projects: [], gaps: report.rows,
+      posting: { skills: report.rows, responsibilities: [] }, minutes: user?.dailyTime });
+    return res.json({ ...report, preparation, plan: preparation.plan });
+  }
   res.json({ ...report, plan: weeklyPlan(report.rows, user?.dailyTime) });
 });
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import App from './App';
 
+const Company = React.lazy(() => import('./pages/Company'));
 const Privacy = React.lazy(() => import('./pages/Privacy'));
 const JobMatch = React.lazy(() => import('./pages/JobMatch'));
 const Assessments = React.lazy(() => import('./pages/Assessments'));
@@ -24,6 +25,9 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <App />, // The Landing page
+  },
+  {
+    path: '/research', element: <Company />
   },
   {
     path: '/career/:username',

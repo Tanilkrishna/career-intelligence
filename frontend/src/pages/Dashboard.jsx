@@ -637,6 +637,7 @@ const Dashboard = () => {
         {change && <p className="my-2 text-teal-200">Since your previous comparable scan · {change.points > 0 ? '+' : ''}{change.points} points · {change.added} newly observed skills · {change.removed} no longer observed</p>}
         {gaps?.length > 0 && <ul className="my-4 space-y-1">{gaps.slice(0, 3).map(g =>
           <li key={g.skillId}><strong>{g.skill}</strong> · {g.reason}</li>)}</ul>}
+        <button onClick={() => navigate('/research')} className="mt-3 mr-4 rounded-lg border border-teal-300 px-4 py-2 font-semibold text-teal-200">Research a company</button>
         <button onClick={() => navigate('/dashboard/gaps')} className="mt-3 rounded-lg bg-teal-300 px-4 py-2 font-semibold text-gray-950">Compare a job posting</button>
       </section>
       <div className="bg-gray-800/40 border border-gray-700/50 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">

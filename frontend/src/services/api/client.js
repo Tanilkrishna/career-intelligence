@@ -42,6 +42,7 @@ apiClient.interceptors.response.use(
     if (originalRequest.url.includes('/auth/refresh')) {
       if (error.response?.status === 401) {
         apiClient.post('/auth/logout').catch(() => {});
+        sessionStorage.removeItem('companyJob');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/login';
@@ -82,6 +83,7 @@ apiClient.interceptors.response.use(
           .catch((err) => {
             processQueue(err, null);
             apiClient.post('/auth/logout').catch(() => {}); // Fire and forget
+            sessionStorage.removeItem('companyJob');
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             window.location.href = '/login';

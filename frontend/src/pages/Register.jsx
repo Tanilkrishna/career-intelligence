@@ -1,3 +1,4 @@
+import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../services/api/client';
@@ -23,7 +24,7 @@ const Register = () => {
       localStorage.setItem('user', JSON.stringify(user));
 
       toast.success("Account created! 🎉");
-      navigate('/dashboard');
+      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to register';
       toast.error(message);
