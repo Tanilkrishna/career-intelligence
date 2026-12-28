@@ -6,7 +6,7 @@ const userSkillSchema = new mongoose.Schema({
   score: { type: Number, min: 0, max: 100, default: 0 },
   confidence: { type: Number, min: 0, max: 1, default: 0 },
   evidence: [{
-    source: { type: String, enum: ['github', 'manual', 'challenge', 'endorsement'] },
+    source: { type: String, enum: ['github', 'manual', 'challenge', 'endorsement', 'dependency', 'code_patterns'] },
     rawScore: Number,
     metadata: mongoose.Schema.Types.Mixed
   }],

@@ -1,3 +1,4 @@
+const { indexDependencies, scoreEvidence } = require('../../services/evidence');
 const AnalysisJob = require('../../modules/jobs/analysisJob.model');
 const UserSkill = require('../../modules/skills/userSkill.model');
 const Skill = require('../../modules/skills/skill.model');
@@ -43,7 +44,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
       await updateJob(job, `Analyzing specific repo: ${specificRepo}...`, 30);
       totalReposScanned = 1;
       const tree = await githubProvider.fetchRepoTree(username, specificRepo);
-      const packageFiles = tree.filter(node => node.type === 'blob' && node.path.endsWith('package.json'));
+      const packageFiles = tree.filter(node => node.type === 'blob' && node.path.split('/').pop() === 'package.json' && !node.path.split('/').includes('node_modules'));
       
       for (const file of packageFiles) {
         const content = await githubProvider.fetchFileContent(username, specificRepo, file.path);
@@ -69,51 +70,30 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
     const masterSkills = await Skill.find();
     const evaluatedSkills = [];
 
+    const hasPackage = indexDependencies(dependencies);
     for (const skill of masterSkills) {
       const normalizedName = skill.normalizedAliases[0];
       
-      const isPresent = dependencies.some(dep => {
-        const normDep = dep.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return skill.normalizedAliases.some(alias => 
-          normDep === alias || normDep.startsWith(alias) || normDep.endsWith(alias)
-        );
-      });
+      const isPresent = hasPackage(skill);
 
       const evidence = codeEvidence[normalizedName] || null;
 
       if (isPresent || evidence) {
-        const presenceScore = isPresent ? 100 : 0;
-        
-        // Pattern Density Normalization: patterns / (filesAnalyzed + small_constant)
-        const density = evidence ? (evidence.usageCount / (evidence.filesAnalyzed + 0.5)) : 0;
-        const usageScore = Math.min(100, density * 20); // 5 patterns per file = 100% usage score
-
-        // Tiered Depth Scoring: Basic=30, Intermediate=60, Advanced=100
-        let depthScore = 0;
-        if (evidence) {
-          if (evidence.depth >= 3) depthScore = 100;
-          else if (evidence.depth >= 2) depthScore = 60;
-          else if (evidence.depth >= 1) depthScore = 30;
-        }
-
-        const finalSkillScore = Math.round(
-          (presenceScore * 0.2) + (usageScore * 0.3) + (depthScore * 0.5)
-        );
-
+        const { score, implementation } = scoreEvidence(isPresent, evidence);
         const savedSkill = await UserSkill.findOneAndUpdate(
           { userId, skillId: skill._id },
           { 
-            score: finalSkillScore, 
-            confidence: 0.8,
+            score, 
+            confidence: implementation ? 0.8 : 0,
             evidence: [
-              { source: 'dependency', rawScore: presenceScore },
+              { source: 'dependency', rawScore: isPresent && implementation ? 100 : 0, metadata: { detected: isPresent } },
               { 
                 source: 'code_patterns', 
-                rawScore: Math.round((usageScore + depthScore) / 2),
+                rawScore: implementation,
                 metadata: { repos: evidence ? evidence.repos : [] }
               }
             ],
-            lastEvaluated: new Date()
+            lastEvaluatedAt: new Date()
           },
           { upsert: true, returnDocument: 'after' }
         );
@@ -137,7 +117,7 @@ exports.processAnalysisJob = async (jobData, attempt = 1) => {
       }).length;
 
       // 1. Core Score (max 600)
-      coreScore = (metMandatory / mandatorySkills.length) * 600;
+      coreScore = mandatorySkills.length ? (metMandatory / mandatorySkills.length) * 600 : 0;
 
       // 2. Depth Bonus (max 300)
       const avgSkillScore = evaluatedSkills.length > 0 
