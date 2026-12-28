@@ -16,7 +16,7 @@ const submitTestSchema = z.object({
         selectedAnswer: z.number().int().min(0).max(3),
       })
     )
-    .min(1, 'answers array must not be empty'),
+    .min(1, 'answers array must not be empty').max(10),
 });
 
 const skillAnalysisSchema = z.object({

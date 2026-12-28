@@ -254,7 +254,8 @@ const ResultPage = () => {
                     </div>
                     <div>
                       <span style={{ color: 'var(--muted)', fontSize: '0.88rem' }}>Your Level: </span>
-                      <span className={getBadgeClass(item.currentLevel)}>{item.currentLevel || 'None'}</span>
+                      <span className={getBadgeClass(item.currentLevel)}>{item.currentLevel === 'none' ? 'Unverified' : item.currentLevel}</span>
+                      {item.claimedLevel && <small> Self-reported · {item.claimedLevel}</small>}
                     </div>
                   </div>
 

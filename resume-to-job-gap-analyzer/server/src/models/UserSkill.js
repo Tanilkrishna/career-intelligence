@@ -18,6 +18,8 @@ const userSkillSchema = new mongoose.Schema(
       type: Map,
       of: Number,
     },
+    pendingQuestions: { type: [String], default: undefined, select: false },
+    pendingLevel: { type: String, select: false },
     lastTestedAt: { type: Date },
     resumeMentioned: { type: Boolean, default: false },
     resumeMentionedAt: { type: Date },

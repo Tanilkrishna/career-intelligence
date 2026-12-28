@@ -48,11 +48,12 @@ function calculateProjectRelevance(projectCount) {
  * Experience weight: 0 → 20, 1 → 40, 2 → 60, 3 → 75, 4+ → 90
  */
 function calculateExperienceWeight(yearsExperience) {
-  if (yearsExperience <= 0) return 20;
-  if (yearsExperience === 1) return 40;
-  if (yearsExperience === 2) return 60;
-  if (yearsExperience === 3) return 75;
-  return 90;
+  // Interpolate between the published whole-year anchors.
+  const anchors = [20, 40, 60, 75, 90];
+  if (!Number.isFinite(yearsExperience) || yearsExperience <= 0) return anchors[0];
+  if (yearsExperience >= 4) return anchors[4];
+  const i = Math.floor(yearsExperience);
+  return Math.round(anchors[i] + (yearsExperience - i) * (anchors[i + 1] - anchors[i]));
 }
 
 /**

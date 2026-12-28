@@ -37,6 +37,11 @@ exports.getTest = async (req, res) => {
   }
 
   const shuffled = unique.slice(0, 10);
+  const assignment = await UserSkill.updateOne(
+    { _id: userSkill._id, claimedLevel: userSkill.claimedLevel },
+    { $set: { pendingQuestions: shuffled.map(q => String(q._id)), pendingLevel: userSkill.claimedLevel } }
+  );
+  if (!assignment.matchedCount) return res.status(409).json({ message: 'Level changed. Reload the test.' });
 
   res.json({
     skillId,
@@ -50,7 +55,21 @@ exports.submitTest = async (req, res) => {
   const { skillId, answers } = req.body;
 
   const questionIds = answers.map((a) => a.questionId);
-  const questions = await Question.find({ _id: { $in: questionIds } }).lean();
+  if (!mongoose.Types.ObjectId.isValid(skillId) || new Set(questionIds).size !== answers.length) {
+    return res.status(400).json({ message: 'Invalid skill or duplicate answers.' });
+  }
+  const userSkill = await UserSkill.findOne({ userId: req.user.id, skillId })
+    .select('+pendingQuestions +pendingLevel');
+  if (!userSkill?.pendingQuestions || userSkill.pendingLevel !== userSkill.claimedLevel ||
+      userSkill.pendingQuestions.length !== answers.length ||
+      !questionIds.every(id => userSkill.pendingQuestions.includes(id))) {
+    return res.status(409).json({ message: 'Complete the latest assigned test for this skill.' });
+  }
+  const claimedLevel = userSkill.claimedLevel;
+  const questions = await Question.find({ skillId, level: claimedLevel, _id: { $in: questionIds } }).lean();
+  if (questions.length !== answers.length) {
+    return res.status(409).json({ message: 'Questions changed. Reload the test.' });
+  }
 
   const questionMap = {};
   for (const q of questions) {
@@ -83,30 +102,17 @@ exports.submitTest = async (req, res) => {
     topicScores[topic] = Math.round((correct / topicTotal[topic]) * 100);
   }
 
-  const userSkill = await UserSkill.findOne({ userId: req.user.id, skillId });
-  const claimedLevel = userSkill ? userSkill.claimedLevel : 'beginner';
+  let verifiedLevel = 'unverified';
+  if (overallScore >= 80) verifiedLevel = claimedLevel;
+  else if (overallScore >= 60) verifiedLevel = claimedLevel === 'advanced' ? 'intermediate' : 'beginner';
 
-  let verifiedLevel;
-  if (overallScore >= 80) {
-    verifiedLevel = claimedLevel;
-  } else if (overallScore >= 60) {
-    if (claimedLevel === 'advanced') verifiedLevel = 'intermediate';
-    else if (claimedLevel === 'intermediate') verifiedLevel = 'beginner';
-    else verifiedLevel = 'beginner';
-  } else {
-    verifiedLevel = 'beginner';
-  }
-
-  await UserSkill.findOneAndUpdate(
-    { userId: req.user.id, skillId },
-    {
-      verifiedLevel,
-      topicScores,
-      lastTestedAt: new Date(),
-      $setOnInsert: { claimedLevel: claimedLevel },
-    },
-    { upsert: true }
+  // Consume the exact assignment once, even with concurrent submissions.
+  const result = await UserSkill.updateOne(
+    { _id: userSkill._id, claimedLevel, pendingLevel: claimedLevel, pendingQuestions: userSkill.pendingQuestions },
+    { $set: { verifiedLevel, topicScores, lastTestedAt: new Date() },
+      $unset: { pendingQuestions: 1, pendingLevel: 1 } }
   );
+  if (!result.matchedCount) return res.status(409).json({ message: 'Test already submitted or replaced.' });
 
   res.json({ skillId, overallScore, topicScores, verifiedLevel, totalQuestions, correctCount });
 };

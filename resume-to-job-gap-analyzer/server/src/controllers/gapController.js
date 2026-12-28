@@ -52,7 +52,7 @@ exports.analyzeGap = async (req, res) => {
     if (gap.met) continue;
     if (gap.currentLevel === 'none') {
       recommendations.push(
-        `Learn ${gap.skillName} — you have no assessed level yet, but ${gap.requiredLevel} is required (${gap.importance}).`
+        `Check your ${gap.skillName} level. This role requires ${gap.requiredLevel} (${gap.importance}).`
       );
     } else {
       recommendations.push(

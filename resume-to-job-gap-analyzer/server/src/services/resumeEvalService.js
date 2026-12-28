@@ -81,9 +81,10 @@ function clamp(value, min = 0, max = 100) {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
-function computeResumeHash(text) {
-  const normalized = text.replace(/\s+/g, ' ').trim().toLowerCase();
-  return crypto.createHash('sha256').update('skills-v2:').update(normalized).digest('hex');
+function computeResumeHash(text, role, skills) {
+  // Preserve layout and case because both affect evaluation.
+  const inputs = JSON.stringify(['skills-v3', text.trim(), role || null, skills]);
+  return crypto.createHash('sha256').update(inputs).digest('hex');
 }
 
 function detectSections(text) {
@@ -664,10 +665,10 @@ function generateScoreExplanations(scores, detectedSections, missingSections, de
 }
 
 function getScoreInterpretation(finalScore) {
-  if (finalScore >= 81) return { label: 'Excellent', description: 'Recruiter-ready — your resume is polished and ATS-optimized' };
+  if (finalScore >= 81) return { label: 'Excellent', description: 'Strong coverage of the résumé checks in this report' };
   if (finalScore >= 61) return { label: 'Strong', description: 'ATS-friendly — minor improvements can make it stand out more' };
   if (finalScore >= 31) return { label: 'Improving', description: 'Has potential but needs targeted fixes to pass ATS filters' };
-  return { label: 'Weak', description: 'Likely to be filtered out by ATS — significant improvements needed' };
+  return { label: 'Weak', description: 'Review missing sections and give concrete examples of your work' };
 }
 
 // ── MAIN FUNCTIONS ──
@@ -676,7 +677,15 @@ async function evaluateResume(userId, { inputType, resumeText, fileName, targetR
   const text = resumeText.trim();
   const lines = getLines(text);
 
-  const resumeHash = computeResumeHash(text);
+  let targetRoleSkills = [];
+  if (targetRoleId) {
+    const jobRole = await JobRole.findById(targetRoleId).populate('requiredSkills.skillId').lean();
+    if (jobRole) {
+      targetRoleSkills = jobRole.requiredSkills.map(rs => rs.skillId?.name).filter(Boolean);
+    }
+  }
+
+  const resumeHash = computeResumeHash(text, targetRoleId, targetRoleSkills);
   const previousEval = await ResumeEvaluation.findOne({ userId }).sort({ createdAt: -1 }).lean();
   const contentUnchanged = !!(previousEval && previousEval.resumeHash && previousEval.resumeHash === resumeHash);
 
@@ -744,14 +753,6 @@ async function evaluateResume(userId, { inputType, resumeText, fileName, targetR
       cached: true,
       profileUpdated: false,
     };
-  }
-
-  let targetRoleSkills = [];
-  if (targetRoleId) {
-    const jobRole = await JobRole.findById(targetRoleId).populate('requiredSkills.skillId').lean();
-    if (jobRole) {
-      targetRoleSkills = jobRole.requiredSkills.map(rs => rs.skillId?.name).filter(Boolean);
-    }
   }
 
   const detectedSections = detectSections(text);
@@ -948,7 +949,7 @@ async function getEvaluationHistory(userId, page = 1, limit = 10) {
 }
 
 module.exports = {
-  evaluateResume, getLatestEvaluation, getEvaluationById, getEvaluationHistory,
+  computeResumeHash, evaluateResume, getLatestEvaluation, getEvaluationById, getEvaluationHistory,
   calculateSectionScore, calculateATSScore, calculateSkillMatchScore,
   calculateExperienceScore, calculateImpactScore, calculateProjectScore,
   calculateConsistencyScore, calculateFinalScore,

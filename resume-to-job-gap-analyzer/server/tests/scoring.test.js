@@ -535,3 +535,22 @@ it('matches whole technical terms in resume and role requirements', () => {
   expect(result.missingKeywords).toEqual(missing);
   for (const term of ['java', 'sql', 'go', 'git']) expect(result.detectedSkills.includes(term)).toBe(false);
 });
+
+it('interpolates experience and stays monotonic for each month', () => {
+  const { upsertProfileSchema } = require('../src/validators/careerSchemas');
+  expect(upsertProfileSchema.safeParse({ yearsExperience: 0.5 }).success).toBe(true);
+  expect(calculateExperienceWeight(0.5)).toBe(30);
+  expect(calculateExperienceWeight(1.5)).toBe(50);
+  for (let month = 1; month <= 60; month++) {
+    expect(calculateExperienceWeight(month / 12)).toBeGreaterThanOrEqual(calculateExperienceWeight((month - 1) / 12));
+  }
+});
+
+it('invalidates resume results on role, skill or layout changes', () => {
+  const { computeResumeHash } = require('../src/services/resumeEvalService');
+  const hash = computeResumeHash('Skills\nReact', 'a', ['React']);
+  expect(computeResumeHash('Skills\nReact', 'a', ['React'])).toBe(hash);
+  expect(computeResumeHash('Skills\nReact', 'b', ['React'])).not.toBe(hash);
+  expect(computeResumeHash('Skills\nReact', 'a', ['SQL'])).not.toBe(hash);
+  expect(computeResumeHash('Skills React', 'a', ['React'])).not.toBe(hash);
+});

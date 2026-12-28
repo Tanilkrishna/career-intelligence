@@ -327,7 +327,7 @@ const Dashboard = () => {
                     color: 'var(--muted)',
                     fontWeight: 500,
                   }}>
-                    Sen Skill
+                    Assessed coverage
                   </span>
                 </div>
               </div>
@@ -336,7 +336,7 @@ const Dashboard = () => {
                 <div>
                   {analysis.gaps.slice(0, 3).map((item, idx) => {
                     const barColor = item.met ? gapColors[0] : gapColors[Math.min(idx, 2)];
-                    const label = item.met ? gapLabels[0] : gapLabels[Math.min(idx + 1, 2)];
+                    const label = item.currentLevel === 'none' ? 'Unverified' : item.met ? gapLabels[0] : gapLabels[Math.min(idx + 1, 2)];
                     const labelColor = item.met ? '#2DD4BF' : (idx === 0 ? '#FBBF24' : '#F97316');
                     const dot = item.met ? dotColors[0] : dotColors[Math.min(idx, 2)];
 

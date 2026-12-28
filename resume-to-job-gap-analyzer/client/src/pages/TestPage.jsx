@@ -69,7 +69,7 @@ const TestPage = () => {
       navigate('/results');
     } catch (err) {
       setSubmitted(false);
-      setError('Failed to submit test. Please try again.');
+      setError(err.response?.data?.message || 'Failed to submit test. Please try again.');
     }
   };
 
