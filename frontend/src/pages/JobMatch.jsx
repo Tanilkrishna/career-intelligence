@@ -6,7 +6,7 @@ import api from '../services/api/client';
 const example = 'Required skills\nReact, Node.js, TypeScript\nPreferred skills\nMongoDB, Docker';
 const shell = 'rounded-2xl border border-white/10 bg-gray-900 p-5 md:p-6';
 
-function Evidence({ row }) {
+function Evidence({ row, toggle, busy }) {
   const Icon = row.supported ? CheckCircle2 : CircleDashed;
   return <li className="space-y-2 border-t border-white/10 py-4">
     <div className="flex flex-wrap items-center gap-2">
@@ -16,14 +16,21 @@ function Evidence({ row }) {
     </div>
     <div className="flex flex-wrap gap-2 text-xs text-gray-300">
       <span>Resume · {row.mentioned === null ? 'Unknown' : row.mentioned ? 'Mentioned' : 'Missing'}</span>
-      <span>GitHub · {row.github === null ? 'Unknown' : row.github + '/100'}{row.code && ' · Patterns found'}</span>
+      <span>GitHub · {row.scanStatus}{row.code && ' · ' + row.github + '/100'}</span>
       <span>Quiz · {row.quiz === null ? 'Unknown' : row.quiz + '%'}</span>
     </div>
+    {row.files.map(({url, repo, file, line, pattern, sha}, i) =>
+      <a className="block text-sm text-teal-300 underline break-all" key={i} href={url}
+        target="_blank" rel="noopener noreferrer" title={sha ? 'Sampled blob ' + sha : 'Live source'}>
+        {repo}/{file} · line {line} · {pattern}
+      </a>)}
+    {(row.code || row.excluded) && <button type="button" className="text-xs text-amber-200 underline" disabled={busy}
+      onClick={() => toggle(row.name)}>{row.excluded ? 'Restore' : 'Exclude'} {row.name} code for this comparison</button>}
     <p className="text-sm text-indigo-200">{row.action}</p>
   </li>;
 }
 
-function Results({ report }) {
+function Results({ report, toggle, busy }) {
   const { rows, covered } = report;
   if (!rows.length) return <div className={shell}>No supported skills detected. Try pasting the technical requirements, including tool and language names.</div>;
   return <div className={shell}>
@@ -31,6 +38,8 @@ function Results({ report }) {
       <h2 className="font-semibold text-lg">Evidence coverage</h2>
       <strong className="text-teal-300 text-2xl">{covered} of {rows.length} skills</strong>
     </div>
+    <p className="text-sm text-gray-300 mt-3">{rows.filter(r => r.code).length} with code · {rows.filter(r => !r.scannable).length} outside scanner coverage</p>
+    <p className="text-sm text-gray-300 my-2">Only recognized terms appear. Links open the current file, which may have changed. Exclude work you did not author to update this plan.</p>
     <div className="h-2 bg-gray-700 rounded-full my-3">
       <div className="h-full rounded-full bg-teal-400" style={{width: 100 * covered / rows.length + '%'}} />
     </div>
@@ -39,7 +48,7 @@ function Results({ report }) {
       const group = rows.filter(r => r.priority === priority);
       return group.length > 0 && <section key={priority}>
         <h3 className="text-xs tracking-widest uppercase text-gray-400 mt-6 mb-2">{priority}</h3>
-        <ul>{group.map(row => <Evidence key={row.name} row={row} />)}</ul>
+        <ul>{group.map(row => <Evidence key={row.name} row={row} toggle={toggle} busy={busy} />)}</ul>
       </section>;
     })}
     <section className="my-5 rounded-xl bg-indigo-950/40 p-4">
@@ -62,18 +71,26 @@ export default function JobMatch() {
   const [report, setReport] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [excluded, setExcluded] = useState([]);
+  function toggle(name) {
+    compare(excluded.includes(name) ? excluded.filter(n => n !== name) : [...excluded, name]);
+  }
   function edit(value) {
+    setExcluded([]);
     setText(value);
     setReport(null);
     setError('');
   }
   async function submit(event) {
     event.preventDefault();
+    compare(excluded);
+  }
+  async function compare(excludeCode) {
     setBusy(true);
     setError('');
-    setReport(null);
     try {
-      const response = await api.post('/skills/assessments/match', { text });
+      const response = await api.post('/skills/assessments/match', { text, excludeCode });
+      setExcluded(excludeCode);
       setReport(response.data);
     } catch {
       setError('Could not compare this job. Please try again.');
@@ -94,7 +111,7 @@ export default function JobMatch() {
         disabled={busy || text.trim().length < 3}>{busy ? 'Comparing…' : 'Compare skills'}</button>
       {error && <p role="alert" className="mt-3 text-amber-300">{error}</p>}
     </form>
-    <div aria-live="polite">{report ? <Results report={report} /> :
+    <div aria-live="polite">{report ? <Results report={report} toggle={toggle} busy={busy} /> :
       <div className={shell}>
         <h2 className="font-semibold">What counts as evidence?</h2>
         <p className="text-sm text-gray-300 mt-3">Your report compares code patterns, quiz results and resume keywords. Unknown means we have no data for that skill.</p>

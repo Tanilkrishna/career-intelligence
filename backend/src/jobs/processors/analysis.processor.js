@@ -1,3 +1,4 @@
+const { VERSION, supported, indexDependencies } = require('../../services/evidence');
 const githubTarget = require('../../modules/jobs/githubTarget');
 const AppError = require('../../core/AppError');
 const { roleScore } = require('../../modules/skills/roleScore');
@@ -55,8 +56,8 @@ exports.processAnalysisJob = async (job) => {
     await check('Reading public repository metadata...', 20);
     const repos = specificRepo ? [{ name: specificRepo }]
       : (await githubProvider.fetchUserRepos(username))
-        .filter(repo => !repo.private && repo.size !== 0).slice(0, 5);
-    if (!repos.length) throw new AppError('No nonempty public repositories found.', 422);
+        .filter(repo => !repo.private && !repo.fork && repo.size !== 0).slice(0, 5);
+    if (!repos.length) throw new AppError('No original nonempty public repositories found. Try a specific project.', 422);
 
     // One tree per repository for manifests, baseline and framework checks.
     for (const repo of repos) {
@@ -76,12 +77,12 @@ exports.processAnalysisJob = async (job) => {
     
     const [masterSkills, saved] = await Promise.all([Skill.find(), UserSkill.find({ userId })]);
     const previous = new Map(saved.map(record => [String(record.skillId), record]));
-    const installed = new Set(dependencies.map(dep => dep.toLowerCase().replace(/[^a-z0-9]/g, '')));
+    const hasPackage = indexDependencies(dependencies);
     const evaluatedSkills = [];
 
     for (const skill of masterSkills) {
       const existing = previous.get(String(skill._id));
-      const isPresent = skill.normalizedAliases.some(alias => installed.has(alias));
+      const isPresent = hasPackage(skill);
       const evidence = skill.normalizedAliases.map(alias => codeEvidence[alias])
         .find(item => item?.usageCount > 0);
       if (!isPresent && !evidence) {
@@ -102,8 +103,10 @@ exports.processAnalysisJob = async (job) => {
     await check('Applying role-weighted model...', 90);
     
     const jobReq = await JobRequirement.findOne({ role: user.targetRole });
+    const measurable = new Set(masterSkills.filter(skill => supported.has(skill.name)).map(skill => String(skill._id)));
+    const targets = (jobReq?.requiredSkills || []).filter(req => measurable.has(String(req.skillId)));
     const { coreScore, depthBonus } = roleScore(
-      jobReq?.requiredSkills ?? [], evaluatedSkills, user.experienceLevel
+      targets, evaluatedSkills, user.experienceLevel
     );
     const momentum = 0;
 
@@ -124,7 +127,10 @@ exports.processAnalysisJob = async (job) => {
       {
         $set: { score, breakdown },
         $push: { history: {
-          _id: jobId, repoCount, filesAnalyzed: codeEvidence.sample.parsedFiles,
+          _id: jobId, version: VERSION, target: githubUrl.toLowerCase(), role: user.targetRole,
+          experience: user.experienceLevel, eligible: codeEvidence.sample.eligible,
+          skills: evaluatedSkills.filter(s => s.score > 0).map(s => String(s.skillId)),
+          repoCount, filesAnalyzed: codeEvidence.sample.parsedFiles,
           patternsDetected: totalPatterns, score, breakdown, createdAt: new Date()
         } }
       },

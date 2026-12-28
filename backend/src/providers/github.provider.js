@@ -13,6 +13,8 @@ class GitHubProvider {
     }
 
     this.api = axios.create({
+      // Use the native dispatcher when Node owns proxy configuration.
+      ...(process.env.NODE_USE_ENV_PROXY === '1' ? { adapter: 'fetch' } : {}),
       baseURL: 'https://api.github.com',
       headers,
       timeout: 12000,
@@ -71,7 +73,9 @@ class GitHubProvider {
     const dependencies = new Set();
     for (const repo of repos) {
       const manifests = repo.tree.filter(node => node.type === 'blob' &&
-        /(^|\/)package\.json$/.test(node.path) && !/(^|\/)node_modules\//.test(node.path));
+        /(^|\/)package\.json$/.test(node.path) && !/(^|\/)(node_modules|dist|build|vendor)\//.test(node.path))
+        .sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path, 'en'))
+        .slice(0, 4);
       for (const file of manifests) {
         const names = await blobResults.get('manifest', username, repo.name, file, async () => {
           const content = await this.fetchFileContent(username, repo.name, file.path, file.sha);

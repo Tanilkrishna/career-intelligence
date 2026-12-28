@@ -69,6 +69,9 @@ function scanCode(content, file, evidence) {
       }
     }
     const args = path.node.arguments.length;
+    if (/^(?:node:)?(?:https?\.createServer|fs(?:\/promises|\.promises)?\.(?:readFile|writeFile|createReadStream)|stream\.pipeline)$/.test(target)) {
+      return record('nodejs', target, target.endsWith('createServer') ? 2 : 1);
+    }
     if (target === 'mongoose.Schema') return record('mongoose', 'Schema', 1);
     if (path.isNewExpression()) return;
     if (target === 'mongoose.model' && args >= 2) return record('mongoose', 'Model', 1);
@@ -131,18 +134,20 @@ function sampleFiles(tree) {
     files.sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path, 'en'));
   }
   const selected = [];
+  const eligible = [...buckets.values()].reduce((n, files) => n + files.length, 0);
   for (let i = 0; i < 8; i++) {
     for (const files of buckets.values()) {
       if (files[i]) selected.push(files[i]);
-      if (selected.length === 8) return selected;
+      if (selected.length === 8) return { selected, eligible };
     }
   }
-  return selected;
+  return { selected, eligible };
 }
 
 function emptyEvidence() {
   return {
-    sample: { parsedFiles: 0, reposParsed: 0 },
+    sample: { parsedFiles: 0, reposParsed: 0, eligible: 0 },
+    nodejs: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
     react: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
     express: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
     mongoose: { bindingChecked: true, usageCount: 0, patterns: new Set(), depth: 0, filesAnalyzed: 0, proofs: [] },
@@ -169,6 +174,9 @@ function analyzeFile(content, file) {
     }
     if (result.usageCount > before) result.filesAnalyzed++;
   }
+  for (const entry of Object.values(evidence)) {
+    for (const proof of entry.proofs || []) proof.sha = file.sha;
+  }
   return evidence;
 }
 
@@ -188,15 +196,18 @@ function mergeFile(target, source) {
 class CodeAnalysisService {
   async getRepoEvidence(username, repoName, snapshot) {
     const tree = snapshot ?? await githubProvider.fetchRepoTree(username, repoName);
-    const relevantFiles = sampleFiles(tree);
+    const { selected, eligible } = sampleFiles(tree);
 
     const evidence = emptyEvidence();
-    for (const file of relevantFiles) {
-      const result = await blobResults.get('source', username, repoName, file, async () => {
-        const content = await githubProvider.fetchFileContent(username, repoName, file.path, file.sha);
-        return content ? analyzeFile(content, file) : null;
-      });
-      if (result) mergeFile(evidence, result);
+    evidence.sample.eligible = eligible;
+    // Keep API concurrency bounded and merge in deterministic tree order.
+    for (let offset = 0; offset < selected.length; offset += 3) {
+      const results = await Promise.all(selected.slice(offset, offset + 3).map(file =>
+        blobResults.get('source', username, repoName, file, async () => {
+          const content = await githubProvider.fetchFileContent(username, repoName, file.path, file.sha);
+          return content ? analyzeFile(content, file) : null;
+        })));
+      for (const result of results) if (result) mergeFile(evidence, result);
     }
 
     Object.keys(evidence).forEach(tech => {
@@ -252,7 +263,7 @@ class CodeAnalysisService {
 
   async aggregateUserEvidence(username, repos) {
     const aggregated = {
-      sample: { parsedFiles: 0, reposParsed: 0 },
+      sample: { parsedFiles: 0, reposParsed: 0, eligible: 0 },
       engineeringBaseline: await this.getEngineeringBaseline(username, repos)
     };
 
@@ -263,6 +274,7 @@ class CodeAnalysisService {
       const repoEvidence = await this.getRepoEvidence(username, repo.name, repo.tree);
       if (!repoEvidence) continue;
 
+      aggregated.sample.eligible += repoEvidence.sample.eligible;
       aggregated.sample.parsedFiles += repoEvidence.sample.parsedFiles;
       aggregated.sample.reposParsed += repoEvidence.sample.reposParsed;
       Object.entries(repoEvidence).forEach(([tech, data]) => {

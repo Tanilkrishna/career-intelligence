@@ -10,12 +10,12 @@ For a full-stack role, React might have both code and quiz evidence. Node.js mig
 
 ## How it works
 
-- Babel checks selected React, Express and Mongoose patterns in up to eight eligible files per repository. A profile scan samples up to five nonempty public repositories.
+- Babel checks selected React, Express, Mongoose and Node.js patterns in up to eight eligible files per repository. A profile scan samples up to five nonempty original public repositories.
 - The dashboard compares skill signals to configured role targets. Job Match separately checks requirements from a pasted posting.
 - The weekly plan prioritizes gaps and uses your daily study budget. Practice estimates cannot predict time to hire.
 - Projects and the optional AI mentor support practice. Recording completion does not verify authorship.
 
-[Evidence and limitations](docs/evidence-validation.md) · [Market review](docs/market-review.md) · [Performance and positioning](docs/performance-and-positioning.md)
+[Release checks](docs/release-checks.md) · [Evidence and limitations](docs/evidence-validation.md) · [Market review](docs/market-review.md) · [Performance and positioning](docs/performance-and-positioning.md)
 
 ## Stack
 

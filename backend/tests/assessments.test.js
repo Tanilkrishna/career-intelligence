@@ -33,7 +33,8 @@ test('assessment routes isolate results and preserve GitHub scores', {
   const other = await User.create({ email: 'two@example.org' });
   const skill = await Skill.create({ name: 'React', category: 'Frontend' });
   await Job.create({ role: 'Developer', requiredSkills: [{ skillId: skill.id }] });
-  await UserSkill.create({ userId: user.id, skillId: skill.id, score: 61 });
+  await UserSkill.create({ userId: user.id, skillId: skill.id, score: 61,
+    evidence: [{ source: 'code_patterns', rawScore: 51, metadata: { bindingChecked: true } }] });
   const app = express();
   app.use(express.json(), routes);
   const server = app.listen(0, '127.0.0.1');
@@ -64,6 +65,11 @@ test('assessment routes isolate results and preserve GitHub scores', {
   assert.equal(match.rows[0].mentioned, true);
   assert.equal(match.rows[0].github, 61);
   assert.equal(match.rows[1].priority, 'Preferred');
+  const corrected = await (await request(user, '/match', { ...post, excludeCode: ['React'] })).json();
+  assert.equal(corrected.rows[0].code, false);
+  assert.equal(corrected.rows[0].status, 'Practice quiz only');
+  assert.equal(corrected.rows[0].github, null);
+  assert.equal((await (await request(user, '/match', post)).json()).rows[0].code, true);
   const unscored = await (await request(other, '/match', post)).json();
   assert.equal(unscored.covered, 0);
   assert.equal(unscored.rows[0].mentioned, null);

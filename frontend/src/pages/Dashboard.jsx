@@ -377,6 +377,7 @@ const Dashboard = () => {
   const [isSharing, setIsSharing] = useState(false);
   const toast = useToast();
   const navigate = useNavigate();
+  const change = state?.analysisMetadata?.change;
 
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 
@@ -627,7 +628,17 @@ const Dashboard = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-20 animate-in fade-in duration-700">
       
-      {/* Doubt Killer Calibration Header */}
+      <section className="rounded-2xl border border-teal-500/30 bg-teal-950/25 p-5 text-gray-100">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">{user?.targetRole || 'Your role'} · Evidence review</h1>
+          <button className="underline text-sm" onClick={() => navigate('/dashboard/settings')}>Data and privacy</button>
+        </div>
+        <p className="mt-2 text-sm text-gray-300">Code checks cover React, Express, Mongoose and selected Node.js APIs. Private work and files outside the sample may be missed.</p>
+        {change && <p className="my-2 text-teal-200">Since your previous comparable scan · {change.points > 0 ? '+' : ''}{change.points} points · {change.added} newly observed skills · {change.removed} no longer observed</p>}
+        {gaps?.length > 0 && <ul className="my-4 space-y-1">{gaps.slice(0, 3).map(g =>
+          <li key={g.skillId}><strong>{g.skill}</strong> · {g.reason}</li>)}</ul>}
+        <button onClick={() => navigate('/dashboard/gaps')} className="mt-3 rounded-lg bg-teal-300 px-4 py-2 font-semibold text-gray-950">Compare a job posting</button>
+      </section>
       <div className="bg-gray-800/40 border border-gray-700/50 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-emerald-500/10 rounded-lg">
@@ -636,7 +647,7 @@ const Dashboard = () => {
           <p className="text-xs text-gray-400 font-medium">
             <span className="text-gray-200">{state?.analysisMetadata?.filesAnalyzed == null
               ? 'Run a new analysis to measure the sample size.'
-              : state.analysisMetadata.filesAnalyzed + ' files parsed for ' + (user?.targetRole || 'your role') + '.'}</span>
+              : state.analysisMetadata.filesAnalyzed + (state.analysisMetadata.eligible ? ' of ' + state.analysisMetadata.eligible + ' eligible' : '') + ' files parsed for ' + (user?.targetRole || 'your role') + '.'}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -742,7 +753,7 @@ const Dashboard = () => {
             <div>
               <h4 className="text-sm font-black text-indigo-400 uppercase tracking-widest mb-1">Your Next Best Move</h4>
               <p className="text-white font-bold text-lg leading-tight">
-                {gaps.length > 0 ? `Master ${gaps[0].skill} to unlock ~120 points` : 'You are at peak readiness. Time to share your profile!'}
+                {gaps.length > 0 ? `Review your ${gaps[0].skill} evidence` : 'Compare your evidence with a specific job.'}
               </p>
             </div>
           </div>
@@ -1002,7 +1013,7 @@ const Dashboard = () => {
                                 <span className="text-[9px] text-indigo-400 truncate max-w-[150px]">{proof.repo}/{proof.file}</span>
                                 <span className="text-[9px] text-gray-600">L:{proof.line}</span>
                              </div>
-                             <p className="text-[9px] text-gray-400 truncate italic group-hover/proof:text-emerald-400 transition-colors">"{proof.snippet}"</p>
+                             <p className="text-[9px] text-gray-400 truncate italic group-hover/proof:text-emerald-400 transition-colors"><a href={proof.url} target="_blank" rel="noopener noreferrer" className="underline text-teal-300 text-xs">{proof.pattern} · View live file</a></p>
                           </div>
                         ))}
                       </div>

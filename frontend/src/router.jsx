@@ -2,6 +2,7 @@ import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import App from './App';
 
+const Privacy = React.lazy(() => import('./pages/Privacy'));
 const JobMatch = React.lazy(() => import('./pages/JobMatch'));
 const Assessments = React.lazy(() => import('./pages/Assessments'));
 const DashboardLayout = React.lazy(() => import('./layouts/DashboardLayout'));
@@ -59,7 +60,7 @@ const router = createBrowserRouter([
       },
       {
         path: 'settings',
-        element: <div className="text-white">Settings</div>
+        element: <Privacy />
       }
     ]
   }

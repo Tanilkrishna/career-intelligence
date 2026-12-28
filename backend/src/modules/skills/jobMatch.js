@@ -1,3 +1,4 @@
+const { supported: scanners, VERSION } = require('../../services/evidence');
 // Keep resume and job extraction on the same canonical vocabulary.
 const vocabulary = {
   React: /\breact(?:\.?js)?\b/i,
@@ -16,6 +17,10 @@ const vocabulary = {
   Docker: /\bdocker\b/i,
   AWS: /\b(?:aws|amazon web services)\b/i,
   'Next.js': /\bnext\.?js\b/i,
+  'C++': /(?<![\w+])c\+\+(?![\w+])/i,
+  'C#': /(?<![\w#])c#(?![\w#])/i,
+  Rust: /\brust\b/i,
+  Go: /\b(?:golang|go programming|go modules)\b/i,
   Python: /\bpython\b/i,
   Java: /\bjava\b/i,
   Jest: /\bjest\b/i,
@@ -28,6 +33,7 @@ const vocabulary = {
 function extract(text) {
   // Common English phrases should not create framework claims.
   const normalized = text
+    .replace(/(?:^|[:,;•\n])\s*Go(?=\s*[,;\n]|\s*$)/g, ' Golang ')
     .replace(/\b(?:react (?:to|quickly|promptly)|express (?:your|our|ideas|interest|yourself)|rest (?:of|assured|periods?))\b/gi, ' ')
     .replace(/\b(node|next|react|express)\.js\b/gi, '$1js');
   return Object.keys(vocabulary).filter(name => vocabulary[name].test(normalized))
@@ -71,12 +77,15 @@ function requirements(text) {
   return [...found].map(([name, priority]) => ({ name, priority }));
 }
 
-function compare(text, resume, quizzes, skills) {
+function compare(text, resume, quizzes, skills, exclusions = []) {
   const rows = requirements(text).map(({ name, priority }) => {
     const record = skills.find(s => s.skillId?.name === name);
     const patterns = record?.evidence?.find(e => e.source === 'code_patterns');
     const outdated = ['React', 'Express', 'Mongoose'].includes(name) && patterns?.rawScore > 0 && !patterns.metadata?.bindingChecked;
-    const code = !outdated && patterns?.rawScore > 0;
+    const excluded = exclusions.includes(name);
+    const scannable = scanners.has(name);
+    const code = scannable && !excluded && !outdated && patterns?.rawScore > 0;
+    const files = code ? patterns.metadata?.locations ?? [] : [];
     const quiz = quizzes[name] ?? null;
     const mentioned = resume?.skills?.includes(name) ?? null;
     const passed = quiz >= 67;
@@ -111,10 +120,17 @@ function compare(text, resume, quizzes, skills) {
     if (code && !conflict && mentioned === false) {
       action = 'If this is your work, describe the ' + name + ' contribution in a resume bullet.';
     }
-    return { name, priority, mentioned, quiz, code, supported, status, action,
-      github: outdated ? null : record?.score ?? null };
+    const scanStatus = excluded ? 'Excluded by you' : !scannable ? 'Outside scanner coverage'
+      : outdated ? 'Rescan needed' : code ? 'Matched code'
+      : record ? 'No matching code in sample' : 'No sample available';
+    if (!scannable && status === 'No evidence yet') {
+      status = 'Not assessed';
+      action = 'Review a ' + name + ' example manually. The scanner cannot judge this requirement.';
+    }
+    return { name, priority, mentioned, quiz, code, supported, status, action, files,
+      scanStatus, excluded, scannable, github: code ? record.score : null };
   });
-  return { rows, covered: rows.filter(r => r.supported).length };
+  return { rows, version: VERSION, covered: rows.filter(r => r.supported).length };
 }
 
 module.exports = { extract, requirements, compare, supportedSkills: Object.keys(vocabulary) };

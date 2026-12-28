@@ -105,6 +105,10 @@ test('failed and empty scans preserve previous results and status is owner scope
     await processAnalysisJob(await queue.claimNext());
     assert.equal((await jobs.getJobStatus(job.id, user.id)).status, 'completed');
     assert.equal(reads.length, expected);
+    const state = await require('../src/modules/users/career.service').getCareerState(user.id, { includeRecommendations: false });
+    assert.equal(state.analysisMetadata.eligible, 1);
+    if (expected === 2) assert.deepEqual(state.analysisMetadata.change, { points: 0, added: 0, removed: 0 });
+    if (changed) assert.equal(state.analysisMetadata.change.removed, 1);
     const result = await UserSkill.findOne({ userId: user.id });
     if (changed) {
       assert.equal(result.score, null);
@@ -112,6 +116,9 @@ test('failed and empty scans preserve previous results and status is owner scope
     } else {
       assert.ok(result.score > 0);
       assert.equal(result.evidence.length, 2);
+      const proof = result.evidence[1].metadata.locations[0];
+      assert.equal(proof.url, 'https://github.com/dev/app/blob/HEAD/src/App.jsx#L1');
+      assert.equal(proof.sha, sha('b'));
     }
   }
 });

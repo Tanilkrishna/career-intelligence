@@ -26,13 +26,13 @@ exports.getSkillExplanation = async (userId, skillId) => {
   const explanation = {
     skillName,
     overallScore: score,
-    grade: getGrade(score),
+    grade: score ? getGrade(score) : "Unverified",
     breakdown: [
       {
         label: 'Foundation (Dependencies)',
-        value: presenceScore,
+        value: score ? presenceScore : 0,
         weight: '20%',
-        description: presenceScore > 0 
+        description: presenceScore && !score ? "Dependency found without code usage. No points awarded." : presenceScore > 0
           ? `Detected ${skillName} in your project manifest files (package.json).`
           : `Manifest entry for ${skillName} was not found.`
       },

@@ -74,7 +74,7 @@ test('missing skill clears only matching scan evidence, preserving independent a
   applyGitHubScore(record, true, undefined, 'dev', 'app');
   assert.equal(refreshMissingSkill(record, 'dev', 'other'), false);
   assert.equal(refreshMissingSkill(record, 'dev'), false);
-  assert.equal(record.score, 20);
+  assert.equal(record.score, 0);
   assert.equal(refreshMissingSkill(record, 'Dev', 'App'), true);
   assert.deepEqual(record.evidence, [{ source: 'challenge', rawScore: 84 }]);
   assert.equal(record.score, null);

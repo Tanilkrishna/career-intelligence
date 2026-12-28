@@ -93,6 +93,11 @@ router.post('/quiz/:id', async (req, res) => {
   res.json({ score, correct });
 });
 
+router.delete('/', async (req, res) => {
+  await Result.deleteOne({ userId: req.user.id });
+  res.sendStatus(204);
+});
+
 router.post('/match', async (req, res) => {
   const input = z.string().trim().min(3).max(15000).safeParse(req.body?.text);
   if (!input.success) return res.status(400).json({ message: 'Enter 3 to 15,000 characters.' });
@@ -103,7 +108,9 @@ router.post('/match', async (req, res) => {
   ]);
   const scores = Object.fromEntries(Object.entries(quizzes).map(([id, quiz]) =>
     [quiz.name, result?.quizzes?.[id]]));
-  const report = compare(input.data, result?.resume, scores, skills);
+  const omitted = z.array(z.string().max(50)).max(50).default([]).safeParse(req.body?.excludeCode);
+  if (!omitted.success) return res.status(400).json({ message: 'Invalid exclusions.' });
+  const report = compare(input.data, result?.resume, scores, skills, omitted.data);
   const user = await User.findById(userId).select('dailyTime');
   res.json({ ...report, plan: weeklyPlan(report.rows, user?.dailyTime) });
 });

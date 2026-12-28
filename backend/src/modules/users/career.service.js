@@ -1,3 +1,4 @@
+const { supported, VERSION } = require('../../services/evidence');
 const { targetFor } = require('../skills/roleScore');
 const CareerScore = require('./careerScore.model');
 const UserSkill = require('../skills/userSkill.model');
@@ -22,6 +23,11 @@ function loadProjects() {
   return Project.find().populate('targetSkillIds', 'name').lean();
 }
 
+function comparable(row, last) {
+  return last?.version === VERSION && row.version === VERSION && row.role === last.role &&
+    row.target === last.target && row.experience === last.experience;
+}
+
 exports.getCareerState = async (userId, { includeRecommendations = true } = {}) => {
   const [user, savedScore, projects, activeProjects] = await Promise.all([
     loadUser(userId), CareerScore.findOne({ userId }),
@@ -29,6 +35,14 @@ exports.getCareerState = async (userId, { includeRecommendations = true } = {}) 
   ]);
   const gaps = await loadGaps(user);
   const score = describeScore(user, savedScore, gaps);
+  const last = score.history.at(-1);
+  const previous = last?.version === VERSION && score.history.slice(0, -1).reverse()
+    .find(row => comparable(row, last));
+  const change = previous ? {
+    points: last.score - previous.score,
+    added: last.skills.filter(id => !previous.skills.includes(id)).length,
+    removed: previous.skills.filter(id => !last.skills.includes(id)).length
+  } : null;
   const recommendations = includeRecommendations ? await rankProjects(user, gaps, projects, activeProjects) : [];
 
   return {
@@ -38,6 +52,7 @@ exports.getCareerState = async (userId, { includeRecommendations = true } = {}) 
     activeProjects,
     userLevel: user.projectsCompleted || 0,
     analysisMetadata: {
+      change, eligible: last?.eligible, version: last?.version, repoCount: last?.repoCount,
       filesAnalyzed: score.history?.at(-1)?.filesAnalyzed ?? null,
       patternsDetected: score.history?.at(-1)?.patternsDetected ?? null
     }
@@ -70,23 +85,12 @@ function describeScore(user, score, gaps) {
     weeksToReady = Math.ceil(totalMinutesNeeded / (user.dailyTime * 7));
   }
 
-  // Calculate Weekly Gain
-  let weeklyGain = 0;
-  if (score.history && score.history.length > 1) {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    
-    const historicalScore = score.history
-      .filter(h => h.createdAt <= sevenDaysAgo)
-      .sort((a, b) => b.createdAt - a.createdAt)[0];
-    
-    if (historicalScore) {
-      weeklyGain = score.score - historicalScore.score;
-    } else {
-      // If no history > 7 days, just show total gain
-      weeklyGain = score.score - score.history[0].score;
-    }
-  }
+  // Never compare different scoring versions, targets, roles or experience settings.
+  const last = score.history.at(-1);
+  const weekAgo = Date.now() - 7 * 86400000;
+  const prior = score.history.slice(0, -1).reverse()
+    .find(row => comparable(row, last) && row.createdAt <= weekAgo);
+  const weeklyGain = prior ? score.score - prior.score : undefined;
 
   const readinessPercentage = Math.round((score.score / 1000) * 100);
 
@@ -145,7 +149,9 @@ async function loadGaps(user) {
         skillId: reqSkill.skillId,
         skill: skillDoc ? skillDoc.name : 'Unknown Skill',
         userScore,
-        hasScore: userSkill?.score != null,
+        hasScore: userSkill?.score > 0,
+        scannable: supported.has(skillDoc?.name),
+        proofs: userSkill?.evidence?.find(e => e.source === 'code_patterns')?.metadata?.locations || [],
         targetScore: Math.round(adjustedTargetScore),
         gapUrgency,
         priority: reqSkill.priority,
@@ -177,17 +183,17 @@ async function loadGaps(user) {
         severity: normalizedUrgency, // 0-100 severity weighting
         difficulty,
         estTime,
-        status,
+        status: !g.scannable ? "Outside scanner coverage" : !g.hasScore ? "Unconfirmed" : status,
         careerImpact: g.priority,
         impactExplanation: g.description,
-        reason: g.hasScore
+        reason: !g.scannable ? "Review this skill manually. Automated code checks are unavailable." : g.hasScore
           ? `${g.priority} skill for ${user.targetRole} with a score below target`
           : `No current GitHub evidence for ${g.skill} in this sample`
       };
     });
 
     // Sort by urgency descending and take top 5
-    return gaps.sort((a, b) => b.urgencyScore - a.urgencyScore).slice(0, 5);
+    return gaps.sort((a, b) => Number(b.scannable) - Number(a.scannable) || b.urgencyScore - a.urgencyScore).slice(0, 5);
   };
 
 

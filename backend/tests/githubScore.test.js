@@ -27,7 +27,7 @@ test('rescanning refreshes GitHub data and retains other evidence', async () => 
   skill.lastEvaluatedAt = new Date(0);
   applyGitHubScore(skill, true, undefined, 'dev');
   await skill.validate();
-  assert.equal(skill.score, 20);
+  assert.equal(skill.score, 0);
   assert.ok(skill.lastEvaluatedAt.getTime() > 0);
   assert.equal(skill.evidence.length, 3);
   assert.equal(skill.evidence[0].rawScore, 91);

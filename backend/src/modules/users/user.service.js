@@ -43,13 +43,16 @@ exports.getPublicProfile = async (identifier) => {
   }
 
   const scoreData = await careerService.getCareerScore(user._id);
-  const skills = await UserSkill.find({ userId: user._id, score: { $ne: null } }).populate('skillId').sort({ score: -1 }).limit(5);
-  const activeProjects = await UserProject.find({ userId: user._id, status: 'In Progress' }).limit(2);
-  const completedProjects = await UserProject.find({ userId: user._id, status: 'Completed' }).sort({ completedAt: -1 }).limit(3);
+  const skills = await UserSkill.find({ userId: user._id, score: { $gt: 0 } }).select('skillId score').populate('skillId', 'name category').sort({ score: -1 }).limit(5);
+  const activeProjects = await UserProject.find({ userId: user._id, status: 'In Progress' }).select('title progress').limit(2);
+  const completedProjects = await UserProject.find({ userId: user._id, status: 'Completed' }).select('title completedAt').sort({ completedAt: -1 }).limit(3);
 
   return {
     user,
-    careerScore: scoreData,
+    careerScore: {
+      score: scoreData.score, readinessPercentage: scoreData.readinessPercentage,
+      history: scoreData.history.map(({ score, createdAt }) => ({ score, createdAt }))
+    },
     topSkills: skills,
     activeProjects,
     completedProjects

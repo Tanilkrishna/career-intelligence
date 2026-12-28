@@ -4,11 +4,11 @@
 
 The role score is a heuristic for a sample of accessible code against configured role requirements. It cannot establish authorship, seniority or a hiring probability. Compare scores only across similar scans under the same scoring rules. Existing history is preserved. Earlier entries may include checklist bonuses, so use a new scan as a baseline.
 
-- Up to 600 points come from the weighted mean of progress toward mandatory skill targets, capped at each target. When no skills are mandatory the calculation uses all configured targets.
+- Up to 600 points come from the weighted mean of progress toward mandatory skill targets, capped at each target. When no skills are mandatory the calculation uses all measurable configured targets.
 - Up to 300 points come from the weighted mean of role skill scores out of 100. Missing samples contribute no evidence. Skills unrelated to the role cannot increase the average.
 - Up to 100 points come from the existing engineering baseline for a profile scan. A single repository scan does not include that baseline. Momentum, task toggles and project submissions add no points.
 - The role target uses the same adjustment as gap analysis. Beginner targets use 80% of the configured target and advanced targets use 120%, capped at 100. These are planning assumptions.
-- The skill score still weights dependency presence at 20%, usage density at 30% and pattern depth at 50%. The practice quizzes remain separate. Two correct answers out of three can provide a practice signal in Job Match. That threshold has not been calibrated against human ratings.
+- The code-v3 score requires code usage before awarding any credit. It weights exact dependency presence at 20%, usage density at 30% and pattern depth at 50%. The practice quizzes remain separate. Two correct answers out of three can provide a practice signal in Job Match. That threshold has not been calibrated against human ratings.
 
 ## File-level regression check
 
