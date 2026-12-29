@@ -23,12 +23,12 @@ exports.register = async (email, password) => {
   });
 
   // Generate tokens
-  const payload = { id: user._id, email: user.email };
+  const payload = { id: user._id, email: user.email, version: user.sessionVersion };
   const accessToken = jwtUtils.signAccessToken(payload);
   const refreshToken = jwtUtils.signRefreshToken(payload);
 
   return {
-    user: { id: user._id, email: user.email, targetRole: user.targetRole },
+    user: { id: user._id, email: user.email, targetRole: user.targetRole, accessRole: user.accessRole },
     accessToken,
     refreshToken
   };
@@ -46,19 +46,19 @@ exports.login = async (email, password) => {
 
     console.log('[AuthService] User found. Verifying credentials...');
     const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) {
+    if (!isMatch || user.suspended) {
       console.log('[AuthService] Credential mismatch');
       throw new AppError('Invalid email or password', 401);
     }
 
     // Generate tokens
-    const payload = { id: user._id, email: user.email };
+    const payload = { id: user._id, email: user.email, version: user.sessionVersion };
     const accessToken = jwtUtils.signAccessToken(payload);
     const refreshToken = jwtUtils.signRefreshToken(payload);
 
     console.log('[AuthService] Login successful, tokens generated');
     return {
-      user: { id: user._id, email: user.email, targetRole: user.targetRole },
+      user: { id: user._id, email: user.email, targetRole: user.targetRole, accessRole: user.accessRole },
       accessToken,
       refreshToken
     };
@@ -79,11 +79,11 @@ exports.refresh = async (token) => {
     
     // Ensure user still exists
     const user = await User.findById(decoded.id);
-    if (!user) {
+    if (!user || user.suspended || (decoded.version ?? 0) !== user.sessionVersion) {
       throw new AppError('User no longer exists', 401);
     }
 
-    const payload = { id: user._id, email: user.email };
+    const payload = { id: user._id, email: user.email, version: user.sessionVersion };
     const accessToken = jwtUtils.signAccessToken(payload);
     
     return accessToken;

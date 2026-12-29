@@ -13,8 +13,10 @@ The React client and Express API share one account, skill catalog and MongoDB da
 
 ## Release priorities
 
+- **Recruiter pilot** — use the [admin and recruiter guide](docs/hiring.md). Verify tenant assignment, consent and withdrawal on staging. Compare review time, clarity and candidate feedback before expanding.
+
 - **P0 before production** — follow the [migration rehearsal](docs/consolidation.md). Reconcile every account conflict, confirm sign-in for users from each system, validate private data deletion and rehearse rollback. Keep writes frozen through acceptance.
 - **P1 evidence quality** — measure false skill matches and missed requirements on representative postings. Check company namesakes, missing sources and sparse repositories. Audit generated questions for duplicates and misleading answers before treating scores as calibrated.
 - **P2 maintenance** — track scan failures and latency, review dependency updates and consolidate release documentation after cutover. Keep one backlog and one test suite.
 
-Job coverage uses the code and practice rules shown on the comparison page. Topic tests inform role readiness separately. Repository evidence only covers configured scoring targets. Role readiness includes self-reported inputs. None of these estimates predicts hiring probability. Defer human evaluation, recruiter tools and extra scoring systems.
+Job coverage uses the code and practice rules shown on the comparison page. Topic tests inform role readiness separately. Repository evidence only covers configured scoring targets. Role readiness includes self-reported inputs. None of these estimates predicts hiring probability. Keep private recruiter interviews separate from career scoring. Defer automated hiring decisions and additional scoring systems.

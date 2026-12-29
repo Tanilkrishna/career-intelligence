@@ -1,0 +1,21 @@
+.hiring {background:#080e1c;color:#eaf1ff;min-height:100vh;padding:1rem;overflow-wrap:anywhere}
+.hiring .wrap {max-width:920px;margin:auto}
+.hiring header,.hiring header strong,.hiring .identity {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.hiring header {justify-content:space-between;border-bottom:1px solid #26354b;padding-bottom:.7rem}
+.hiring h1 {font-size:clamp(1.8rem,5vw,2.6rem);font-weight:750;letter-spacing:-.04em;margin-top:2rem}
+.hiring h2 {font-size:1.3rem;font-weight:650;margin:.5rem 0}
+.hiring h3 {font-size:1.1rem;font-weight:600;margin:.6rem 0}
+.hiring p,.hiring small {color:#b8c5da;margin:.65rem 0}
+.hiring section {background:#101b2d;border:1px solid #273851;border-radius:18px;padding:clamp(1rem,4vw,2rem);margin:1.25rem 0}
+.hiring article {border-top:1px solid #30415a;margin-top:1.5rem;padding-top:1.3rem}
+.hiring summary,.hiring a {color:#76e4da;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.hiring details {margin:.9rem 0;white-space:pre-wrap}
+.hiring button,.hiring .tag {display:inline-block;border-radius:9px;background:#6ee7cf;color:#0b2130;font-weight:650;padding:.65rem 1rem;cursor:pointer;margin:.6rem .5rem .3rem 0}
+.hiring button:hover {filter:brightness(1.12)}
+.hiring button:disabled {opacity:.55}
+.hiring .quiet,.hiring .unknown {background:#283950!important;color:#e6efff!important}
+.hiring .tag {background:#173d43;color:#86eadc;padding:.3rem .65rem;font-size:.84rem;cursor:default}
+.hiring label {display:block;margin-top:1rem;font-size:.94rem}
+.hiring input:not([type=checkbox]),.hiring textarea,.hiring select {display:block;width:100%;background:#091322;border:1px solid #425573;padding:.75rem;border-radius:9px;margin:.4rem 0;color:white}
+.hiring fieldset {min-width:0}
+.hiring [role=status]:not(:empty) {position:sticky;top:0;background:#193552;padding:.7rem;border-radius:8px;z-index:2}

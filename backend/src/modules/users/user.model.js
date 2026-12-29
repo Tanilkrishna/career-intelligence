@@ -1,6 +1,12 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
+  accessRole: { type: String, enum: ['candidate', 'recruiter', 'admin'], default: 'candidate' },
+  sessionVersion: { type: Number, default: 0 },
+  suspended: { type: Boolean, default: false },
+  organization: String,
+  application: { type: mongoose.Schema.Types.Mixed, select: false },
+  accessLog: { type: [mongoose.Schema.Types.Mixed], select: false },
   email: { type: String, required: true, unique: true },
   passwordHash: { type: String },
   githubId: { type: String, sparse: true, unique: true },

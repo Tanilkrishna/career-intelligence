@@ -38,6 +38,15 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    if (error.response?.data?.code === 'SESSION_CHANGED') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      sessionStorage.removeItem('companyJob');
+      window.location.replace('/login?access=changed');
+      return Promise.reject(error);
+    }
+    if (['/auth/login', '/auth/register', '/auth/logout'].includes(originalRequest.url)) return Promise.reject(error);
+
     // 1. Skip refresh logic if the request is ALREADY to the refresh endpoint
     if (originalRequest.url.includes('/auth/refresh')) {
       if (error.response?.status === 401) {

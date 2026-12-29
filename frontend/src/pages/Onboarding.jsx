@@ -144,6 +144,7 @@ const Onboarding = () => {
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-12">
               <h1 className="text-4xl font-extrabold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Choose Your Career Track</h1>
+              <a className="block text-teal-300 underline mb-4" href="/access">Recruiter access and invitations</a>
               <p className="text-gray-400 text-lg">Select the role you want to master.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">

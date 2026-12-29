@@ -23,6 +23,7 @@ export default function Privacy() {
   return <div className="max-w-2xl space-y-5 text-gray-100">
     <Link to="/dashboard" className="text-teal-300 underline">Back to dashboard</Link>
     <h1 className="text-2xl font-semibold">Data and privacy</h1>
+    <p>Sharing a project creates a separate snapshot for the inviting recruiter. To remove that snapshot and interview report, <Link to="/access" className="underline text-teal-300">withdraw sharing in Hiring &amp; access</Link>. Clearing scan history alone leaves shared snapshots in place.</p>
     <p>Results stay in your account until replaced or deleted. Job descriptions are processed without saving them to your account. Continuing from research transfers a draft in this tab to Job Match. Clear it there to remove it from dashboard memory. Public source lookups can include company, job title and location. Other signed-in users can see profile highlights, including top scores and projects.</p>
     {groups.map(([title, path, description]) => <section key={path} className="bg-gray-900 rounded-xl p-5 border border-gray-700 space-y-3">
       <h2 className="text-lg font-semibold">{title}</h2>

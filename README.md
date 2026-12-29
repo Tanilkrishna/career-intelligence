@@ -1,5 +1,7 @@
 # Career Intelligence
 
+[Recruiter workflow and admin setup](docs/hiring.md) · Candidates can open /access after signing in.
+
 [Development roadmap](ROADMAP.md) · [Migration and rollback](docs/consolidation.md)
 
 Run `npm run setup` once from the repository root. Use `npm run dev`, `npm test` and `npm run build` for the unified application.

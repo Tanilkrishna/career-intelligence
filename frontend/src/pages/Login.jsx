@@ -33,7 +33,7 @@ const Login = () => {
       localStorage.setItem('user', JSON.stringify(user));
 
       toast.success("Login successful ✅");
-      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
+      navigate(user.accessRole === 'admin' ? '/admin' : user.accessRole === 'recruiter' ? '/recruiter' : readDraft() ? '/dashboard/gaps' : '/dashboard');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to login';
       toast.error(message);
@@ -55,6 +55,7 @@ const Login = () => {
           <h2 className="text-3xl font-bold text-white mb-2">Welcome Back</h2>
           <p className="text-gray-400 mb-8 text-center">Log in to track your career progress and technical growth.</p>
 
+          {location.search.includes('access=changed') && <p role="status" className="text-teal-200">Account access changed. Sign in again.</p>}
           <form onSubmit={handleLogin} className="w-full space-y-5">
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>

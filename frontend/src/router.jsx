@@ -1,6 +1,8 @@
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import App from './App';
+import api from './services/api/client';
+const Hiring = React.lazy(() => import('./pages/Hiring'));
 
 const Company = React.lazy(() => import('./pages/Company'));
 const Readiness = React.lazy(() => import('./pages/Readiness'));
@@ -16,13 +18,18 @@ const Onboarding = React.lazy(() => import('./pages/Onboarding'));
 const PublicProfile = React.lazy(() => import('./components/PublicProfile'));
 
 // Simple wrapper to guard protected routes
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, role = "candidate" }) => {
   const token = localStorage.getItem('token');
   if (!token) return <Navigate to="/login" replace />;
+  const current = JSON.parse(localStorage.getItem('user') || '{}').accessRole || 'candidate';
+  if (role !== current) return <Navigate to={current === 'admin' ? '/admin' : current === 'recruiter' ? '/recruiter' : '/dashboard'} replace />;
   return children;
 };
 
 const router = createBrowserRouter([
+  { path: '/admin', element: <ProtectedRoute role="admin"><Hiring mode="admin" /></ProtectedRoute> },
+  { path: '/recruiter', element: <ProtectedRoute role="recruiter"><Hiring mode="workspace" /></ProtectedRoute> },
+  { path: '/access', element: <ProtectedRoute><Hiring mode="candidate" /></ProtectedRoute> },
   {
     path: '/',
     element: <App />, // The Landing page
@@ -73,6 +80,23 @@ const router = createBrowserRouter([
 ]);
 
 export default function Router() {
+  React.useEffect(() => {
+    const verify = () => {
+      if (localStorage.getItem('token')) api.get('/hiring/session').catch(() => {});
+    };
+    const changed = event => {
+      if (event.key === 'user' && event.oldValue !== event.newValue) window.location.reload();
+    };
+    const timer = setInterval(verify, 20000);
+    window.addEventListener('focus', verify);
+    window.addEventListener('storage', changed);
+    verify();
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', verify);
+      window.removeEventListener('storage', changed);
+    };
+  }, []);
   return (
     <React.Suspense fallback={<div role="status" className="min-h-screen bg-gray-950 text-gray-200 p-8">Loading…</div>}>
       <RouterProvider router={router} />

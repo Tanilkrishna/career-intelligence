@@ -67,4 +67,4 @@ async function prepare({ company, role, text, posting, projects, gaps = [], minu
       'How did you validate a design decision?', 'Describe a disagreement with a teammate and how you resolved it.',
       'What would you ask the ' + company + ' team about success in the first 90 days?'] };
 }
-module.exports = { prepare };
+module.exports = { prepare, getModel };
