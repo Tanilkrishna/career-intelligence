@@ -111,6 +111,10 @@ export default function Assessments() {
     try {
       const response = await api.post(endpoint + '/resume', { text: form.elements.resume.value });
       setData({ ...data, resume: response.data });
+      api.get(endpoint).then(({ data: latest }) => setData(current =>
+        current.resume === response.data ? latest : current)).catch(() => {
+        setError('Review saved. Reload to update your history.');
+      });
       form.reset();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not review your resume. Try again.');
@@ -135,6 +139,11 @@ export default function Assessments() {
         <button className={button} disabled={busy}>{busy ? 'Processing…' : 'Review resume'}</button>
       </form>
       {data.resume && <Report report={data.resume} />}
+      {data.resumeHistory?.length > 0 && <details className="mt-4">
+        <summary className="cursor-pointer text-teal-200">Resume review history</summary>
+        <ol>{[...data.resumeHistory].reverse().map(({ role, score, at }, i) =>
+          <li className="mt-2 text-sm" key={i}>{new Date(at).toLocaleDateString()} · {role || 'General resume'} · {score}/100</li>)}</ol>
+      </details>}
     </div>
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">Skill checks</h2>

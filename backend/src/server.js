@@ -80,6 +80,9 @@ const connectDB = async () => {
       console.log('🌱 Database appears empty. Running initial seed...');
       await seedData(false);
     }
+    if (!await require('./modules/readiness/models/JobRole').exists({})) {
+      await require('./modules/readiness/catalog').seedCatalog();
+    }
     await worker.start();
   } catch (err) {
     console.error('MongoDB connection error:', err.message);
@@ -148,6 +151,8 @@ app.use('/api/v1/skills', skillRoutes); // Skills dict can be public
 app.use('/api/v1/users', protect, userRoutes);
 app.use('/api/v1/analysis', protect, analysisRoutes);
 app.use('/api/v1/career', protect, careerRoutes);
+
+app.use('/api/v1/readiness', require('./modules/readiness'));
 
 // Catch undefined routes
 app.use((req, res, next) => {

@@ -3,7 +3,7 @@ import api from '../services/api/client';
 import { Link } from 'react-router-dom';
 
 const groups = [
-  ['Assessment results', '/skills/assessments', 'Removes the saved résumé report, extracted keywords and practice results. PDF text extraction happens in your browser. The server processes the submitted text without saving the original document.'],
+  ['Assessment results', '/skills/assessments', 'Removes the saved résumé reports, extracted keywords, declarations, assessments and practice results. PDF text extraction happens in your browser. The server processes the submitted text without saving the original document.'],
   ['Scan history', '/users/me/scans', 'Removes your saved GitHub scores, evidence, completed scan jobs and score history. This leaves your repositories, account and project records intact.']
 ];
 

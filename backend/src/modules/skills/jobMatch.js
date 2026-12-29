@@ -138,7 +138,7 @@ function compare(text, resume, quizzes, skills, exclusions = []) {
       status = 'Not assessed';
       action = 'Review a ' + name + ' example manually. The scanner cannot judge this requirement.';
     }
-    return { name, priority, mentioned, quiz, code, supported, status, action, files,
+    return { name, priority, mentioned, assessed: record?.verifiedLevel || null, quiz, code, supported, status, action, files,
       scanStatus, excluded, scannable, github: code ? record.score : null };
   });
   return { rows, version: VERSION, covered: rows.filter(r => r.supported).length };

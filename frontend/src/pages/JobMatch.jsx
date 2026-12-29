@@ -19,6 +19,7 @@ function Evidence({ row, toggle, busy }) {
     <div className="flex flex-wrap gap-2 text-xs text-gray-300">
       <span>Resume · {row.mentioned === null ? 'Unknown' : row.mentioned ? 'Mentioned' : 'Missing'}</span>
       <span>GitHub · {row.scanStatus}{row.code && ' · ' + row.github + '/100'}</span>
+      {row.assessed && <Link className="underline" to="/dashboard/readiness">Assessment · {row.assessed}</Link>}
       <span>Quiz · {row.quiz === null ? 'Unknown' : row.quiz + '%'}</span>
     </div>
     {row.files.map(({url, repo, file, line, pattern, sha}, i) =>

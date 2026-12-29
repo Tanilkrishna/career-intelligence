@@ -1,5 +1,9 @@
 # Career Intelligence
 
+[Development roadmap](ROADMAP.md) · [Migration and rollback](docs/consolidation.md)
+
+Run `npm run setup` once from the repository root. Use `npm run dev`, `npm test` and `npm run build` for the unified application.
+
 [Company research and model setup](docs/company-intelligence.md) · Start at /research before linking GitHub. Run npm run model in backend after installing dependencies.
 
 **Which job requirements can you back up with code?**

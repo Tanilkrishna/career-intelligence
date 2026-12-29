@@ -35,13 +35,19 @@ const DashboardLayout = () => {
   const navItems = [
     { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
+    { icon: Target, label: 'Readiness', path: '/dashboard/readiness' },
     { icon: Target, label: 'Job match', path: '/dashboard/gaps' },
     { icon: Briefcase, label: 'Recommendations', path: '/dashboard/recommendations' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
   ];
 
   const userStr = localStorage.getItem('user');
-  const user = userStr ? JSON.parse(userStr) : null;
+  const [user, setUser] = useState(() => userStr ? JSON.parse(userStr) : null);
+  function updateRole(targetRole) {
+    const next = { ...user, targetRole };
+    localStorage.setItem("user", JSON.stringify(next));
+    setUser(next);
+  }
 
   if (user && !user.targetRole) {
     return <Navigate to="/onboarding" replace />;
@@ -146,7 +152,7 @@ const DashboardLayout = () => {
         {/* Dynamic Outlet */}
         <div className="flex-1 overflow-auto p-4 lg:p-8 relative">
           <div className="max-w-7xl mx-auto">
-            <Outlet context={{ activeJob, setActiveJob }} />
+            <Outlet context={{ activeJob, setActiveJob, updateRole }} />
           </div>
         </div>
       </main>

@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import App from './App';
 
 const Company = React.lazy(() => import('./pages/Company'));
+const Readiness = React.lazy(() => import('./pages/Readiness'));
 const Privacy = React.lazy(() => import('./pages/Privacy'));
 const JobMatch = React.lazy(() => import('./pages/JobMatch'));
 const Assessments = React.lazy(() => import('./pages/Assessments'));
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
     element: <ProtectedRoute><DashboardLayout /></ProtectedRoute>,
     children: [
       { path: 'assessments', element: <Assessments /> },
+      { path: 'readiness', element: <Readiness /> },
       {
         index: true,
         element: <Dashboard />,

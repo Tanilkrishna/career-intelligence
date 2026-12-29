@@ -65,7 +65,7 @@ exports.getCareerScore = async (userId) => {
 };
 
 function describeScore(user, score, gaps) {
-  if (!score) {
+  if (!score || (score.history.at(-1)?.role && score.history.at(-1).role !== user.targetRole)) {
     // Return a default empty score for new users to prevent 404s
     return {
       score: 0,

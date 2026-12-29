@@ -202,9 +202,9 @@ function calculateATSScore(text, lines) {
 
 // ── 3. SKILL & KEYWORD MATCH SCORE (0-100) ──
 
-function calculateSkillMatchScore(text, targetRoleSkills, skills) {
+function calculateSkillMatchScore(text, targetRoleSkills, skills = extract(text)) {
   const mentions = name => new RegExp(
-    '(?:^|[^a-z0-9])' + escapeRegex(name) + '(?![a-z0-9])', 'i'
+    '(?:^|[^a-z0-9])' + escapeRegex(name) + '(?![a-z0-9+#])', 'i'
   ).test(text);
 
   const detectedSkills = skills.map(name => name.toLowerCase());
@@ -533,3 +533,7 @@ module.exports = function evaluate(text, targetRoleSkills) {
     missingKeywords: skillMatchResult.missingKeywords,
     suggestions: generateImprovementSuggestions(scores, missingSections) };
 };
+
+module.exports.calculateSkillMatchScore = calculateSkillMatchScore;
+module.exports.computeResumeHash = (text, role, skills) => require('node:crypto').createHash('sha256')
+  .update(JSON.stringify(['unified-v1',text.trim(),role,skills])).digest('hex');

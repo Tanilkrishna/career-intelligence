@@ -639,6 +639,7 @@ const Dashboard = () => {
           <li key={g.skillId}><strong>{g.skill}</strong> · {g.reason}</li>)}</ul>}
         <button onClick={() => navigate('/research')} className="mt-3 mr-4 rounded-lg border border-teal-300 px-4 py-2 font-semibold text-teal-200">Research a company</button>
         <button onClick={() => navigate('/dashboard/gaps')} className="mt-3 rounded-lg bg-teal-300 px-4 py-2 font-semibold text-gray-950">Compare a job posting</button>
+        <button onClick={() => navigate('/dashboard/readiness')} className="mt-3 ml-3 text-teal-200 underline">View skill tests and roadmap</button>
       </section>
       <div className="bg-gray-800/40 border border-gray-700/50 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -801,7 +802,7 @@ const Dashboard = () => {
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-bl-full blur-3xl group-hover:bg-blue-500/20 transition-colors"></div>
             <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-500/10 rounded-tr-full blur-3xl group-hover:bg-indigo-500/20 transition-colors"></div>
             
-            <h4 className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mb-8">Market Readiness</h4>
+            <h4 className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mb-8">Repository evidence</h4>
             
             {/* Simple Radial visualization using SVG */}
             <div className="relative w-48 h-48 flex items-center justify-center">

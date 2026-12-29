@@ -10,6 +10,7 @@ const evaluate = require('./resume');
 const Result = mongoose.model('AssessmentResult', new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true },
   resume: mongoose.Schema.Types.Mixed,
+  resumeHistory: [{ score: Number, role: String, at: Date, hash: String }],
   quizzes: { type: Map, of: Number }
 }));
 
@@ -56,6 +57,7 @@ router.get('/', async (req, res) => {
   ]);
   res.json({
     resume: result?.resume,
+    resumeHistory: result?.resumeHistory?.map(({ score, role, at }) => ({ score, role, at })) || [],
     quizzes: Object.entries(quizzes).map(([id, quiz]) => ({
       id, name: quiz.name, score: result?.quizzes?.[id],
       github: skills.find(s => s.skillId?.name === quiz.name)?.score,
@@ -72,9 +74,23 @@ router.post('/resume', async (req, res) => {
   if (!user) return res.sendStatus(404);
   const job = user.targetRole && await Job.findOne({ role: user.targetRole })
     .populate('requiredSkills.skillId', 'name');
-  const names = job?.requiredSkills.map(item => item.skillId?.name).filter(Boolean) ?? [];
+  const Profile = require('../readiness/models/CareerProfile');
+  const profile = await Profile.findOne({ userId }).populate({
+    path: 'targetRoleId', populate: { path: 'requiredSkills.skillId', select: 'name' }
+  });
+  const names = [...new Set([...(job?.requiredSkills || []), ...(profile?.targetRoleId?.requiredSkills || [])]
+    .map(item => item.skillId?.name).filter(Boolean))];
   const resume = { ...evaluate(input.data, names), role: names.length ? user.targetRole : null };
+  const hash = evaluate.computeResumeHash(input.data, resume.role, names);
   await Result.updateOne({ userId }, { $set: { resume } }, { upsert: true });
+  await Result.updateOne({ userId, $expr: { $ne: [{ $arrayElemAt: ['$resumeHistory.hash', -1] }, hash] } }, {
+    $push: { resumeHistory: { $each: [{ hash, score: resume.finalScore, role: resume.role, at: new Date() }], $slice: -30 } }
+  });
+  await Profile.updateOne({ userId }, { $set: {
+    ...resume.scores, resumeQualityComposite: resume.finalScore, finalResumeScore: resume.finalScore,
+    detectedSkills: resume.skills, improvementSuggestions: resume.suggestions, evaluatedAt: new Date()
+  } }, { upsert: true });
+  await require('../readiness/sync').refresh(userId);
   res.json(resume);
 });
 
@@ -94,7 +110,18 @@ router.post('/quiz/:id', async (req, res) => {
 });
 
 router.delete('/', async (req, res) => {
-  await Result.deleteOne({ userId: req.user.id });
+  const userId = req.user.id;
+  await Result.deleteOne({ userId });
+  await UserSkill.updateMany({ userId }, { $unset: {
+    claimedLevel: 1, verifiedLevel: 1, topicScores: 1, lastTestedAt: 1, pendingQuestions: 1,
+    pendingLevel: 1, resumeMentioned: 1, resumeMentionedAt: 1
+  } });
+  const fields = ['resumeQualityComposite','finalResumeScore','detectedSkills','improvementSuggestions',
+    'evaluatedAt','atsScore','structureScore','keywordScore','formattingScore','sectionScore','skillMatchScore',
+    'experienceScore','impactScore','projectScore','consistencyScore','missingSections','readinessSnapshots'];
+  await require('../readiness/models/CareerProfile').updateOne({ userId },
+    { $unset: Object.fromEntries(fields.map(key => [key, 1])) });
+  await require('../readiness/sync').refresh(userId);
   res.sendStatus(204);
 });
 

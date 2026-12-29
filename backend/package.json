@@ -7,8 +7,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node scripts/seed.js",
-    "test": "node --test tests/*.test.js",
-    "model": "node scripts/company-model.js"
+    "test": "npm run test:core && npm run test:readiness",
+    "model": "node scripts/company-model.js",
+    "test:core": "node --test tests/*.test.js",
+    "test:readiness": "vitest run readiness-tests --globals --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000"
   },
   "keywords": [],
   "author": "",
@@ -34,6 +36,9 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "mongodb-memory-server": "^11.0.1",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^4.0.18"
   }
 }

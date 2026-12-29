@@ -23,6 +23,7 @@ exports.updateOnboarding = catchAsync(async (req, res) => {
   const userId = req.user.id;
 
   const user = await userService.updateOnboarding(userId, parsedData);
+  await require('../readiness/sync').onboard(user);
   return successResponse(res, 200, user, 'Onboarding completed successfully');
 });
 
