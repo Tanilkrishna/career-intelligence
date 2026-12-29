@@ -43,7 +43,7 @@ function Results({ report, toggle, busy }) {
     </div>
     <p className="text-sm text-gray-300 mt-3">{rows.filter(r => r.code).length} with code · {rows.filter(r => !r.scannable).length} outside scanner coverage</p>
     <p className="text-sm text-gray-300 my-2">Only recognized terms appear. Links open the current file, which may have changed. Exclude work you did not author to update this plan.</p>
-    <div className="h-2 bg-gray-700 rounded-full my-3">
+    <div className="h-2 bg-gray-700 rounded-full my-3" role="progressbar" aria-label="Recognized skills supported" aria-valuenow={covered} aria-valuemax={rows.length}>
       <div className="h-full rounded-full bg-teal-400" style={{width: 100 * covered / rows.length + '%'}} />
     </div>
     <p className="text-sm text-gray-300">A code pattern or two correct practice answers count toward coverage. A conflicting quiz result leaves the skill open. Coverage does not establish proficiency or authorship.</p>

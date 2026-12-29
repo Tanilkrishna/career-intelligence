@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   passwordHash: { type: String },
   githubId: { type: String, sparse: true, unique: true },
+  careerGoal: { type: String, enum: ['learn','apply','switch','improve'], default: 'learn' },
   targetRole: { type: String, default: null },
   techStack: { type: String, enum: ['frontend', 'backend', 'fullstack', 'custom'], default: null },
   customTechnologies: [{ type: String }],

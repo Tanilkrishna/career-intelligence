@@ -45,7 +45,7 @@ export default function Readiness() {
   }
   useEffect(() => {
     const request = new AbortController();
-    load(request.signal).catch(() => { if (!request.signal.aborted) setError('Could not load your plan. Refresh to retry.'); });
+    load(request.signal).catch(() => { if (!request.signal.aborted) setError('Could not load your plan.'); });
     return () => request.abort();
   }, []);
   async function run(operation) {
@@ -92,9 +92,14 @@ export default function Readiness() {
     run(async () => {
       await api.post(base + '/career/progress', {phaseIndex,milestoneIndex,completed});
       await load();
+      setResult(completed ? 'Milestone complete. Your roadmap is up to date.' : 'Milestone reopened.');
     });
   }
   const {roles,profile,analysis} = data || {};
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (data && ['skills','roadmap'].includes(id)) document.getElementById(id)?.scrollIntoView();
+  },[Boolean(data)]);
   const snapshots = profile?.readinessSnapshots || [];
   return <div className="space-y-6 text-white [overflow-wrap:anywhere]">
     <header><p className="text-xs uppercase tracking-widest text-teal-300">Career development</p>
@@ -102,10 +107,10 @@ export default function Readiness() {
       <p className="mt-2 text-slate-300">Plan for a role and check your knowledge. GitHub scans and three-question practice quizzes stay separate from assessed levels.</p>
     </header>
     {busy && <p role="status">Updating your plan…</p>}
-    {error && <p role="alert" className="text-amber-200">{error}</p>}
-    {result && <p role="status" className="rounded-xl bg-teal-950 text-teal-200 p-4">{result}</p>}
+    {error && <p role="alert" className="text-amber-200">{error} {!data && <button className="underline" onClick={()=>window.location.reload()}>Retry</button>}</p>}
+    {result && <p role="status" className="celebrate">{result}</p>}
     {test ? <Assignment test={test} submit={submit} cancel={() => setTest(null)} busy={busy}/> :
-      !data ? !error && <p>Loading your plan…</p> : <>
+      !data ? !error && <p role="status">Loading your plan…</p> : <>
       <form onSubmit={configure} className={card}>
         <div className="grid gap-4 md:grid-cols-3 text-sm">
           <label>Target role<select className={field} name="role" defaultValue={profile.targetRoleId || ''} required>
@@ -132,7 +137,7 @@ export default function Readiness() {
             </details>
           </section>
           <section className={card}>
-            <h2 className="font-semibold">Skill requirements · {analysis.metCount}/{analysis.totalRequired} met</h2>
+            <h2 id="skills" className="font-semibold">Skill requirements · {analysis.metCount}/{analysis.totalRequired} met</h2>
             <p className="text-sm text-slate-300">Choose your current level, then take the assessment. A self-report alone earns no assessed credit.</p>
             {analysis.gaps.map(g => <div key={g.skillId} className="border-t border-slate-700 pt-3">
               <h3 className="font-medium">{g.skillName} · {g.requiredLevel} required</h3>
@@ -149,7 +154,7 @@ export default function Readiness() {
           </section>
         </div>
         <section className={card}>
-          <h2 className="text-xl font-semibold">Roadmap · {profile.completionPercentage}% complete</h2>
+          <h2 id="roadmap" className="text-xl font-semibold">Roadmap · {profile.completionPercentage}% complete</h2>
           <progress aria-label="Roadmap progress" className="w-full accent-teal-500" max="100" value={profile.completionPercentage}/>
           {profile.completionPercentage===100 && <p role="status">All milestones complete. Review your skills to plan what comes next.</p>}
           <p className="text-sm text-slate-300">Estimated study time · {profile.estimatedTotalWeeks} weeks. Checking milestones records progress only.</p>

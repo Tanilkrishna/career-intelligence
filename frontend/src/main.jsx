@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import Router from './router.jsx'
 import ToastProvider from './components/ToastProvider.jsx'
 import './index.css'
+import './refinement.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

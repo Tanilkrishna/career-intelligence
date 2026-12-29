@@ -1,61 +1,86 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, Map, Search, FileCheck2, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, GitBranch, ChevronRight } from 'lucide-react';
 import api from '../services/api/client';
 
-export default function StudentOverview({ user, gaps, change, files, revision }) {
-  const [profile,set] = useState(null);
+const actions = {
+  apply: ['Job search','Check a posting against your work','Find the requirements you can already support and the ones you should explain.', '/dashboard/gaps','Compare a job posting'],
+  switch: ['Career change','Explore a role in your new field','Research a company and see which skills transfer to your next role.', '/research','Research a company'],
+  improve: ['Skill development','Test a skill in your target role','Choose a level to check what you understand and where to practise.', '/dashboard/readiness#skills','Choose an assessment'],
+};
+const links = [['/research','Research a company'],['/dashboard/gaps','Compare a job posting'],['/dashboard/assessments','Review your résumé'],['/dashboard/readiness','View skill tests and roadmap']];
+
+function usePanel(path, revision) {
+  const [retry,refresh] = useState(0);
+  const [result,set] = useState({});
   useEffect(() => {
     const c = new AbortController();
-    api.get('/readiness/career/profile',{signal:c.signal}).then(r=>set(r.data)).catch(()=>{});
+    set({});
+    if (path) api.get(path,{signal:c.signal,timeout:15000})
+      .then(r=>{if (!c.signal.aborted) set({data:r.data});})
+      .catch(()=>{if (!c.signal.aborted) set({failed:true});});
     return () => c.abort();
-  },[]);
-  const [projects,setProjects] = useState([]);
-  useEffect(() => {
-    const c = new AbortController();
-    if (files != null) api.get('/hiring/candidate',{signal:c.signal})
-      .then(r=>setProjects(r.data.projects)).catch(()=>setProjects([]));
-    return () => c.abort();
-  },[files, revision]);
+  },[path,revision,retry]);
+  return {...result,retry:()=>refresh(n=>n+1)};
+}
+
+export default function StudentOverview({ user, gaps=[], change, files, revision }) {
+  const plan = usePanel('/readiness/career/profile');
+  const work = usePanel(files == null ? null : '/hiring/candidate',revision);
+  const profile = plan.data;
+  const projects = work.data?.projects || [];
   const milestones = profile?.roadmap?.flatMap(p=>p.milestones) || [];
   const next = profile?.roadmap?.find(p=>p.status==='active')?.milestones.find(m=>!m.completed);
   const done = milestones.filter(m=>m.completed).length;
+  const complete = done>0 && done===milestones.length;
   const [selection,select] = useState(0);
-  const focus = gaps?.[selection];
+  const focus = gaps?.[selection] || gaps?.[0];
   const handle = user.email?.split('@')[0];
   const name = /^[a-z]{2,18}$/i.test(handle || '') ? handle[0].toUpperCase()+handle.slice(1) : '';
+  const [track,task,description,to,cta] = actions[user.careerGoal] || [
+    'Learning', complete ? 'All milestones complete' : next?.title || 'Choose your next skill',
+    complete ? 'Review your progress and choose another challenge.' :
+    next ? 'Continue the first unfinished step in your active roadmap phase.' : 'Set a target and check your skills to get a personal plan.',
+    next ? '/dashboard/readiness#roadmap' : '/dashboard/readiness',next ? 'Continue roadmap' : 'Open readiness plan'
+  ];
   return <section className="student-home">
-    <div className="welcome"><div><p>{user.targetRole || 'Your career'} · Student workspace</p>
+    <div className="welcome"><div><p>{user.targetRole || 'Your career'} · {track}</p>
       <h1>{name ? 'Welcome, '+name+'.' : 'Your learning dashboard'}</h1></div>
-      <Link to="/dashboard/settings">Data and privacy</Link></div>
+      <Link to="/onboarding">Edit goals</Link></div>
     <div className="road">
-      <div><span><Map size={18}/> {milestones.length ? 'Your next milestone' : 'Your learning plan'}</span>
-        <h2>{next?.title || (done && done===milestones.length ? 'Roadmap complete' : 'Choose your next skill')}</h2>
-        <Link to="/dashboard/readiness">View skill tests and roadmap <ArrowRight size={17}/></Link></div>
-      <div className="progress-meter" style={{'--fill':(profile?.completionPercentage || 0)+'%'}}>
-        <strong>{profile?.completionPercentage || 0}%</strong><small>Roadmap</small>
-      </div>
+      <div><span>{complete && <CheckCircle2 size={17}/>}Today’s next step · {user.dailyTime ? user.dailyTime+' min daily goal' : 'Your plan'}</span>
+        <h2>{task}</h2><p>{description}</p>
+        <Link to={to}>{cta} <ArrowRight size={17}/></Link></div>
+      {milestones.length>0 && <div className="progress-meter" style={{'--fill':profile.completionPercentage+'%'}}>
+        <strong>{profile.completionPercentage}%</strong><small>{done} of {milestones.length} steps</small>
+      </div>}
     </div>
-    <div className="shortcuts">
-      <Link to="/research"><Search/>Research a company</Link>
-      <Link to="/dashboard/gaps"><Compass/>Compare a job posting</Link>
-      <Link to="/dashboard/assessments"><FileCheck2/>Review your résumé</Link>
+    {plan.failed && <p role="alert">Roadmap unavailable. <button className="underline" onClick={plan.retry}>Retry roadmap</button></p>}
+    <div className="quick-links">{links.filter(([url])=>url!==to.split('#')[0]).map(([url,label])=>
+      <Link key={url} to={url}>{label}<ChevronRight size={15}/></Link>)}</div>
+    <div className="skill-focus">
+      <h2>Skills to explore</h2>
+      <p>{files == null ? 'Scan a public repository below to see what your code demonstrates.' : files+' files sampled. Private work and files outside the sample may be missed.'}</p>
+      {change && <p><CheckCircle2 size={16} className="inline"/> {change.added} newly observed · {change.removed} no longer observed · {change.points>0?'+':''}{change.points} points since your last comparable scan</p>}
+      <div className="chips">{gaps?.slice(0,8).map((g,i)=><button key={g.skillId} aria-pressed={focus===g} onClick={()=>select(i)}>{g.skill}</button>)}</div>
+      {focus && <div aria-live="polite">
+        <p><strong>{focus.skill}</strong> · {files==null?'Part of your target role. No sample yet.':focus.reason}</p>
+        {files!=null && focus.hasScore && focus.targetScore>0 && <>
+          <progress max="100" value={focus.userScore} aria-label={focus.skill+' code evidence'}/>
+          <p>Code evidence {focus.userScore}/100 · Role target {focus.targetScore}/100. Based on patterns in sampled files.</p>
+        </>}
+      </div>}
+      <details><summary>What the scanner checks</summary>React, Express, Mongoose and selected Node.js APIs. A missing match does not mean you lack a skill.</details>
     </div>
-    {projects.length > 0 && <div className="skill-focus">
+    {files!=null && <div className="skill-focus">
       <h2>Project evidence</h2>
-      <p>Expand a sampled project to see where its skills appear. Links open the current file on GitHub.</p>
+      {work.failed ? <button onClick={work.retry}>Retry project references</button> : !work.data ?
+        <p role="status">Loading references…</p> : !projects.length ? <p>No supported code references in this sample. Try another public project.</p> :
+        <p>GitHub links show the latest files, which may have changed since the scan.</p>}
       {projects.map(project=><details key={project.key}>
-        <summary>{project.repo} · {[...new Set(project.sources.map(s=>s.skill))].join(', ')}</summary>
+        <summary><GitBranch className="inline" size={16}/> {project.repo} · {[...new Set(project.sources.map(s=>s.skill))].join(', ')}</summary>
         {project.sources.map((source,i)=><a key={i} className="block py-2 underline break-all" href={source.url} target="_blank" rel="noreferrer">{source.skill} · {source.file}:{source.line}</a>)}
       </details>)}
     </div>}
-    <div className="skill-focus">
-      <h2>Skills to explore</h2>
-      {files == null ? <p>Start with a public repository to see where your code matches your target role.</p> : <p>{files} files sampled. Private work and files outside the sample may be missed.</p>}
-      {change && <p><CheckCircle2 size={16} className="inline"/> {change.added} new skills observed · {change.removed} no longer observed · {change.points} point change since the previous comparable scan</p>}
-      <div className="chips">{gaps?.slice(0,8).map((g,i)=><button key={g.skillId} aria-pressed={selection===i} onClick={()=>select(i)}>{g.skill}</button>)}</div>
-      {focus && <p aria-live="polite"><strong>{focus.skill}</strong> · {focus.reason}</p>}
-      <details><summary>What the scanner checks</summary>Code checks cover React, Express, Mongoose and selected Node.js APIs. A match alone cannot establish authorship.</details>
-    </div>
   </section>;
 }

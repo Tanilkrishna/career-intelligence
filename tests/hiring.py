@@ -79,9 +79,22 @@ with sync_playwright() as pw:
     click(student,'Share sample/example')
     check(student,'shared')
     hr.reload()
+    hr.get_by_label('Consent',exact=True).select_option('invited')
+    check(hr,'No matching applicants.')
+    hr.get_by_label('Consent',exact=True).select_option('all')
     click(hr,'Open interview guide')
     check(hr,'Save private report')
+    assert hr.locator('.prompt').count() == 1
     hr.get_by_label('Private notes').first.fill('Private observation')
+    click(hr,'Next question →')
+    assert hr.get_by_label('Private notes').input_value() == ''
+    hr.get_by_label('Observation',exact=True).select_option('Partial')
+    click(hr,'Follow-up question')
+    click(hr,'Previous')
+    assert hr.get_by_label('Private notes').input_value() == 'Private observation'
+    click(hr,'Notes')
+    check(hr,'Private observation')
+    click(hr,'Interview')
     click(hr,'Save private report')
     check(hr,'Private report saved.')
     hr.reload()

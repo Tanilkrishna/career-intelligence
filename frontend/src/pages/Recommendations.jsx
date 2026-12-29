@@ -43,11 +43,11 @@ const Recommendations = () => {
 
   if (loading) return (
     <div className="flex h-full items-center justify-center">
-      <Loader2 className="animate-spin text-blue-500" size={48} />
+      <span role="status" className="flex items-center gap-3"><Loader2 className="animate-spin"/> Finding projects for your role…</span>
     </div>
   );
 
-  if (error) return <div className="text-red-400">Error: {error}</div>;
+  if (error) return <div role="alert">Could not load project suggestions. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></div>;
 
   return (
     <div className="max-w-7xl mx-auto space-y-12 pb-20 animate-in fade-in duration-700">
@@ -57,7 +57,7 @@ const Recommendations = () => {
             <Sparkles className="text-white" size={32} />
           </div>
           <div>
-            <h2 className="text-3xl font-black text-white mb-1">Career GPS: Next Best Moves</h2>
+            <h1 className="text-3xl font-semibold text-white mb-1">Practice projects</h1>
             <p className="text-gray-400 font-medium max-w-md">Projects ranked by the role requirements they address.</p>
           </div>
         </div>
@@ -70,6 +70,7 @@ const Recommendations = () => {
       {recommendations.length === 0 ? (
         <div className="text-center text-gray-400 py-12 bg-gray-900/40 border border-gray-700 border-dashed rounded-3xl">
           No additional projects match your current gaps.
+          <button className="block mx-auto mt-3 underline" onClick={()=>navigate('/dashboard/readiness')}>Review your skills</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -77,7 +78,7 @@ const Recommendations = () => {
             <div key={index} className="bg-gray-800 rounded-3xl p-8 border border-gray-700 shadow-2xl hover:border-indigo-500 transition-all flex flex-col h-full relative overflow-hidden group">
               {/* Identity Variation Badge */}
               <div className="absolute top-0 left-0 bg-indigo-600 text-white px-4 py-1.5 rounded-br-2xl text-[10px] font-black uppercase tracking-widest shadow-lg z-10">
-                 {rec.learningStyle || '⚡ Technical Mastery'}
+                 {rec.learningStyle || 'Practice'}
               </div>
 
               <div className="flex justify-between items-start mb-6 mt-4">

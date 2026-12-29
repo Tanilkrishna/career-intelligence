@@ -75,12 +75,14 @@ const TIME_OPTIONS = [
 ];
 
 const Onboarding = () => {
+  const previous = JSON.parse(localStorage.getItem('user') || '{}');
+  const [goal, setGoal] = useState(previous.careerGoal || 'learn');
   const [step, setStep] = useState(1);
-  const [selectedRole, setSelectedRole] = useState(null);
-  const [selectedStack, setSelectedStack] = useState(null);
-  const [customTech, setCustomTech] = useState([]);
-  const [selectedExp, setSelectedExp] = useState(null);
-  const [selectedTime, setSelectedTime] = useState(null);
+  const [selectedRole, setSelectedRole] = useState(()=>ROLES.find(item=>item.id===previous.targetRole) || null);
+  const [selectedStack, setSelectedStack] = useState(()=>STACKS.find(item=>item.id===previous.techStack) || null);
+  const [customTech, setCustomTech] = useState(previous.customTechnologies || []);
+  const [selectedExp, setSelectedExp] = useState(()=>EXPERIENCE_LEVELS.find(item=>item.id===previous.experienceLevel) || null);
+  const [selectedTime, setSelectedTime] = useState(()=>TIME_OPTIONS.find(item=>item.id===previous.dailyTime) || null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
@@ -92,11 +94,14 @@ const Onboarding = () => {
   };
 
   const handleComplete = async () => {
+    if (previous.targetRole && previous.targetRole!==selectedRole?.id &&
+      !window.confirm('Changing roles resets roadmap progress and readiness history. Continue?')) return;
     if (!selectedRole || !selectedStack || !selectedExp || !selectedTime) return;
     setLoading(true);
 
     try {
       const onboardingData = {
+        careerGoal: goal,
         targetRole: selectedRole.id,
         techStack: selectedStack.id,
         customTechnologies: selectedStack.id === 'custom' ? customTech : [],
@@ -122,12 +127,16 @@ const Onboarding = () => {
     }
   };
 
+  React.useEffect(() => {
+    window.scrollTo(0,0);
+    document.querySelector('[data-onboarding] h1')?.focus({preventScroll:true});
+  },[step]);
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 font-sans">
+    <div data-onboarding className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 font-sans">
       <div className="max-w-4xl w-full">
         <div className="flex items-center justify-between mb-6"><Brand/><Theme/></div>
         <p className="text-center text-sm mb-4 text-gray-300" aria-live="polite">Step {step} of 4 · {['Career track','Technical stack','Starting point','Study time'][step-1]}</p>
-        <div className="flex items-center justify-center space-x-4 mb-16">
+        <div className="flex items-center justify-center mb-8 sm:mb-12">
           {[1, 2, 3, 4].map((s) => (
             <div key={s} className="flex items-center">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-500
@@ -135,7 +144,7 @@ const Onboarding = () => {
                 {s}
               </div>
               {s < 4 && (
-                <div className={`w-12 h-1 mx-2 rounded transition-all duration-700 ${step > s ? 'bg-indigo-600' : 'bg-gray-800'}`}></div>
+                <div className={`w-6 sm:w-12 h-1 mx-1 sm:mx-2 rounded transition-all duration-700 ${step > s ? 'bg-indigo-600' : 'bg-gray-800'}`}></div>
               )}
             </div>
           ))}
@@ -145,9 +154,21 @@ const Onboarding = () => {
         {step === 1 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-12">
-              <h1 className="text-4xl font-extrabold mb-3">Choose Your Career Track</h1>
+              <h1 tabIndex="-1" className="text-4xl font-extrabold mb-3">What brings you here?</h1>
+              <label className="intent">Your main goal
+                <select value={goal} onChange={e=>{
+                  if (e.target.value==='hire') navigate('/access');
+                  else setGoal(e.target.value);
+                }}>
+                  <option value="learn">Learn and build my career</option>
+                  <option value="apply">Apply for jobs</option>
+                  <option value="switch">Switch careers</option>
+                  <option value="improve">Improve technical skills</option>
+                  <option value="hire">Recruit developers · request access</option>
+                </select>
+              </label>
               <a className="block text-teal-300 underline mb-4" href="/access">Recruiter access and invitations</a>
-              <p className="text-gray-400 text-lg">Select the role you want to master.</p>
+              <p className="text-gray-400 text-lg">Choose the role you want to work toward.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
               {ROLES.map((role) => (
@@ -183,7 +204,7 @@ const Onboarding = () => {
         {step === 2 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-12">
-              <h1 className="text-4xl font-extrabold mb-3">Your Technical Stack</h1>
+              <h1 tabIndex="-1" className="text-4xl font-extrabold mb-3">Your Technical Stack</h1>
               <p className="text-gray-400 text-lg">Based on your choice, we will personalize your career path.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
@@ -244,7 +265,7 @@ const Onboarding = () => {
         {step === 3 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-12">
-              <h1 className="text-4xl font-extrabold mb-3">Your Starting Point</h1>
+              <h1 tabIndex="-1" className="text-4xl font-extrabold mb-3">Your Starting Point</h1>
               <p className="text-gray-400 text-lg">Be honest—it helps us set realistic target scores.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
@@ -280,7 +301,7 @@ const Onboarding = () => {
         {step === 4 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-10">
-              <h1 className="text-4xl font-extrabold mb-3">Daily Commitment</h1>
+              <h1 tabIndex="-1" className="text-4xl font-extrabold mb-3">Daily Commitment</h1>
               <p className="text-gray-400 text-lg">How much time can you realistically invest every day?</p>
             </div>
 

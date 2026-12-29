@@ -1,7 +1,7 @@
 import { Brand, Theme } from '../Experience';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BriefcaseBusiness, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import api from '../services/api/client';
 import './hiring.css';
 
@@ -94,49 +94,96 @@ function Admin({ data, post }) {
   </>;
 }
 
-function Guide({ report, save, close }) {
+function Guide({ report, save, close, reviews, open, dirty, setDirty }) {
   const [notes,setNotes] = useState(() => report.guide.questions.map((_,i) => report.notes[i] || {rating:'Unreviewed',note:''}));
-  const edit = (index, changes) => setNotes(notes.map((n,i) => i === index ? {...n,...changes} : n));
-  return <section>
-    <button className="quiet" onClick={close}>← All applications</button>
-    <h2>{report.job.title} · {report.email}</h2>
-    <p>{report.project.repo} · {report.guide.method} · Private interview guide</p>
-    <p>Ask about the candidate’s contribution and how they verified their work. Code matches cannot determine authorship or AI use. Missing public evidence means unknown.</p>
-    <Sources sources={report.project.sources}/>
-    {report.guide.questions.map((q,i) => <article key={i}>
-      <span className="tag">{i+1} / 7 · {q.topic}</span>
-      <h3>{q.question}</h3>
+  const [page,select] = useState(0);
+  const [panel,show] = useState('Interview');
+  const questions = report.guide.questions;
+  const q = questions[page];
+  const recorded = notes.filter(n=>n.rating !== 'Unreviewed' || n.note.trim()).length;
+  const edit = changes => {
+    setNotes(current=>current.map((n,i)=>i===page ? {...n,...changes} : n));
+    setDirty(true);
+  };
+  const others = reviews.filter(r=>r.status==='shared' && r.job===report.job._id);
+  return <section className="guide">
+    <div className="guide-head">
+      <button className="quiet" onClick={close}>← Applications</button>
+      {others.length>1 && <label>Switch applicant
+        <select value={report._id} onChange={e=>open(e.target.value)}>
+          {others.map(r=><option key={r._id} value={r._id}>{r.email}</option>)}
+        </select>
+      </label>}
+    </div>
+    <h2>{report.email}</h2>
+    <p>{report.job.title} · {report.project.repo} · Consent expires {date(report.expires)}</p>
+    <div className="guide-nav" role="group" aria-label="Report view">
+      {['Overview','Projects','Interview','Notes'].map(name=><button key={name} aria-pressed={name===panel} onClick={()=>show(name)}>{name}</button>)}
+    </div>
+    {panel==='Overview' && <>
+      <h3>Evidence against the position</h3>
+      <p>{report.guide.method}. Missing public evidence means unknown. Code patterns cannot establish authorship or AI use.</p>
+      {report.guide.rows.length===0 && <p>No recognized skills. Review the project and job description together.</p>}
+      {report.guide.rows.map(row=><p key={row.name}>{row.name} · {row.priority} · {row.found?'Matched':'Unknown'}</p>)}
+      <details><summary>Job description</summary>{report.job.description}</details>
+    </>}
+    {panel==='Projects' && <><h3>{report.project.repo}</h3><Sources sources={report.project.sources}/></>}
+    {panel==='Interview' && <article key={page} className="prompt">
+      <div className="question-index" role="group" aria-label="Interview questions">
+        {questions.map((question,i)=><button key={i} aria-pressed={page===i} aria-label={'Question '+(i+1)+' · '+question.topic} onClick={()=>select(i)}>{i+1}</button>)}
+      </div>
+      <div aria-live="polite">
+        <p>Question {page+1} of {questions.length} · {q.topic}</p>
+        <h3>{q.question}</h3>
+      </div>
       <a href={q.source.url} target="_blank" rel="noreferrer">Inspect reference ↗</a>
       <p><strong>Listen for</strong> · {q.rubric}</p>
-      <details><summary>Follow-up question</summary>{['Clarify','Partial'].includes(notes[i].rating) ? q.probe : q.follow}</details>
-      <label>Observation<select value={notes[i].rating} onChange={e => edit(i,{rating:e.target.value})}>
-        {['Unreviewed','Demonstrated','Partial','Clarify'].map(s => <option key={s}>{s}</option>)}
+      <details><summary>Follow-up question</summary>{['Clarify','Partial'].includes(notes[page].rating) ? q.probe : q.follow}</details>
+      <label>Observation<select aria-label="Observation" value={notes[page].rating} onChange={e=>edit({rating:e.target.value})}>
+        {['Unreviewed','Demonstrated','Partial','Clarify'].map(s=><option key={s}>{s}</option>)}
       </select></label>
-      <label>Private notes<textarea value={notes[i].note} maxLength="1200" onChange={e => edit(i,{note:e.target.value})}/></label>
-    </article>)}
-    <button onClick={() => save(notes)}>Save private report</button>
+      <label>Private notes<textarea value={notes[page].note} maxLength="1200" placeholder="Record what the candidate demonstrated." onChange={e=>edit({note:e.target.value})}/></label>
+      <button disabled={page===0} className="quiet" onClick={()=>select(page-1)}>Previous</button>
+      {page+1<questions.length ? <button onClick={()=>select(page+1)}>Next question →</button> :
+        <button onClick={()=>show('Notes')}>Review notes</button>}
+    </article>}
+    {panel==='Notes' && <>
+      <h3>Private observations · {recorded} of {questions.length} recorded</h3>
+      {notes.map((n,i)=><article key={i}>
+        <strong>{i+1}. {questions[i].topic} · {n.rating}</strong>
+        <p className="whitespace-pre-wrap">{n.note || 'No note yet.'}</p>
+        <button className="quiet" onClick={()=>{select(i);show('Interview');}}>Edit question {i+1}</button>
+      </article>)}
+    </>}
+    <div className="save-bar"><span role="status">{dirty?'Unsaved changes':'Private to you'}</span>
+      <button className={panel==='Notes'?'':'quiet'} onClick={()=>save(notes)}>Save private report</button></div>
   </section>;
 }
 
 function Workspace({ data, post, open }) {
   const [query,search] = useState('');
+  const [status,filter] = useState('all');
+  const [order,sort] = useState('activity');
   const [selection, setSelection] = useState('');
   const job = data.jobs.find(j => j._id === selection) || data.jobs[0];
   const reviews = data.reviews.filter(r => r.job === job?._id);
-  const visible = reviews.filter(r=>r.email.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = reviews.filter(r=>(status==='all' || r.status===status) &&
+    [r.email,r.project?.repo].some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
+  if (order==='email') visible.sort((a,b)=>a.email.localeCompare(b.email));
+  if (order==='expires') visible.sort((a,b)=>new Date(a.expires)-new Date(b.expires));
   const compared = visible.filter(r=>r.guide?.rows?.length);
   return <>
     <section><span className="tag">{data.org}</span>
       <h2>Positions · {data.jobs.length}</h2>
       <details open={!job}><summary>Create a position</summary>
-        <form onSubmit={submit(form => post('jobs',form,created => setSelection(created._id)))}>
+        <form onSubmit={submit(form => post('jobs',form,created => {setSelection(created._id);search('');filter('all');}))}>
           <label>Position title<input required name="title" maxLength="100"/></label>
           <label>Job description<textarea required minLength="15" maxLength="12000" name="description" rows="5" placeholder="Include required and preferred skills"/></label>
           <button>Create position</button>
         </form>
       </details>
       {job && <>
-        <label>Current position<select value={job._id} onChange={e => { setSelection(e.target.value); search(''); }}>{data.jobs.map(j => <option key={j._id} value={j._id}>{j.title}</option>)}</select></label>
+        <label>Current position<select value={job._id} onChange={e => { setSelection(e.target.value); search(''); filter('all'); }}>{data.jobs.map(j => <option key={j._id} value={j._id}>{j.title}</option>)}</select></label>
         <details><summary>Job description</summary>{job.description}</details>
         {job.skills.map(s => <span className="tag" key={s.name}>{s.name} · {s.priority}</span>)}
         {!job.skills.length && <p>No recognized requirements. Review the description manually.</p>}
@@ -148,15 +195,26 @@ function Workspace({ data, post, open }) {
     </section>
     {job && <section><h2>Applications · {reviews.length}</h2>
       <p>Compare evidence for this position. A match shows a sampled code pattern. Unknown means no matching reference was shared.</p>
-      <label>Find an applicant<input type="search" placeholder="Search by email" value={query} onChange={e=>search(e.target.value)}/></label>
+      <div className="app-filters">
+        <label>Find an applicant<input type="search" placeholder="Email or repository" value={query} onChange={e=>search(e.target.value)}/></label>
+        <label>Consent<select aria-label="Consent" value={status} onChange={e=>filter(e.target.value)}>
+          <option value="all">All stages</option><option value="shared">Shared</option><option value="invited">Invited</option>
+          <option value="declined">Declined</option><option value="withdrawn">Withdrawn</option>
+        </select></label>
+        <label>Sort by<select aria-label="Sort by" value={order} onChange={e=>sort(e.target.value)}>
+          <option value="activity">Recent activity</option><option value="email">Email A–Z</option><option value="expires">Expiry date</option>
+        </select></label>
+      </div>
       {!visible.length && <p>{reviews.length ? 'No matching applicants.' : 'Invite a candidate above to start a review.'}</p>}
       {compared.length > 1 && <div className="matrix" tabIndex="0" role="region" aria-label="Evidence comparison">
         <table><caption>Evidence from opened reports</caption><thead><tr><th scope="col">Applicant</th>{job.skills.map(s=><th scope="col" key={s.name}>{s.name}</th>)}</tr></thead>
         <tbody>{compared.map(r=><tr key={r._id}><th scope="row">{r.email}</th>{job.skills.map(s=><td key={s.name}>{r.guide.rows.find(row=>row.name===s.name)?.found?'Matched':'Unknown'}</td>)}</tr>)}</tbody></table>
       </div>}
-      {visible.map(r => <article key={r._id}><span className="tag" data-state={r.status}>{r.status}</span>
-        <h3>{r.email}</h3><p>{r.project?.repo} · Expires {date(r.expires)}</p>
-        {r.guide?.rows.map(row => <span key={row.name} className={'tag '+(row.found?'':'unknown')}>{row.name} · {row.found?'Matched':'Unknown'}</span>)}
+      {visible.map(r => <article className="app-row" key={r._id}>
+        <div><h3>{r.email}</h3><p>{r.project?.repo || 'No project shared'}</p></div>
+        <div><span className="tag" data-state={r.status}>{r.status}</span><p>Expires {date(r.expires)}</p></div>
+        <div>{r.guide?.rows?.length ? <details><summary>{r.guide.rows.filter(row=>row.found).length}/{r.guide.rows.length} matched</summary>
+          {r.guide.rows.map(row=><p key={row.name}>{row.name} · {row.found?'Matched':'Unknown'}</p>)}</details> : '—'}</div>
         {r.status === 'shared' && <div><button onClick={() => open(r._id)}>Open interview guide</button></div>}
       </article>)}
     </section>}
@@ -165,20 +223,31 @@ function Workspace({ data, post, open }) {
 
 export default function Hiring({mode}) {
   const [data,setData] = useState(null);
+  const [dirty,setDirty] = useState(false);
+  const [refreshFailed,setRefreshFailed] = useState(false);
   const [report,setReport] = useState(null);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   async function load() {
     const {data: next} = await api.get(base+mode);
+    setRefreshFailed(false);
     setData(next);
     if (mode === 'workspace') setReport(old => next.reviews.some(r => r._id === old?._id && r.status === 'shared') ? old : null);
   }
   useEffect(() => {
-    const refresh = () => load().catch(() => { setReport(null); setMessage('Could not refresh. Check your connection.'); });
+    const refresh = () => load().catch(() => { setRefreshFailed(true); });
     refresh();
     const timer = setInterval(refresh,20000);
     return () => clearInterval(timer);
   },[mode]);
+  useEffect(()=>{
+    if (!dirty) return;
+    const warn = e=>{ e.preventDefault(); e.returnValue=''; };
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[dirty]);
+  useEffect(()=>{ if (!report) setDirty(false); },[report]);
+  const leave = () => !dirty || window.confirm('Discard unsaved private notes?');
   async function run(task) {
     setBusy(true); setMessage('');
     try { await task(); await load(); }
@@ -192,21 +261,26 @@ export default function Hiring({mode}) {
     done?.(response.data);
     setMessage('Saved successfully.');
   });
-  const open = id => run(async () => {
-    setReport((await api.post(base+'review/'+id)).data);
+  const open = id => leave() && run(async () => {
+    const response = await api.post(base+'review/'+id);
+    setDirty(false);
+    setReport(response.data);
     window.scrollTo(0,0);
   });
   async function logout() {
+    if (!leave()) return;
     try { await api.post('/auth/logout'); } finally {
       localStorage.removeItem('user'); localStorage.removeItem('token');
       sessionStorage.removeItem('companyJob'); window.location.replace('/login');
     }
   }
   return <main className="hiring"><div className="wrap">
-    <header><Brand/><Theme/>
-      <div>{mode === 'candidate' ? <Link to="/dashboard">Dashboard</Link> : <Link to="/research">Research</Link>} <button className="quiet" onClick={logout}>Sign out</button></div>
+    <header>{report?<strong>Career Intelligence · Private interview</strong>:<Brand/>}<Theme/>
+      <div>{report ? null : mode === 'candidate' ? <Link to="/dashboard">Dashboard</Link> : <Link to="/research">Research</Link>} <button className="quiet" onClick={logout}>Sign out</button></div>
     </header>
-    <h1>{titles[mode]}</h1>
+    <h1 className={report?'sr-only':''}>{titles[mode]}</h1>
+    {refreshFailed && <p role="alert">Connection lost. Refresh to verify access.
+      <button onClick={()=>load().catch(()=>setRefreshFailed(true))}>Retry</button></p>}
     <p className="identity"><ShieldCheck size={18}/> {JSON.parse(localStorage.getItem('user') || '{}').email}</p>
     <div role="status">{busy ? 'Working…' : message}</div>
     {data && mode !== 'candidate' && !report && <div className="metrics">
@@ -214,11 +288,16 @@ export default function Hiring({mode}) {
       [['Open positions',data.jobs.length],['Awaiting consent',data.reviews.filter(r=>r.status==='invited').length],['Shared projects',data.reviews.filter(r=>r.status==='shared').length]]).map(([label,n])=><div key={label}><strong>{n}</strong>{label}</div>)}
     </div>}
     <fieldset disabled={busy}>
-      {!data ? <p>Loading workspace…</p> : mode === 'candidate' ? <Candidate data={data} post={post}/> :
-        mode === 'admin' ? <Admin data={data} post={post}/> :
-        report ? <Guide key={report._id} report={report} close={() => setReport(null)}
-          save={notes => run(async () => { await api.put(base+'review/'+report._id,notes); setMessage('Private report saved.'); })}/> :
-          <Workspace data={data} post={post} open={open}/>}
+      {!data ? !refreshFailed && <p role="status">Loading workspace…</p> : mode === 'candidate' ? <Candidate data={data} post={post}/> :
+        mode === 'admin' ? <Admin data={data} post={post}/> : <>
+          <div hidden={Boolean(report)}><Workspace data={data} post={post} open={open}/></div>
+          {report && <div hidden={refreshFailed}><Guide key={report._id} report={report} reviews={data.reviews} open={open} dirty={dirty} setDirty={setDirty}
+            close={()=>{if (leave()) {setReport(null);setMessage('');}}}
+            save={notes=>run(async ()=>{
+              await api.put(base+'review/'+report._id,notes);
+              setDirty(false); setMessage('Private report saved.');
+            })}/></div>}
+        </>}
     </fieldset>
   </div></main>;
 }

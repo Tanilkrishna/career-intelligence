@@ -121,12 +121,12 @@ export default function Assessments() {
     } finally { setBusy(false); }
   }
 
-  if (!data) return <p role="status">{error || 'Loading assessments…'}</p>;
+  if (!data) return error ? <p role="alert">Could not load assessments. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></p> : <p role="status">Loading assessments…</p>;
   return <div className="grid gap-6 lg:grid-cols-2 text-white">
     <div className="space-y-4">
       <form onSubmit={review} className={panel}>
         <h2 className="text-xl font-semibold">Resume review</h2>
-        <p className="text-sm text-gray-300">Paste 100–15,000 characters for a rule-based review. Only your latest report is saved. We discard the text after scoring.</p>
+        <p className="text-sm text-gray-300">Paste 100–15,000 characters for a rule-based review. We keep your latest report and up to 30 scores. We discard the text after scoring.</p>
         <label className="block text-sm text-indigo-200">Import PDF · up to 5 MB and 10 pages
           <input type="file" accept=".pdf,application/pdf" onChange={importPdf} disabled={busy}
             className="block mt-2 w-full file:rounded-lg file:bg-indigo-950 file:text-indigo-200 file:p-2 file:mr-3" />

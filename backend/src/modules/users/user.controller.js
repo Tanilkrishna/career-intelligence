@@ -4,6 +4,7 @@ const catchAsync = require('../../core/catchAsync');
 const { successResponse } = require('../../shared/response');
 
 const onboardingSchema = z.object({
+  careerGoal: z.enum(['learn','apply','switch','improve']).optional(),
   targetRole: z.string().min(2, "Target role must be at least 2 characters long"),
   techStack: z.enum(['frontend', 'backend', 'fullstack', 'custom']),
   customTechnologies: z.array(z.string()).optional().default([]),

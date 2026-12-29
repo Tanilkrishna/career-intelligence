@@ -31,6 +31,7 @@ function Preview({ hiring }) {
         {[0,1,2].map(n => <circle key={n} cx="40" cy="40" r="33" fill="none" stroke={n===0?'#63dfc0':'#454565'} strokeWidth="7" strokeDasharray="60 150" strokeLinecap="round" transform={'rotate('+(n*120-85)+' 40 40)'}/>)}
         <text x="40" y="46" fill="white" fontSize="17" fontWeight="700" textAnchor="middle">1 / 3</text>
       </svg></div>
+      <p className="preview-instruction">Select a skill to inspect the evidence</p>
       {sample.map(([skill,state,,Icon],i) => <button key={skill} aria-pressed={index===i} className="row evidence" onClick={() => {set(i);milestone('sample_skill')}}>
         <Icon size={18}/>{skill}<span>{hiring&&i===1?'Not shared':state}</span></button>)}
       <div className="insight" aria-live="polite"><strong>{name} evidence</strong><p>{hiring && index===1?'The candidate shared a frontend project. Their résumé and private practice history stay private.':detail}</p></div>
@@ -51,11 +52,11 @@ export default function App() {
       <div className="shell hero">
         <div>
           <div className="switcher" role="group" aria-label="Choose your experience">
-            <button aria-pressed={!hiring} onClick={()=>choose(false)}><GraduationCap size={18}/>Students</button>
+            <button aria-pressed={!hiring} onClick={()=>choose(false)}><GraduationCap size={18}/>Students & candidates</button>
             <button aria-pressed={hiring} onClick={()=>choose(true)}><BriefcaseBusiness size={16}/>Recruiters</button>
           </div>
-          <h1>{hiring?'Start with the':'Let your projects'}<br/><em>{hiring?'actual code.':'speak for you.'}</em></h1>
-          <p className="lead">{hiring?'Review a project the candidate chooses to share. Prepare a technical interview grounded in their work.':'Find out which skills your projects already show, what a job requires and what to build next.'}</p>
+          <h1>{hiring?'Interview with':'Your projects'}<br/><em>{hiring?'real projects.':'tell a story.'}</em></h1>
+          <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'See which job requirements your code supports, where your skills need work and what to build next.'}</p>
           <div className="actions"><Link className="pill primary" to={hiring?destination:'/research'} onClick={()=>milestone(hiring?'access_start':'research_start')}>
             {hiring ? user?.accessRole==='recruiter'?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
             {!hiring && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}

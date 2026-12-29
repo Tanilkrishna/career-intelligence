@@ -603,27 +603,15 @@ const Dashboard = () => {
 
   if (dataLoading) return (
     <div className="flex h-full items-center justify-center">
-      <Loader2 className="animate-spin text-blue-500" size={48} />
+      <span role="status" className="flex items-center gap-3"><Loader2 className="animate-spin text-blue-500"/> Loading your progress…</span>
     </div>
   );
 
-  // Calculate Delta and Format History Data
-  let delta = 0;
-  let historyData = [];
-
-  if (score?.history && score.history.length > 0) {
-    historyData = score.history.map((h, i) => ({
-      name: `Run ${i + 1}`,
-      date: new Date(h.createdAt).toLocaleDateString(),
-      score: h.score
-    }));
-    
-    if (score.history.length > 1) {
-      const current = score.history[score.history.length - 1].score;
-      const previous = score.history[score.history.length - 2].score;
-      delta = current - previous;
-    }
-  }
+  const historyData = (score?.history || []).map((entry, index) => ({
+    name: 'Run ' + (index + 1),
+    date: new Date(entry.createdAt).toLocaleDateString(),
+    score: entry.score
+  }));
 
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-20 animate-in fade-in duration-700">
@@ -632,7 +620,7 @@ const Dashboard = () => {
       {/* Top Banner / Run Analysis */}
       <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex-1">
-          <h3 className="text-xl lg:text-2xl font-bold text-white mb-1">Target: {user?.targetRole || 'Fullstack Engineer'}</h3>
+          <h3 className="text-xl lg:text-2xl font-bold text-white mb-1">Check your GitHub projects</h3>
           <p className="text-gray-400 text-sm lg:text-base">Scan a public GitHub profile or repository to update your evidence.</p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
           <input 
@@ -664,31 +652,6 @@ const Dashboard = () => {
         </div>
       </div> </div>
 
-      {/* Growth Layer: Next Best Move Card */}
-      {!analyzing && score?.score !== undefined && (
-        <div className="bg-gradient-to-r from-indigo-900/40 via-gray-900 to-gray-900 border border-indigo-500/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full -mr-16 -mt-16 blur-2xl group-hover:scale-150 transition-transform duration-1000"></div>
-          <div className="flex items-center gap-5">
-            <div className="p-4 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-900/40">
-              <Zap className="text-white" size={24} fill="currentColor" />
-            </div>
-            <div>
-              <h4 className="text-sm font-black text-indigo-400 uppercase tracking-widest mb-1">Your Next Best Move</h4>
-              <p className="text-white font-bold text-lg leading-tight">
-                {gaps.length > 0 ? `Review your ${gaps[0].skill} evidence` : 'Compare your evidence with a specific job.'}
-              </p>
-            </div>
-          </div>
-          <button 
-            onClick={() => navigate('/dashboard/recommendations')}
-            className="px-8 py-4 bg-white text-gray-950 font-black rounded-2xl hover:bg-indigo-100 transition-all active:scale-95 shadow-xl shadow-black/20 flex items-center gap-2"
-          >
-            TAKE ACTION
-            <ArrowRight size={18} />
-          </button>
-        </div>
-      )}
-
       {/* Progress Bar (Visible only when running) */}
       {analyzing && (
         <div className="bg-gray-800 rounded-xl p-6 border border-blue-500/30 shadow-lg shadow-blue-900/10">
@@ -708,64 +671,26 @@ const Dashboard = () => {
       {error && (
         <div className="bg-red-900/20 border border-red-500/50 p-4 rounded-xl flex items-center space-x-3 text-red-400">
           <AlertCircle />
-          <span>{error}</span>
+          <span>{error}</span><button className="underline" onClick={()=>refetch()}>Retry</button>
         </div>
       )}
 
+      <details className="scan-details">
+        <summary>Explore scan history, role targets and projects</summary>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         {/* Left Column: Stats & Chart */}
         <div className="lg:col-span-1 space-y-8">
           
-          {/* Career Score Radial */}
-          <div className="bg-gray-800 rounded-3xl p-8 border border-gray-700 shadow-xl flex flex-col items-center justify-center relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-bl-full blur-3xl group-hover:bg-blue-500/20 transition-colors"></div>
-            <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-500/10 rounded-tr-full blur-3xl group-hover:bg-indigo-500/20 transition-colors"></div>
-            
-            <h4 className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mb-8">Repository evidence</h4>
-            
-            {/* Simple Radial visualization using SVG */}
-            <div className="relative w-48 h-48 flex items-center justify-center">
-              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" className="text-gray-900 stroke-current" strokeWidth="8" fill="transparent" />
-                <circle 
-                  cx="50" cy="50" r="40" 
-                  className="text-indigo-500 stroke-current drop-shadow-[0_0_8px_rgba(99,102,241,0.5)] transition-all duration-1000 ease-out" 
-                  strokeWidth="8" 
-                  fill="transparent"
-                  strokeDasharray="251.2"
-                  strokeDashoffset={(() => {
-                    const pct = score?.readinessPercentage;
-                    if (typeof pct !== 'number' || isNaN(pct)) return 251.2;
-                    return 251.2 - (251.2 * (pct / 100));
-                  })()}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute text-center flex flex-col items-center">
-                <div className="flex items-baseline">
-                  <span className="text-6xl font-black text-white tracking-tighter">{score?.readinessPercentage || 0}</span>
-                  <span className="text-2xl font-bold text-indigo-400">%</span>
-                </div>
-                <span className="text-[10px] text-gray-500 font-bold uppercase mt-1 tracking-tighter">Role score</span>
-              </div>
-            </div>
-
-            {/* Weekly Momentum Badge */}
-            {score?.weeklyGain !== undefined && (
-              <div className={`mt-8 px-4 py-2 rounded-full border-2 flex items-center gap-2 animate-bounce-subtle ${
-                score.weeklyGain > 0 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 
-                score.weeklyGain < 0 ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' : 
-                'bg-gray-800 border-gray-700 text-gray-400'
-              }`}>
-                {score.weeklyGain > 0 ? <TrendingUp size={14} /> : <Zap size={14} />}
-                <span className="text-xs font-black uppercase tracking-wider">
-                  {score.weeklyGain > 0 ? `+${score.weeklyGain} Weekly Gain` : 
-                   score.weeklyGain < 0 ? `${score.weeklyGain} Points` : 'Stable Momentum'}
-                </span>
-              </div>
-            )}
-          </div>
+          <section className="skill-focus">
+            <h3 className="font-semibold">Repository evidence</h3>
+            {historyData.length ? <>
+              <p><strong>{score.score} / 1,000</strong> points for {user.targetRole}</p>
+              <progress max={1000} value={score.score} aria-label="Repository evidence points"/>
+              <p>Based on supported code patterns weighted for your target role. Only sampled files count. This is separate from learning progress.</p>
+              {score.weeklyGain != null && <p>Change since last week · {score.weeklyGain>0?'+':''}{score.weeklyGain} points</p>}
+            </> : <p>No scan yet. Enter a public repository above to start tracking evidence.</p>}
+          </section>
 
           {/* Active Projects (Retention Loop) */}
           {activeProjects.length > 0 && (
@@ -801,16 +726,11 @@ const Dashboard = () => {
                       {/* Task Checklist (V2.4) */}
                       <div className="space-y-2 mb-4">
                          {p.tasks?.map((task, ti) => (
-                           <div 
-                             key={ti} 
-                             onClick={() => handleToggleTask(p._id, task._id)}
-                             className="flex items-center gap-2 cursor-pointer group/task"
-                           >
-                             <div className={`w-3 h-3 rounded-sm border ${task.completed ? 'bg-emerald-500 border-emerald-500' : 'border-gray-600 group-hover/task:border-emerald-500'}`}></div>
-                             <span className={`text-[10px] font-medium transition-colors ${task.completed ? 'text-gray-500 line-through' : 'text-gray-400 group-hover/task:text-gray-300'}`}>
-                               {task.label}
-                             </span>
-                           </div>
+                           <label key={task._id || ti} className="flex items-start gap-2 cursor-pointer py-1 text-sm">
+                             <input type="checkbox" className="mt-1" checked={Boolean(task.completed)}
+                               onChange={()=>handleToggleTask(p._id,task._id)} />
+                             <span className={task.completed ? 'line-through text-gray-400' : ''}>{task.label}</span>
+                           </label>
                          ))}
                       </div>
 
@@ -841,8 +761,11 @@ const Dashboard = () => {
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl">
               <h4 className="text-gray-400 font-medium flex items-center space-x-2 mb-6">
                 <TrendingUp size={18} className="text-indigo-400" />
-                <span>Score Trajectory</span>
+                <span>Evidence points over time</span>
               </h4>
+              <details className="text-sm mb-4"><summary>View scan values</summary>
+                {historyData.map(h=><p key={h.name}>{h.name} · {h.date} · {h.score}/1,000</p>)}
+              </details>
               <div className="h-48 w-full relative">
                 <ResponsiveContainer width="100%" height={192}>
                   <LineChart data={historyData}>
@@ -985,7 +908,7 @@ const Dashboard = () => {
 
                 {gap.missingPatterns && gap.missingPatterns.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-gray-700">
-                    <p className="text-sm text-gray-400 mb-2">Missing Evidence Concepts:</p>
+                    <p className="text-sm text-gray-400 mb-2">Patterns to explore</p>
                     <div className="flex gap-2 flex-wrap">
                       {gap.missingPatterns.map((pattern, i) => (
                         <span key={i} className="text-xs bg-gray-900 text-gray-300 px-3 py-1 rounded-full border border-gray-700">
@@ -1007,6 +930,7 @@ const Dashboard = () => {
         </div>
       </div>
 
+      </details>
       {/* V2.1 Psychology Modal */}
       <AnalysisWowModal 
         isOpen={wowModal.isOpen} 
@@ -1015,11 +939,10 @@ const Dashboard = () => {
         onStartProject={() => navigate('/dashboard/recommendations')}
       />
 
-      {/* Floating AI Mentor Trigger (Premium FAB) */}
       {!showMentorHistory && (
         <button 
           onClick={handleOpenMentor}
-          className="relative ml-auto lg:fixed lg:bottom-8 lg:right-8 z-[30] group flex items-center gap-3 bg-gray-900/80 backdrop-blur-xl border border-indigo-500/30 hover:border-indigo-400/60 p-4 rounded-2xl shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 animate-in fade-in zoom-in duration-300"
+          className="relative ml-auto group flex items-center gap-3 bg-gray-900/80 backdrop-blur-xl border border-indigo-500/30 hover:border-indigo-400/60 p-4 rounded-2xl shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 animate-in fade-in zoom-in duration-300"
         >
           <div className="relative">
             <div className="absolute inset-0 bg-indigo-500/20 blur-xl group-hover:bg-indigo-500/40 transition-colors rounded-full"></div>
@@ -1031,7 +954,7 @@ const Dashboard = () => {
             )}
           </div>
           <div className="flex flex-col items-start pr-2">
-            <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest leading-none mb-1">Sidekick</span>
+            <span className="text-xs text-indigo-400">Saved conversations</span>
             <span className="text-sm font-bold text-white leading-none">Mentor History</span>
           </div>
         </button>

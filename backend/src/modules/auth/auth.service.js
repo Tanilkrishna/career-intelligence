@@ -3,6 +3,11 @@ const AppError = require('../../core/AppError');
 const bcrypt = require('bcryptjs');
 const jwtUtils = require('../../shared/utils/jwt');
 
+function publicAccount(user) {
+  const { email, targetRole, careerGoal, accessRole, dailyTime, experienceLevel, techStack, customTechnologies } = user;
+  return { id: user._id, email, targetRole, careerGoal, accessRole, dailyTime, experienceLevel, techStack, customTechnologies };
+}
+
 exports.register = async (email, password) => {
   // Check if user exists
   const existingUser = await User.findOne({ email });
@@ -28,7 +33,7 @@ exports.register = async (email, password) => {
   const refreshToken = jwtUtils.signRefreshToken(payload);
 
   return {
-    user: { id: user._id, email: user.email, targetRole: user.targetRole, accessRole: user.accessRole },
+    user: publicAccount(user),
     accessToken,
     refreshToken
   };
@@ -58,7 +63,7 @@ exports.login = async (email, password) => {
 
     console.log('[AuthService] Login successful, tokens generated');
     return {
-      user: { id: user._id, email: user.email, targetRole: user.targetRole, accessRole: user.accessRole },
+      user: publicAccount(user),
       accessToken,
       refreshToken
     };

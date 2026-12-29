@@ -15,3 +15,17 @@ The admin summary counts events in the existing recent activity window, up to 10
 Install dependencies with npm ci --prefix frontend. Run npm run build at the root. With Vite at localhost:5173, Python Playwright and Chromium installed, run python tests/experience.py. The test exercises mobile and desktop previews, themes, the recruiter registration path, and comparison with a synthetic workspace. It runs axe-core locally against rendered pages. Automated checks cover only the tested states. Include keyboard, zoom, contrast and assistive technology review in release testing.
 
 Run tests/journey.py and tests/readiness.py with a disposable local API and database. Follow docs/hiring.md for tests/hiring.py. Never point browser journeys at real user data.
+
+## Refinement checks
+
+The four career goals personalize the dashboard action. Learning follows the current roadmap, applying opens Job Match, career switching opens company research, and skill development opens role assessments. Choosing recruitment leads to an access request. It never changes account permissions. A role change can reset roadmap progress and requires confirmation.
+
+On the student dashboard, the ring measures completed milestones. The expandable scan panel contains historical code evidence. Look at the file sample and scanner coverage before interpreting missing evidence. Project evidence only appears after a completed scan with supporting references.
+
+The recruiter workspace supports email and repository search, consent filters, and sorting by activity, email or expiration. The interview guide shows one prompt at a time. Observations stay in memory while changing questions. Save the private report before leaving the page. Withdrawal removes the review and associated notes.
+
+Run tests/goals.py against a disposable database to check the recruiting request route, applicant onboarding, persistence across login and mobile menu keyboard behavior. Run tests/hiring.py to exercise the private guide and withdrawal flow. Use tests/experience.py for the public examples and comparison table.
+
+### Pilot before launch
+
+With permission, use fictional projects to check whether each audience can identify the product purpose after five seconds, choose an entry point and complete a first task without coaching. Ask students to explain the roadmap percentage, applicants to locate the source of a skill match, and recruiters to distinguish unshared work from missing ability. Record completion, misunderstandings and time per task without retaining private interview content. Resolve recurring blockers before publishing.

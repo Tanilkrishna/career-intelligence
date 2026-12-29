@@ -12,6 +12,20 @@ const DashboardLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [serviceStatus, setServiceStatus] = useState({ type: 'info', message: '' });
   const toast = useToast();
+  const [compact,setCompact] = useState(()=>window.matchMedia('(max-width:1023px)').matches);
+  useEffect(()=>{
+    const media = window.matchMedia('(max-width:1023px)');
+    const resize = () => {setCompact(media.matches); setIsSidebarOpen(false);};
+    const escape = e => { if (e.key==='Escape' && isSidebarOpen) {
+      setIsSidebarOpen(false);
+      requestAnimationFrame(()=>document.getElementById('menu-toggle')?.focus());
+    }};
+    if (isSidebarOpen) document.getElementById('menu-close')?.focus();
+    media.addEventListener('change',resize);
+    document.addEventListener('keydown',escape);
+    return ()=>{ media.removeEventListener('change',resize); document.removeEventListener('keydown',escape); };
+  },[isSidebarOpen]);
+  useEffect(()=>setIsSidebarOpen(false),[location.pathname]);
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -81,14 +95,14 @@ const DashboardLayout = () => {
       )}
 
       {/* Sidebar */}
-      <aside className={`
+      <aside id="workspace-nav" inert={compact && !isSidebarOpen} className={`
         fixed inset-y-0 left-0 z-50 w-64 bg-gray-800 border-r border-gray-700 flex flex-col transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:inset-0
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="p-6 flex items-center justify-between">
           <Brand/>
-          <button aria-label="Close navigation" onClick={toggleSidebar} className="lg:hidden text-gray-400 hover:text-white">
+          <button id="menu-close" aria-label="Close navigation" onClick={toggleSidebar} className="lg:hidden text-gray-400 hover:text-white">
             <X size={24} />
           </button>
         </div>
@@ -123,13 +137,13 @@ const DashboardLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <main inert={compact && isSidebarOpen} className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <MaintenanceBanner type={serviceStatus.type} message={serviceStatus.message} />
         {/* Topbar */}
         <header className="h-16 bg-gray-800 border-b border-gray-700 flex items-center justify-between px-4 lg:px-8 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button 
-              aria-label="Open navigation" onClick={toggleSidebar}
+              id="menu-toggle" aria-label="Open navigation" aria-expanded={isSidebarOpen} aria-controls="workspace-nav" onClick={toggleSidebar}
               className="lg:hidden p-2 text-gray-400 hover:bg-gray-700 rounded-lg"
             >
               <Menu size={24} />
