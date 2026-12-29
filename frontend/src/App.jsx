@@ -1,48 +1,79 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Code2, FileText, ListChecks } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
+import { Brand, Theme, milestone } from './Experience';
+import './landing.css';
 
-const example = [
-  [Code2, 'React', 'Code and quiz', 'Explain one design choice in your project.'],
-  [FileText, 'Node.js', 'Resume mention only', 'Find an example of a contribution you made.'],
-  [ListChecks, 'TypeScript', 'Practice needed', 'Revisit the questions you missed.']
+const studentSteps = [
+  [Search,'Explore a role','Paste a job description to research the employer and identify the skills the team asks for.'],
+  [GitBranch,'Connect your work','Compare a résumé and sampled GitHub code with the requirements. Check the source behind each match.'],
+  [Map,'Plan your week','Use the gaps to pick a skill, take a short assessment and track your next project milestone.']
 ];
-
-export default function App() {
-  const signedIn = Boolean(localStorage.getItem('token'));
-  return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-10">
-        <div className="flex items-center gap-2 font-bold">
-          <img src="/career.svg" width="36" height="36" alt="" />Career Intelligence
-        </div>
-        {!signedIn && <Link className="text-sm text-teal-200 hover:underline" to="/login">Sign in</Link>}
-      </header>
-      <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 sm:px-10 md:py-24 lg:grid-cols-[1.12fr_1fr]">
-        <section>
-          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Company intelligence</p>
-          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Know the company. Show what you can build.</h1>
-          <p className="mt-6 text-lg leading-relaxed text-slate-300">Research the employer and role first. Then compare the posting with your resume, code and practice results.</p>
-          <Link to="/research" className="mt-8 inline-flex items-center gap-3 rounded-xl bg-teal-300 px-6 py-4 font-bold text-slate-950 hover:bg-teal-200">
-            Research a company <ArrowRight size={18} />
-          </Link>
-          <Link className="block mt-4 text-sm text-teal-200 underline" to={signedIn ? '/dashboard/gaps' : '/register'}>{signedIn ? 'Go straight to Job Match' : 'Create an account'}</Link>
-        </section>
-        <section aria-label="Example job comparison" className="rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-xl sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-widest text-teal-300">Example report</p>
-          <h2 className="mt-2 mb-6 text-2xl font-semibold">Full-stack developer</h2>
-          {example.map(([Icon, name, status, detail]) => (
-            <div key={name} className="border-t border-slate-700 py-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Icon className="text-teal-300" size={18} />
-                <strong>{name}</strong>
-                <span className="ml-auto text-sm text-slate-300">{status}</span>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">{detail}</p>
-            </div>
-          ))}
-          <p className="border-t border-slate-700 pt-5 text-xs leading-relaxed text-slate-400">Code samples can miss private work. A match cannot predict hiring decisions.</p>
-        </section>
-      </main>
+const recruiterSteps = [
+  [ShieldCheck,'Verify your account','Request recruiter access with your work details. An administrator checks your affiliation.'],
+  [Send,'Invite a candidate','Create a position and invite a candidate to share one project. They choose the references you can review.'],
+  [MessagesSquare,'Prepare an interview','Use project-specific discussion prompts and record private observations. Hiring decisions stay with your team.']
+];
+const sample = [
+  ['React','Project match','The sample includes a state hook in Cart.jsx. Open the file to review how it handles quantity changes.',Code2],
+  ['Node.js','Résumé only','The résumé mentions an API project. The sampled files do not include its backend.',FileText],
+  ['Testing','Unknown','No test files appeared in the sample. Private work and files outside the sample may be missing.',Search]
+];
+function Preview({ hiring }) {
+  const [index,set] = useState(0);
+  const [name,,detail] = sample[index];
+  return <div className="stage">
+    <div className="orbit"/><div className="orbit second"/>
+    <div className="preview">
+      <div className="row"><span className="micro"><span className="spark"/>Example {hiring?'application':'report'}</span><span className="dots">•••</span></div>
+      <div className="row report-title"><div><h2>{hiring?'Cart project':'Frontend developer'}</h2><span><GitBranch size={15}/> sample / storefront</span></div>
+      <svg height="74" width="74" viewBox="0 0 80 80" aria-label="One of three requirements matched in code" role="img">
+        {[0,1,2].map(n => <circle key={n} cx="40" cy="40" r="33" fill="none" stroke={n===0?'#63dfc0':'#454565'} strokeWidth="7" strokeDasharray="60 150" strokeLinecap="round" transform={'rotate('+(n*120-85)+' 40 40)'}/>)}
+        <text x="40" y="46" fill="white" fontSize="17" fontWeight="700" textAnchor="middle">1 / 3</text>
+      </svg></div>
+      {sample.map(([skill,state,,Icon],i) => <button key={skill} aria-pressed={index===i} className="row evidence" onClick={() => {set(i);milestone('sample_skill')}}>
+        <Icon size={18}/>{skill}<span>{hiring&&i===1?'Not shared':state}</span></button>)}
+      <div className="insight" aria-live="polite"><strong>{name} evidence</strong><p>{hiring && index===1?'The candidate shared a frontend project. Their résumé and private practice history stay private.':detail}</p></div>
     </div>
-  );
+    <div className="seal"><Check size={17}/>{hiring?'Shared with consent':'Code reference found'}</div>
+  </div>;
+}
+export default function App() {
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const [hiring,set] = useState(user?.accessRole==='recruiter');
+  const destination = user ? '/access' : '/register?intent=hiring';
+  const choose = value => {set(value); milestone(value?'recruiter_view':'student_view');};
+  return <div className="landing"><a className="skip" href="#intro">Skip to content</a>
+    <header className="shell row"><Brand/><nav><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
+      <div className="row account"><Theme/><Link className="pill outline" to={user?'/dashboard':'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
+    </header>
+    <main id="intro">
+      <div className="shell hero">
+        <div>
+          <div className="switcher" role="group" aria-label="Choose your experience">
+            <button aria-pressed={!hiring} onClick={()=>choose(false)}><GraduationCap size={18}/>Students</button>
+            <button aria-pressed={hiring} onClick={()=>choose(true)}><BriefcaseBusiness size={16}/>Recruiters</button>
+          </div>
+          <h1>{hiring?'Start with the':'Let your projects'}<br/><em>{hiring?'actual code.':'speak for you.'}</em></h1>
+          <p className="lead">{hiring?'Review a project the candidate chooses to share. Prepare a technical interview grounded in their work.':'Find out which skills your projects already show, what a job requires and what to build next.'}</p>
+          <div className="actions"><Link className="pill primary" to={hiring?destination:'/research'} onClick={()=>milestone(hiring?'access_start':'research_start')}>
+            {hiring ? user?.accessRole==='recruiter'?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
+            {!hiring && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
+          </div>
+          <p className="aside"><LockKeyhole size={15}/>{hiring?'Verified recruiters only. Private interview guides.':'Start without an account or GitHub connection.'}</p>
+        </div>
+        <Preview key={String(hiring)} hiring={hiring}/>
+      </div>
+      <section id="steps"><div className="shell">
+        <span className="micro"><Compass size={17}/> How it works</span>
+        <h2>{hiring?'From a job description to a focused interview.':'From a job description to a learning plan.'}</h2>
+        <div className="steps">{(hiring?recruiterSteps:studentSteps).map(([Icon,title,body],i)=><article key={title}>
+          <div className="row"><Icon size={24}/><span>0{i+1}</span></div><h3>{title}</h3><p>{body}</p></article>)}</div>
+      </div></section>
+      <section id="privacy" className="shell"><ShieldCheck size={32}/><div><h2>Students control what they share.</h2>
+        <p>A project snapshot goes only to the inviting recruiter. Sharing expires 30 days after the invitation and can be withdrawn earlier. Code matches alone cannot establish authorship or predict hiring outcomes.</p></div>
+      </section>
+    </main>
+    <footer className="shell row"><Brand/><a href="#intro">Back to top ↑</a></footer>
+  </div>;
 }

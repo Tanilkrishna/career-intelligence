@@ -1,3 +1,4 @@
+import { Brand, Theme } from '../Experience';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, LoaderCircle } from 'lucide-react';
@@ -167,7 +168,7 @@ export default function Company() {
   return <div className="bg-slate-950 min-h-screen text-white">
     <main className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-20">
       <nav className="flex items-center justify-between mb-10 text-sm">
-        <Link to="/" className="flex gap-2 items-center font-semibold"><img src="/career.svg" width="32" height="32" alt=""/>Career Intelligence</Link>
+        <Brand/><Theme/>
         <Link to={signedIn ? '/dashboard' : '/login'} className="text-teal-300">{signedIn ? 'Dashboard' : 'Sign in'}</Link>
       </nav>
       {data ? <Brief data={data} job={job} reset={() => setData(null)}/> :

@@ -128,7 +128,7 @@ export default function Readiness() {
             {!profile.evaluatedAt && <p className="text-sm text-amber-200">Résumé quality uses a provisional value until reviewed.</p>}
             <Link className="inline-block text-teal-200 underline" to="/dashboard/assessments">Review résumé</Link>
             <details><summary className="cursor-pointer">Readiness history</summary>
-              {snapshots.slice().reverse().map(s => <p className="mt-2 text-sm" key={s._id}>{new Date(s.createdAt).toLocaleString()} · {s.overall}/100</p>)}
+              {snapshots.slice().reverse().map(s => <p className="mt-2 text-sm" key={s._id || s.createdAt}>{new Date(s.createdAt).toLocaleString()} · {s.overall}/100</p>)}
             </details>
           </section>
           <section className={card}>
@@ -150,12 +150,14 @@ export default function Readiness() {
         </div>
         <section className={card}>
           <h2 className="text-xl font-semibold">Roadmap · {profile.completionPercentage}% complete</h2>
+          <progress aria-label="Roadmap progress" className="w-full accent-teal-500" max="100" value={profile.completionPercentage}/>
+          {profile.completionPercentage===100 && <p role="status">All milestones complete. Review your skills to plan what comes next.</p>}
           <p className="text-sm text-slate-300">Estimated study time · {profile.estimatedTotalWeeks} weeks. Checking milestones records progress only.</p>
           <div className="grid gap-5 md:grid-cols-2">
-            {profile.roadmap.map((phase,i) => <section key={phase._id} className="space-y-3 rounded-xl bg-slate-950 p-4">
+            {profile.roadmap.map((phase,i) => <section key={phase._id || phase.name} className="space-y-3 rounded-xl bg-slate-950 p-4">
               <h3 className="font-semibold">{phase.name} · {phase.status}</h3>
               <p className="text-sm text-teal-200">{phase.duration}</p>
-              {phase.milestones.map((m,j) => <label key={m._id} className="flex gap-2 items-start text-sm">
+              {phase.milestones.map((m,j) => <label key={m._id || m.title} className="flex gap-2 items-start text-sm">
                 <input className="mt-1 shrink-0" type="checkbox" disabled={busy || phase.status === 'locked'} checked={m.completed}
                   onChange={e => toggle(i,j,e.target.checked)}/>{m.title}</label>)}
               {phase.projects.map(project => <p key={project} className="text-sm text-slate-400">{project}</p>)}

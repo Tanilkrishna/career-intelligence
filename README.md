@@ -1,5 +1,7 @@
 # Career Intelligence
 
+[Interface, privacy and accessibility checks](docs/experience.md)
+
 [Recruiter workflow and admin setup](docs/hiring.md) · Candidates can open /access after signing in.
 
 [Development roadmap](ROADMAP.md) · [Migration and rollback](docs/consolidation.md)

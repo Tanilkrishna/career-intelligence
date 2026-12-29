@@ -19,3 +19,33 @@
 .hiring input:not([type=checkbox]),.hiring textarea,.hiring select {display:block;width:100%;background:#091322;border:1px solid #425573;padding:.75rem;border-radius:9px;margin:.4rem 0;color:white}
 .hiring fieldset {min-width:0}
 .hiring [role=status]:not(:empty) {position:sticky;top:0;background:#193552;padding:.7rem;border-radius:8px;z-index:2}
+.hiring{background:var(--paper);color:var(--ink)}
+.hiring .wrap{max-width:1050px}
+.hiring header,.hiring section,.hiring article{border-color:var(--line)}
+.hiring header>a.ci-brand{color:var(--ink);text-decoration:none;margin-right:auto}
+.hiring section,.hiring .metrics>div{background:var(--surface);box-shadow:0 8px 32px #20225005;animation:arrive .28s ease-out}
+.hiring p,.hiring small{color:var(--muted);line-height:1.65}
+.hiring summary,.hiring a{color:var(--accent)}
+.hiring h2{letter-spacing:-.03em}
+.hiring h3{letter-spacing:-.02em}
+.hiring button{background:#5142df;color:white}
+.hiring .quiet,.hiring .unknown{background:var(--wash)!important;color:var(--ink)!important}
+.hiring .tag{background:#ccf4e7;color:#155947}
+.hiring .tag:is([data-state=invited],[data-state=pending]){background:#fff1c7;color:#754500}
+.hiring .tag:is([data-state=suspended],[data-state=declined],[data-state=withdrawn],[data-state=revoked]){background:#ffe2ed;color:#94214e}
+.hiring input:not([type=checkbox]),.hiring textarea,.hiring select{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.hiring [role=status]:not(:empty){color:var(--ink);background:var(--wash)}
+.hiring .filters,.hiring .metrics{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.hiring .metrics{grid-template-columns:repeat(3,1fr);margin:24px 0;color:var(--muted);font-size:14px}
+.hiring .metrics>div{padding:20px;border:1px solid var(--line);border-radius:15px}
+.metrics strong{display:block;font-size:32px;color:var(--accent)}
+.hiring .matrix{overflow:auto;margin-top:20px}
+.matrix table{min-width:100%;text-align:left;white-space:nowrap;font-size:14px}
+.matrix caption{text-align:left;font-weight:650;padding:12px 0}
+.matrix th,.matrix td{padding:12px;background:var(--wash);border:1px solid var(--line)}
+.matrix td{background:var(--surface)}
+@media(max-width:600px){.hiring .metrics{font-size:12px;gap:6px}.hiring .metrics>div{padding:10px}.metrics strong{font-size:24px}.hiring .filters{display:block}.hiring header>div{width:100%;display:flex;align-items:center;justify-content:space-between}.hiring .wrap{min-width:0}}
+
+.activity-counts>div{display:grid;grid-template-columns:9em 1fr 2em;gap:12px;align-items:center;margin-top:12px;font-size:14px}
+.activity-counts progress{min-width:0;width:100%;accent-color:var(--accent)}
+.hiring button.theme-switch{margin-left:auto}

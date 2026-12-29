@@ -1,3 +1,4 @@
+import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -85,7 +86,7 @@ const Onboarding = () => {
   const toast = useToast();
 
   const toggleTech = (tech) => {
-    setCustomTech(prev => 
+    setCustomTech(prev =>
       prev.includes(tech) ? prev.filter(t => t !== tech) : [...prev, tech]
     );
   };
@@ -93,9 +94,9 @@ const Onboarding = () => {
   const handleComplete = async () => {
     if (!selectedRole || !selectedStack || !selectedExp || !selectedTime) return;
     setLoading(true);
-    
+
     try {
-      const onboardingData = { 
+      const onboardingData = {
         targetRole: selectedRole.id,
         techStack: selectedStack.id,
         customTechnologies: selectedStack.id === 'custom' ? customTech : [],
@@ -104,7 +105,7 @@ const Onboarding = () => {
       };
 
       await apiClient.put('/users/me/onboarding', onboardingData);
-      
+
       const userStr = localStorage.getItem('user');
       if (userStr) {
         const user = JSON.parse(userStr);
@@ -124,7 +125,8 @@ const Onboarding = () => {
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 font-sans">
       <div className="max-w-4xl w-full">
-        {/* Progress Header */}
+        <div className="flex items-center justify-between mb-6"><Brand/><Theme/></div>
+        <p className="text-center text-sm mb-4 text-gray-300" aria-live="polite">Step {step} of 4 · {['Career track','Technical stack','Starting point','Study time'][step-1]}</p>
         <div className="flex items-center justify-center space-x-4 mb-16">
           {[1, 2, 3, 4].map((s) => (
             <div key={s} className="flex items-center">
@@ -143,25 +145,25 @@ const Onboarding = () => {
         {step === 1 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="text-center mb-12">
-              <h1 className="text-4xl font-extrabold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Choose Your Career Track</h1>
+              <h1 className="text-4xl font-extrabold mb-3">Choose Your Career Track</h1>
               <a className="block text-teal-300 underline mb-4" href="/access">Recruiter access and invitations</a>
               <p className="text-gray-400 text-lg">Select the role you want to master.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
               {ROLES.map((role) => (
-                <div 
+                <button type="button" aria-pressed={selectedRole?.id === role.id}
                   key={role.id}
                   onClick={() => setSelectedRole(role)}
                   className={`relative cursor-pointer rounded-2xl p-6 border transition-all duration-300 group
-                    ${selectedRole?.id === role.id 
-                      ? 'bg-gray-800 border-indigo-500 shadow-[0_0_30px_rgba(99,102,241,0.15)]' 
+                    ${selectedRole?.id === role.id
+                      ? 'bg-gray-800 border-indigo-500 shadow-[0_0_30px_rgba(99,102,241,0.15)]'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-600'}`}
                 >
                   <div className={`absolute top-0 left-0 right-0 h-1 rounded-t-2xl bg-gradient-to-r ${role.color} opacity-0 group-hover:opacity-100 transition-opacity ${selectedRole?.id === role.id ? 'opacity-100' : ''}`}></div>
                   <div className="mt-4 mb-4 p-3 bg-gray-950 rounded-xl inline-block">{role.icon}</div>
                   <h3 className="text-xl font-bold mb-2">{role.title}</h3>
                   <p className="text-sm text-gray-400 leading-relaxed">{role.description}</p>
-                </div>
+                </button>
               ))}
             </div>
             <div className="flex justify-center">
@@ -186,12 +188,12 @@ const Onboarding = () => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
               {STACKS.map((stack) => (
-                <div 
+                <button type="button" aria-pressed={selectedStack?.id === stack.id}
                   key={stack.id}
                   onClick={() => setSelectedStack(stack)}
                   className={`cursor-pointer rounded-xl p-5 border flex items-center space-x-4 transition-all
-                    ${selectedStack?.id === stack.id 
-                      ? 'bg-indigo-900/20 border-indigo-500 shadow-lg' 
+                    ${selectedStack?.id === stack.id
+                      ? 'bg-indigo-900/20 border-indigo-500 shadow-lg'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-700'}`}
                 >
                   <div className="p-2 bg-gray-800 rounded-lg">{stack.icon}</div>
@@ -199,7 +201,7 @@ const Onboarding = () => {
                     <h4 className="font-bold">{stack.title}</h4>
                     <p className="text-xs text-gray-400">{stack.desc}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -209,11 +211,11 @@ const Onboarding = () => {
                 <div className="flex flex-wrap gap-3">
                   {TECH_OPTIONS.map(tech => (
                     <button
-                      key={tech}
+                      key={tech} aria-pressed={customTech.includes(tech)}
                       onClick={() => toggleTech(tech)}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center space-x-2
-                        ${customTech.includes(tech) 
-                          ? 'bg-indigo-600 text-white' 
+                        ${customTech.includes(tech)
+                          ? 'bg-indigo-600 text-white'
                           : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
                     >
                       {customTech.includes(tech) && <Check size={14} />}
@@ -224,7 +226,7 @@ const Onboarding = () => {
               </div>
             )}
 
-            <div className="flex justify-center space-x-4 mt-8">
+            <div className="flex flex-wrap gap-3 justify-center mt-8">
               <button onClick={() => setStep(1)} className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl transition-all">Back</button>
               <button
                 disabled={!selectedStack || (selectedStack.id === 'custom' && customTech.length === 0)}
@@ -247,20 +249,20 @@ const Onboarding = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
               {EXPERIENCE_LEVELS.map((exp) => (
-                <div 
+                <button type="button" aria-pressed={selectedExp?.id === exp.id}
                   key={exp.id}
                   onClick={() => setSelectedExp(exp)}
-                  className={`cursor-pointer rounded-2xl p-8 border text-center transition-all 
-                    ${selectedExp?.id === exp.id 
-                      ? 'bg-gray-800 border-indigo-500 shadow-xl' 
+                  className={`cursor-pointer rounded-2xl p-8 border text-center transition-all
+                    ${selectedExp?.id === exp.id
+                      ? 'bg-gray-800 border-indigo-500 shadow-xl'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-700'}`}
                 >
                   <h3 className="text-xl font-bold mb-2">{exp.title}</h3>
                   <p className="text-sm text-gray-400">{exp.desc}</p>
-                </div>
+                </button>
               ))}
             </div>
-            <div className="flex justify-center space-x-4">
+            <div className="flex flex-wrap gap-3 justify-center">
               <button onClick={() => setStep(2)} className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl transition-all">Back</button>
               <button
                 disabled={!selectedExp}
@@ -281,20 +283,20 @@ const Onboarding = () => {
               <h1 className="text-4xl font-extrabold mb-3">Daily Commitment</h1>
               <p className="text-gray-400 text-lg">How much time can you realistically invest every day?</p>
             </div>
-            
+
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-12">
               {TIME_OPTIONS.map((time) => (
-                <div 
+                <button type="button" aria-pressed={selectedTime?.id === time.id}
                   key={time.id}
                   onClick={() => setSelectedTime(time)}
-                  className={`cursor-pointer rounded-2xl p-6 border text-center transition-all 
-                    ${selectedTime?.id === time.id 
-                      ? 'bg-indigo-900/20 border-indigo-500 shadow-lg' 
+                  className={`cursor-pointer rounded-2xl p-6 border text-center transition-all
+                    ${selectedTime?.id === time.id
+                      ? 'bg-indigo-900/20 border-indigo-500 shadow-lg'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-700'}`}
                 >
                   <h3 className="text-lg font-bold mb-1">{time.title}</h3>
                   <p className="text-xs text-gray-500">{time.desc}</p>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -326,12 +328,12 @@ const Onboarding = () => {
               </div>
             )}
 
-            <div className="flex justify-center space-x-4">
+            <div className="flex flex-wrap gap-3 justify-center">
               <button onClick={() => setStep(3)} className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl transition-all">Back</button>
               <button
                 disabled={!selectedTime || loading}
                 onClick={handleComplete}
-                className="px-12 py-4 bg-white text-gray-950 font-bold rounded-xl text-lg flex items-center space-x-3 hover:bg-gray-200 transition-all active:scale-95 shadow-xl shadow-white/5 disabled:opacity-50"
+                className="px-6 py-4 bg-white text-gray-950 font-bold rounded-xl text-lg flex items-center space-x-3 hover:bg-gray-200 transition-all active:scale-95 shadow-xl shadow-white/5 disabled:opacity-50"
               >
                 {loading ? <Loader2 className="animate-spin" /> : <span>Start Your Journey</span>}
                 {!loading && <ArrowRight />}

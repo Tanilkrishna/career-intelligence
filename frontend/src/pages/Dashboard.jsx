@@ -4,7 +4,7 @@ import apiClient from '../services/api/client';
 import { useToast } from '../components/ToastProvider';
 import { Play, Loader2, AlertCircle, Target, TrendingUp, Info, ExternalLink, ChevronDown, ChevronUp, Sparkles, BookOpen, Zap, Trophy, BarChart3, ArrowRight } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, YAxis, XAxis, Tooltip } from 'recharts';
-import CareerGPSBanner from '../components/CareerGPSBanner';
+import StudentOverview from '../components/StudentOverview';
 import AnalysisWowModal from '../components/AnalysisWowModal';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -181,7 +181,7 @@ const MentorHistory = ({
   const activeSession = sessions.find(s => s._id === activeSessionId);
 
   return (
-    <div className="fixed inset-y-0 right-0 w-96 bg-gray-900 border-l border-gray-700 shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
+    <div className="fixed inset-y-0 right-0 w-96 max-w-full bg-gray-900 border-l border-gray-700 shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
       <div className="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-800/50 backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-indigo-500/20 rounded-lg">
@@ -628,98 +628,18 @@ const Dashboard = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-20 animate-in fade-in duration-700">
       
-      <section className="rounded-2xl border border-teal-500/30 bg-teal-950/25 p-5 text-gray-100">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">{user?.targetRole || 'Your role'} · Evidence review</h1>
-          <button className="underline text-sm" onClick={() => navigate('/dashboard/settings')}>Data and privacy</button>
-        </div>
-        <p className="mt-2 text-sm text-gray-300">Code checks cover React, Express, Mongoose and selected Node.js APIs. Private work and files outside the sample may be missed.</p>
-        {change && <p className="my-2 text-teal-200">Since your previous comparable scan · {change.points > 0 ? '+' : ''}{change.points} points · {change.added} newly observed skills · {change.removed} no longer observed</p>}
-        {gaps?.length > 0 && <ul className="my-4 space-y-1">{gaps.slice(0, 3).map(g =>
-          <li key={g.skillId}><strong>{g.skill}</strong> · {g.reason}</li>)}</ul>}
-        <button onClick={() => navigate('/research')} className="mt-3 mr-4 rounded-lg border border-teal-300 px-4 py-2 font-semibold text-teal-200">Research a company</button>
-        <button onClick={() => navigate('/dashboard/gaps')} className="mt-3 rounded-lg bg-teal-300 px-4 py-2 font-semibold text-gray-950">Compare a job posting</button>
-        <button onClick={() => navigate('/dashboard/readiness')} className="mt-3 ml-3 text-teal-200 underline">View skill tests and roadmap</button>
-      </section>
-      <div className="bg-gray-800/40 border border-gray-700/50 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-emerald-500/10 rounded-lg">
-            <Target size={16} className="text-emerald-400" />
-          </div>
-          <p className="text-xs text-gray-400 font-medium">
-            <span className="text-gray-200">{state?.analysisMetadata?.filesAnalyzed == null
-              ? 'Run a new analysis to measure the sample size.'
-              : state.analysisMetadata.filesAnalyzed + (state.analysisMetadata.eligible ? ' of ' + state.analysisMetadata.eligible + ' eligible' : '') + ' files parsed for ' + (user?.targetRole || 'your role') + '.'}</span>
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-          <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest">Sampled code only</p>
-        </div>
-      </div>
-      
-      {/* Career GPS Banner (V2.1) */}
-      <CareerGPSBanner 
-        weeksToReady={score?.weeksToReady} 
-        targetRole={user?.targetRole || 'Fullstack Engineer'} 
-        readinessPercentage={score?.readinessPercentage || 0}
-      />
-
-      {/* Career Readiness Tier & Milestone */}
-      {score?.score !== undefined && (
-        <div className={`border rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 transition-all duration-500 hover:shadow-2xl hover:shadow-blue-900/10 ${
-          score.score > 600 ? 'bg-emerald-950/20 border-emerald-500/30' : 
-          score.score > 300 ? 'bg-blue-950/20 border-blue-500/30' : 
-          'bg-gray-900/40 border-gray-700'
-        }`}>
-          <div className="flex items-start space-x-5">
-            <div className={`p-4 rounded-2xl shrink-0 shadow-lg ${
-              score.score > 600 ? 'bg-emerald-500/20 text-emerald-400' : 
-              score.score > 300 ? 'bg-blue-500/20 text-blue-400' : 
-              'bg-gray-700/20 text-gray-400'
-            }`}>
-              <Trophy size={28} />
-            </div>
-            <div>
-              <h3 className="text-xl font-black text-white mb-1 flex items-center gap-2">
-                {score.milestoneMessage}
-                {score.score > 700 && <Sparkles className="text-yellow-400" size={16} />}
-              </h3>
-              <p className="text-gray-400 text-sm max-w-md font-medium leading-relaxed">
-                {score.score > 600 ? 'Choose a project where you can explain the design trade-offs.' :
-                 score.score > 300 ? 'Compare your project examples with the role requirements.' :
-                 'Building initial foundations. Focus on mandatory core skills to see the biggest gains.'}
-              </p>
-            </div>
-          </div>
-          <div className={`text-center px-8 py-3 rounded-2xl border-2 w-full md:w-auto transform hover:scale-105 transition-transform ${
-            score.score > 600 ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-400' : 
-            score.score > 300 ? 'bg-blue-950/40 border-blue-500/30 text-blue-400' : 
-            'bg-gray-900 border-gray-700 text-gray-400'
-          }`}>
-            <span className="block text-xs uppercase font-black mb-1 tracking-widest opacity-70">Score band</span>
-            <span className="text-4xl font-black italic">
-              {score.score > 850 ? 'A+' :
-               score.score > 700 ? 'A' :
-               score.score > 550 ? 'B+' :
-               score.score > 400 ? 'B' :
-               score.score > 250 ? 'C+' : 'C'}
-            </span>
-          </div>
-        </div>
-      )}
-
+      <StudentOverview revision={score?.history?.at(-1)?.createdAt} user={user} change={change} gaps={gaps} files={state?.analysisMetadata?.filesAnalyzed}/>
       {/* Top Banner / Run Analysis */}
       <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex-1">
           <h3 className="text-xl lg:text-2xl font-bold text-white mb-1">Target: {user?.targetRole || 'Fullstack Engineer'}</h3>
-          <p className="text-gray-400 text-sm lg:text-base">Keep your profile updated by running the latest AST evaluation against your GitHub.</p>
+          <p className="text-gray-400 text-sm lg:text-base">Scan a public GitHub profile or repository to update your evidence.</p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
           <input 
             type="text" 
             value={githubUrl}
             onChange={(e) => setGithubUrl(e.target.value)}
-            placeholder="GitHub Username"
+            aria-label="GitHub username or repository" placeholder="GitHub Username"
             className="px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-blue-500 flex-1 lg:w-64"
             disabled={analyzing}
           />
@@ -1099,7 +1019,7 @@ const Dashboard = () => {
       {!showMentorHistory && (
         <button 
           onClick={handleOpenMentor}
-          className="fixed bottom-8 right-8 z-[60] group flex items-center gap-3 bg-gray-900/80 backdrop-blur-xl border border-indigo-500/30 hover:border-indigo-400/60 p-4 rounded-2xl shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 animate-in fade-in zoom-in duration-300"
+          className="relative ml-auto lg:fixed lg:bottom-8 lg:right-8 z-[30] group flex items-center gap-3 bg-gray-900/80 backdrop-blur-xl border border-indigo-500/30 hover:border-indigo-400/60 p-4 rounded-2xl shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 animate-in fade-in zoom-in duration-300"
         >
           <div className="relative">
             <div className="absolute inset-0 bg-indigo-500/20 blur-xl group-hover:bg-indigo-500/40 transition-colors rounded-full"></div>

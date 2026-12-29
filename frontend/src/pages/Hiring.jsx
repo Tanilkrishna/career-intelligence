@@ -1,3 +1,4 @@
+import { Brand, Theme } from '../Experience';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, ShieldCheck } from 'lucide-react';
@@ -26,7 +27,7 @@ function Candidate({ data, post }) {
       <p>Only the inviting recruiter receives a snapshot of your selected project references. Your résumé, learning history and quizzes stay private. Sharing expires with the invitation.</p>
       {!data.invites.length && <p>No invitations yet. Ask the recruiter to use your account email.</p>}
       {data.invites.map(i => <article key={i._id}>
-        <span className="tag">{i.status}</span><h3>{i.job.title} · {i.job.org}</h3>
+        <span className="tag" data-state={i.status}>{i.status}</span><h3>{i.job.title} · {i.job.org}</h3>
         <p>{i.recruiter.email} · Expires {date(i.expires)}</p>
         <details><summary>Position description</summary>{i.job.description}</details>
         {i.status === 'invited' && <>
@@ -53,13 +54,22 @@ function Candidate({ data, post }) {
 }
 
 function Admin({ data, post }) {
+  const [query,search] = useState('');
+  const [filter,choose] = useState('all');
+  const accounts = data.accounts.filter(a => (filter === 'all' || filter === (a.suspended ? 'suspended' : a.application.status)) &&
+    [a.email,a.application.company,a.organization].some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
   return <>
     <section><h2>Recruiter requests · {data.accounts.filter(a => a.application.status === 'pending').length} pending</h2>
       <p>Verify control of the account email and company affiliation independently. Use the verified company domain as the organization ID. Matching IDs share job descriptions.</p>
-      {data.accounts.map(a => {
+      <div className="filters">
+        <label>Search accounts<input type="search" placeholder="Name of company or email" value={query} onChange={e=>search(e.target.value)}/></label>
+        <label>Request status<select value={filter} onChange={e=>choose(e.target.value)}>{['all','pending','approved','rejected','revoked','suspended'].map(f=><option key={f} value={f}>{f==='all'?'All requests':f.charAt(0).toUpperCase()+f.slice(1)}</option>)}</select></label>
+      </div>
+      {!accounts.length && <p>No matching accounts.</p>}
+      {accounts.map(a => {
         const decide = (action, fields = {}) => window.confirm(action+' access for '+a.email+'?') && post('admin/'+a._id,{action,...fields});
         return <article key={a._id}>
-          <span className="tag">{a.suspended ? 'suspended' : a.application.status}</span>
+          <span className="tag" data-state={a.suspended?"suspended":a.application.status}>{a.suspended ? 'suspended' : a.application.status}</span>
           <h3>{a.email} · {a.application.company}</h3>
           <p>{a.application.website} · {a.application.evidence}</p>
           {a.application.status === 'pending' && <form onSubmit={submit(({organization}) => decide('approve',{organization,verified:true}))}>
@@ -72,6 +82,13 @@ function Admin({ data, post }) {
           <details><summary>Access history</summary>{a.accessLog.map((e,i) => <p key={i}>{new Date(e.at).toLocaleString()} · {e.action} {e.organization} · {e.actor}</p>)}</details>
         </article>;
       })}
+    </section>
+    <section><h2>Activity summary</h2>
+      <p>Counts from the latest {data.events.length} recorded actions. Repeat actions count separately.</p>
+      <div className="activity-counts">{[['invite','Invitations'],['share','Projects shared'],['open guide','Guide views'],['save notes','Reports saved'],['withdraw','Withdrawals']].map(([action,label])=>{
+        const n = data.events.filter(e=>e.action===action).length;
+        return <div key={action}><span>{label}</span><progress aria-label={label} max={data.events.length||1} value={n}/><strong>{n}</strong></div>;
+      })}</div>
     </section>
     <section><h2>Recent activity</h2>{data.events.map(e => <p key={e._id}>{new Date(e.at).toLocaleString()} · {e.actor?.email} · {e.action} · {e.item}</p>)}</section>
   </>;
@@ -102,9 +119,12 @@ function Guide({ report, save, close }) {
 }
 
 function Workspace({ data, post, open }) {
+  const [query,search] = useState('');
   const [selection, setSelection] = useState('');
   const job = data.jobs.find(j => j._id === selection) || data.jobs[0];
   const reviews = data.reviews.filter(r => r.job === job?._id);
+  const visible = reviews.filter(r=>r.email.toLowerCase().includes(query.trim().toLowerCase()));
+  const compared = visible.filter(r=>r.guide?.rows?.length);
   return <>
     <section><span className="tag">{data.org}</span>
       <h2>Positions · {data.jobs.length}</h2>
@@ -116,7 +136,7 @@ function Workspace({ data, post, open }) {
         </form>
       </details>
       {job && <>
-        <label>Current position<select value={job._id} onChange={e => setSelection(e.target.value)}>{data.jobs.map(j => <option key={j._id} value={j._id}>{j.title}</option>)}</select></label>
+        <label>Current position<select value={job._id} onChange={e => { setSelection(e.target.value); search(''); }}>{data.jobs.map(j => <option key={j._id} value={j._id}>{j.title}</option>)}</select></label>
         <details><summary>Job description</summary>{job.description}</details>
         {job.skills.map(s => <span className="tag" key={s.name}>{s.name} · {s.priority}</span>)}
         {!job.skills.length && <p>No recognized requirements. Review the description manually.</p>}
@@ -128,7 +148,13 @@ function Workspace({ data, post, open }) {
     </section>
     {job && <section><h2>Applications · {reviews.length}</h2>
       <p>Compare evidence for this position. A match shows a sampled code pattern. Unknown means no matching reference was shared.</p>
-      {reviews.map(r => <article key={r._id}><span className="tag">{r.status}</span>
+      <label>Find an applicant<input type="search" placeholder="Search by email" value={query} onChange={e=>search(e.target.value)}/></label>
+      {!visible.length && <p>{reviews.length ? 'No matching applicants.' : 'Invite a candidate above to start a review.'}</p>}
+      {compared.length > 1 && <div className="matrix" tabIndex="0" role="region" aria-label="Evidence comparison">
+        <table><caption>Evidence from opened reports</caption><thead><tr><th scope="col">Applicant</th>{job.skills.map(s=><th scope="col" key={s.name}>{s.name}</th>)}</tr></thead>
+        <tbody>{compared.map(r=><tr key={r._id}><th scope="row">{r.email}</th>{job.skills.map(s=><td key={s.name}>{r.guide.rows.find(row=>row.name===s.name)?.found?'Matched':'Unknown'}</td>)}</tr>)}</tbody></table>
+      </div>}
+      {visible.map(r => <article key={r._id}><span className="tag" data-state={r.status}>{r.status}</span>
         <h3>{r.email}</h3><p>{r.project?.repo} · Expires {date(r.expires)}</p>
         {r.guide?.rows.map(row => <span key={row.name} className={'tag '+(row.found?'':'unknown')}>{row.name} · {row.found?'Matched':'Unknown'}</span>)}
         {r.status === 'shared' && <div><button onClick={() => open(r._id)}>Open interview guide</button></div>}
@@ -177,12 +203,16 @@ export default function Hiring({mode}) {
     }
   }
   return <main className="hiring"><div className="wrap">
-    <header><strong><BriefcaseBusiness size={20}/> Career Intelligence</strong>
+    <header><Brand/><Theme/>
       <div>{mode === 'candidate' ? <Link to="/dashboard">Dashboard</Link> : <Link to="/research">Research</Link>} <button className="quiet" onClick={logout}>Sign out</button></div>
     </header>
     <h1>{titles[mode]}</h1>
     <p className="identity"><ShieldCheck size={18}/> {JSON.parse(localStorage.getItem('user') || '{}').email}</p>
     <div role="status">{busy ? 'Working…' : message}</div>
+    {data && mode !== 'candidate' && !report && <div className="metrics">
+      {(mode==='admin' ? [['Requests',data.accounts.length],['Pending verification',data.accounts.filter(a=>a.application.status==='pending').length],['Recruiters',data.accounts.filter(a=>a.accessRole==='recruiter').length]] :
+      [['Open positions',data.jobs.length],['Awaiting consent',data.reviews.filter(r=>r.status==='invited').length],['Shared projects',data.reviews.filter(r=>r.status==='shared').length]]).map(([label,n])=><div key={label}><strong>{n}</strong>{label}</div>)}
+    </div>}
     <fieldset disabled={busy}>
       {!data ? <p>Loading workspace…</p> : mode === 'candidate' ? <Candidate data={data} post={post}/> :
         mode === 'admin' ? <Admin data={data} post={post}/> :

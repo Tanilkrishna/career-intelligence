@@ -18,6 +18,7 @@ apiClient.interceptors.request.use((config) => {
 }, (error) => Promise.reject(error));
 
 let isRefreshing = false;
+let accessChanged = false;
 let failedQueue = [];
 
 const processQueue = (error, token = null) => {
@@ -38,7 +39,10 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Concurrent workspace polls must not start a second redirect or restore a stale token.
+    if (accessChanged) return Promise.reject(error);
     if (error.response?.data?.code === 'SESSION_CHANGED') {
+      accessChanged = true;
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       sessionStorage.removeItem('companyJob');
@@ -60,6 +64,7 @@ apiClient.interceptors.response.use(
     }
 
     // 2. Handle 401 errors
+    if (error.response?.status === 401 && !localStorage.getItem('token')) return Promise.reject(error);
     if (error.response?.status === 401 && !originalRequest._retry) {
       
       if (isRefreshing) {
@@ -82,6 +87,7 @@ apiClient.interceptors.response.use(
       return new Promise(function(resolve, reject) {
         apiClient.post('/auth/refresh', {}, { withCredentials: true })
           .then(({ data }) => {
+            if (accessChanged) throw error;
             const newAccessToken = data.data.accessToken;
             localStorage.setItem('token', newAccessToken);
             originalRequest.headers['Authorization'] = 'Bearer ' + newAccessToken;
@@ -91,6 +97,7 @@ apiClient.interceptors.response.use(
           })
           .catch((err) => {
             processQueue(err, null);
+            if (accessChanged) return reject(err);
             apiClient.post('/auth/logout').catch(() => {}); // Fire and forget
             sessionStorage.removeItem('companyJob');
             localStorage.removeItem('token');

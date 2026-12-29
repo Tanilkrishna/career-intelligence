@@ -1,3 +1,4 @@
+import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -10,6 +11,7 @@ const Register = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const hiring = new URLSearchParams(location.search).get('intent') === 'hiring';
   const toast = useToast();
 
   const handleRegister = async (e) => {
@@ -24,7 +26,7 @@ const Register = () => {
       localStorage.setItem('user', JSON.stringify(user));
 
       toast.success("Account created! 🎉");
-      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
+      navigate(hiring ? '/access' : readDraft() ? '/dashboard/gaps' : '/dashboard');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to register';
       toast.error(message);
@@ -34,7 +36,8 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
+    <div className="auth-screen min-h-screen bg-gray-950 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md flex items-center justify-between mb-6"><Brand/><Theme/></div>
       <div className="max-w-md w-full bg-gray-900 border border-gray-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-bl-full blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/10 rounded-tr-full blur-3xl"></div>
@@ -43,14 +46,14 @@ const Register = () => {
           <div className="bg-gradient-to-tr from-indigo-600 to-blue-600 p-3 rounded-2xl mb-6 shadow-lg shadow-indigo-900/20">
             <Target className="text-white" size={32} />
           </div>
-          <h2 className="text-3xl font-bold text-white mb-2">Create Account</h2>
-          <p className="text-gray-400 mb-8 text-center">Start tracking your true technical depth today.</p>
+          <h1 className="text-3xl font-bold text-white mb-2">Create Account</h1>
+          <p className="text-gray-400 mb-8 text-center">{hiring ? 'Create your account, then submit your recruiter details for verification.' : 'Connect your projects to the skills employers ask for.'}</p>
 
           <form onSubmit={handleRegister} className="w-full space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-400 mb-1" htmlFor="Email">Email</label>
               <input
-                type="email"
+                id="Email" type="email"
                 required
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -59,9 +62,9 @@ const Register = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1">Password</label>
+              <label className="block text-sm font-medium text-gray-400 mb-1" htmlFor="Password">Password</label>
               <input
-                type="password"
+                id="Password" type="password"
                 required
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -84,7 +87,7 @@ const Register = () => {
           </form>
 
           <p className="text-gray-500 text-sm mt-8">
-            Already have an account? <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">Sign in here</Link>
+            Already have an account? <Link to={hiring?'/login?intent=hiring':'/login'} className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">Sign in here</Link>
           </p>
         </div>
       </div>

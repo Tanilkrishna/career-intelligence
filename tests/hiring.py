@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     card.get_by_label('Verified organization ID').fill(prefix+'.example.org')
     card.get_by_role('checkbox').check()
     card.get_by_text('Approve',exact=True).click()
-    check(admin,'approved')
+    card.get_by_text('approved', exact=True).wait_for()
     hr.wait_for_url('**/login?access=changed')
     print('PASS session invalidated')
     hr.close()

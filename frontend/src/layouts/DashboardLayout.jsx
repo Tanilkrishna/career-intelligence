@@ -1,3 +1,4 @@
+import { Brand, Theme } from '../Experience';
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
 import { useToast } from '../components/ToastProvider';
@@ -86,10 +87,8 @@ const DashboardLayout = () => {
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="p-6 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
-            CareerIntel
-          </h1>
-          <button onClick={toggleSidebar} className="lg:hidden text-gray-400 hover:text-white">
+          <Brand/>
+          <button aria-label="Close navigation" onClick={toggleSidebar} className="lg:hidden text-gray-400 hover:text-white">
             <X size={24} />
           </button>
         </div>
@@ -98,7 +97,7 @@ const DashboardLayout = () => {
           {navItems.map((item) => (
             <Link
               key={item.path}
-              to={item.path}
+              to={item.path} aria-current={location.pathname===item.path?'page':undefined}
               onClick={() => setIsSidebarOpen(false)}
               className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === item.path 
@@ -128,20 +127,20 @@ const DashboardLayout = () => {
         <MaintenanceBanner type={serviceStatus.type} message={serviceStatus.message} />
         {/* Topbar */}
         <header className="h-16 bg-gray-800 border-b border-gray-700 flex items-center justify-between px-4 lg:px-8 shrink-0">
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button 
-              onClick={toggleSidebar}
+              aria-label="Open navigation" onClick={toggleSidebar}
               className="lg:hidden p-2 text-gray-400 hover:bg-gray-700 rounded-lg"
             >
               <Menu size={24} />
             </button>
-            <h2 className="text-lg lg:text-xl font-semibold truncate">
+            <h2 className="text-base lg:text-lg font-semibold truncate">
               {navItems.find(i => i.path === location.pathname)?.label || 'Dashboard'}
             </h2>
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="hidden sm:block text-right">
-              <p className="text-sm font-medium text-gray-200">{user?.email?.split('@')?.[0] || 'User'}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <Theme/><div className="hidden sm:block text-right">
+              <p className="text-sm font-medium text-gray-200 truncate max-w-44">{user?.email?.split('@')?.[0] || 'User'}</p>
               <p className="text-xs text-gray-400 capitalize">{user?.targetRole?.replace('-', ' ') || 'Developer'}</p>
             </div>
             <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-sm font-bold shadow-lg border border-white/10">
