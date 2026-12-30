@@ -46,9 +46,9 @@ export default function App() {
   const destination = user ? '/access' : '/register?intent=hiring';
   const choose = value => {set(value); milestone(value?'recruiter_view':'student_view');};
   return <div className="landing"><a className="skip" href="#intro">Skip to content</a>
-    <header className="shell row"><Brand/><nav><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
-      <div className="row account"><Theme/><Link className="pill outline" to={user?'/dashboard':'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
-    </header>
+    <header className="siteBar"><div className="shell row"><Brand/><nav><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
+      <div className="row navActions"><Theme/><Link className="pill outline" to={user?'/dashboard':'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
+    </div></header>
     <main id="intro">
       <div className="shell hero">
         <div>

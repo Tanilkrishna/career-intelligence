@@ -2,14 +2,14 @@
 .landing .shell{width:min(1180px,90%);margin:auto}
 .landing .row,.landing nav,.landing .pill,.landing .switcher,.switcher button,.landing .aside,.landing .micro,.landing .seal,.report-title span,.landing .actions{display:flex;align-items:center;gap:10px}
 .landing .row{justify-content:space-between}
-.landing header,.landing footer{min-height:88px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.landing header,.landing footer{min-height:72px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
 .landing nav{gap:32px}
 .landing nav a:hover,.landing footer>a:hover{text-decoration:underline}
 .landing .skip{position:absolute;left:-1000px}
 .landing .skip:focus{left:8px;top:8px;background:var(--surface);padding:10px;z-index:5}
 .landing .pill,.switcher button{padding:13px 20px;border-radius:12px;font-size:15px;font-weight:640;justify-content:center;transition:transform .2s,background .2s}
 .landing .outline{border:1px solid var(--line);background:var(--surface)}
-.landing .account .pill{font-size:14px;padding:10px 16px}
+.landing .navActions .pill{font-size:14px;padding:10px 16px}
 .landing .primary{background:#5142df;color:white;box-shadow:0 5px 14px #4338ca22}
 .landing .pill:hover{transform:translateY(-2px);box-shadow:0 7px 22px #4338ca29}
 .landing .hero{display:grid;grid-template-columns:1.04fr 1fr;gap:5%;padding:86px 0 108px;align-items:center}
@@ -54,7 +54,7 @@
 .landing #privacy h2{margin-top:0;font-size:26px}
 .landing footer{border-top:1px solid var(--line)}
 @media(max-width:950px){.landing .hero{grid-template-columns:1fr;gap:35px;padding:50px 0}.landing h1{font-size:clamp(38px,9vw,65px)}.landing nav{display:none}.landing .stage{max-width:530px;width:100%;margin:auto}.landing .steps{grid-template-columns:1fr;gap:0}.landing .lead{max-width:620px}}
-@media(max-width:550px){.landing header{min-height:72px}.landing .account .pill{padding:9px}.landing .account svg:not(.theme-switch svg){display:none}.landing .actions .pill{width:100%}.landing .preview{padding:17px;width:100%}.landing .seal{font-size:11px}.landing .report-title h2{font-size:17px}.report-title>svg{width:57px}.landing #steps,.landing #privacy{padding:40px 0}.landing .aside{font-size:12px}.landing .hero{padding-top:32px}.landing .switcher button{padding:10px 12px}}
+@media(max-width:550px){.landing header{min-height:72px}.landing .navActions .pill{padding:9px}.landing .navActions svg:not(.theme-switch svg){display:none}.landing .actions .pill{width:100%}.landing .preview{padding:17px;width:100%}.landing .seal{font-size:11px}.landing .report-title h2{font-size:17px}.report-title>svg{width:57px}.landing #steps,.landing #privacy{padding:40px 0}.landing .aside{font-size:12px}.landing .hero{padding-top:32px}.landing .switcher button{padding:10px 12px}}
 .stage:before{mask-image:radial-gradient(ellipse,black 35%,transparent 70%)}
 .landing .outline{outline:none}
 .landing .outline:focus-visible{outline:3px solid var(--accent)}

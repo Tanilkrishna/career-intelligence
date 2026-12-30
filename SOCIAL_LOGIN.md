@@ -12,4 +12,4 @@ Replace the local API prefix with OAUTH_API_URL for each environment. Set each c
 
 The API requires a verified email and stable provider ID. Existing email accounts must use their original method. Only the first visit asks for a name and career stage. Selecting Recruiter does not grant permissions. Browser registrations require both fields. Legacy password API clients may omit them. The ten-minute handoff is single-use. Ensure the User socialId unique sparse index and SocialFlow expiry index exist when using manual MongoDB index management.
 
-Tour photography comes from images.unsplash.com with the photo IDs in frontend/public/tour. Provider icons come from Devicon (MIT) at https://github.com/devicons/devicon.
+Account background photo 1486406146926-c627a92ad1ab and tour photography come from images.unsplash.com with the photo IDs in frontend/public/tour. Provider icons come from Devicon (MIT) at https://github.com/devicons/devicon.

@@ -98,11 +98,13 @@ export default function Login({ register = false }) {
     }
   }
   return (
-    <main className="account">
-      <div className="accountHead">
-        <Brand />
-        <Theme />
-      </div>
+    <main className="authPage">
+      <header className="siteBar">
+        <div className="accountHead">
+          <Brand />
+          <Theme />
+        </div>
+      </header>
       <div className="split">
         <Tour hiring={hiring} />
         <div className="credentials">

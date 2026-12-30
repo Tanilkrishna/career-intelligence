@@ -60,13 +60,14 @@ export function Practice({ data }) {
 }
 
 function Sources({ heading, source, records = source?.records }) {
+  const [expanded, expand] = useState(false);
   if (!records?.length) return null;
   return (
     <section className={box}>
       <h3 className="font-semibold text-lg">{heading}</h3>
       {source?.checked && <p className="text-xs text-slate-400 mt-1">Checked {date(source.checked)}</p>}
 
-      {records?.map((item, index) => (
+      {records.slice(0, expanded ? records.length : 4).map((item, index) => (
         <article key={index} className="mt-4 border-t border-slate-700 pt-4">
           <p className="text-xs text-amber-200 mb-1">{item.confidence}</p>
           {item.name && <h4 className="font-semibold mb-1">{item.name}</h4>}
@@ -82,7 +83,62 @@ function Sources({ heading, source, records = source?.records }) {
           </a>
         </article>
       ))}
+      {records.length > 4 && (
+        <button className="moreSources" onClick={() => expand(!expanded)}>
+          {expanded ? 'Show fewer' : 'Show all ' + records.length + ' records'}
+        </button>
+      )}
     </section>
+  );
+}
+
+function EvidenceExplorer({ groups }) {
+  const [selected, select] = useState(0);
+  const available = groups.filter(([, source, records = source?.records]) => records?.length);
+  if (!available.length) return null;
+  const [heading, source, items = source.records] = available[selected];
+  const financial = heading === 'Annual financial record';
+  const amounts = financial
+    ? items.map((item) => Number(item.text.split(' · USD ').pop().replaceAll(',', '')))
+    : [];
+  const peak = Math.max(...amounts.map(Math.abs));
+  return (
+    <div className="explorer">
+      <div className="sourceMenu">
+        {available.map(([name, provider, rows = provider.records], i) => (
+          <button key={name} aria-pressed={selected === i} onClick={() => select(i)}>
+            <b>{name}</b>
+            <span>{rows.length}</span>
+          </button>
+        ))}
+      </div>
+      <div className="sourcePanel">
+        {financial && peak > 0 && (
+          <figure className="money">
+            <figcaption>Annual results · USD</figcaption>
+            {items.map((item, i) => (
+              <div key={item.name}>
+                <span>{item.name.replace(' · year ended ', ' · ').slice(0, -6)}</span>
+                <div>
+                  <i
+                    style={{
+                      width: (Math.abs(amounts[i]) / peak) * 100 + '%',
+                      background: amounts[i] < 0 ? '#e47679' : undefined,
+                    }}
+                  />
+                </div>
+                <b>
+                  {new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(
+                    amounts[i],
+                  )}
+                </b>
+              </div>
+            ))}
+          </figure>
+        )}
+        <Sources key={heading} heading={heading} source={source} records={items} />
+      </div>
+    </div>
   );
 }
 
@@ -283,19 +339,18 @@ function Brief({ data, job, reset }) {
               </p>
             )}
           </section>
-          <div className="grid gap-5 md:grid-cols-2 items-start">
-            <Sources heading="Business and products" source={sources.overview} />
-            <Sources
-              heading="Public projects and technology"
-              source={sources.projects}
-              records={preparation.projects}
+          <div className="space-y-6">
+            <EvidenceExplorer
+              groups={[
+                ['Business and products', sources.overview],
+                ['Public projects and technology', sources.projects, preparation.projects],
+                ['Annual financial record', sources.financials],
+                ['Reported developments', sources.news, news('news')],
+                ['Other public openings', sources.openings],
+                ['Reported hiring activity', sources.news, news('hiring')],
+                ['Potential risks to investigate', sources.news, news('risk')],
+              ]}
             />
-            <Sources heading="Reported developments" source={sources.news} records={news('news')} />
-            {sources.openings && <Sources heading="Other public openings" source={sources.openings} />}
-
-            <Sources heading="Annual financial record" source={sources.financials} />
-            <Sources heading="Reported hiring activity" source={sources.news} records={news('hiring')} />
-            <Sources heading="Potential risks to investigate" source={sources.news} records={news('risk')} />
             {workplace.length > 0 && (
               <section className={box}>
                 <h3 className="font-semibold text-lg">Workplace and hiring research</h3>
@@ -399,8 +454,8 @@ export default function Company() {
   }
   return (
     <div className="bg-slate-950 min-h-screen text-white">
-      <main className="mx-auto max-w-6xl px-4 sm:px-8 py-6 pb-20">
-        <nav className="flex items-center justify-between mb-10 text-sm">
+      <main className="mx-auto max-w-6xl px-4 sm:px-8 pb-20">
+        <nav className="siteBar flex items-center justify-between mb-8 text-sm">
           <Brand />
           <Theme />
           <Link to={signedIn ? '/dashboard' : '/login'} className="text-teal-300">

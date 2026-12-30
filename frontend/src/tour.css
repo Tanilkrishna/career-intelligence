@@ -1,15 +1,25 @@
-.account {
+.authPage {
   min-height: 100svh;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 20px;
-  padding: 28px 16px;
-  background: radial-gradient(ellipse at 25% 65%, #7464fd21, transparent 56%), var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding-bottom: 28px;
+  background:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--paper) 88%, transparent),
+      color-mix(in srgb, var(--paper) 58%, transparent)
+    ),
+    url(/tour/skyline.jpg) center/cover;
+}
+.authPage .split {
+  margin-block: auto;
+  box-shadow: 0 32px 90px #07072542;
 }
 .accountHead,
-.account .split {
-  width: min(100%, 920px);
+.authPage .split {
+  width: min(100% - 32px, 920px);
 }
 .accountHead {
   display: flex;
@@ -389,14 +399,11 @@ main .briefHero :is(h1, p) {
   text-decoration: line-through;
 }
 @media (max-width: 800px) {
-  .account {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: 16px;
+  .authPage {
+    gap: 16px;
   }
   .accountHead,
-  .account .split,
+  .authPage .split,
   .research {
     max-width: 550px;
     margin-inline: auto;
@@ -462,5 +469,191 @@ main .briefHero :is(h1, p) {
 @media (prefers-reduced-motion: reduce) {
   .photos {
     transition: none;
+  }
+}
+
+.siteBar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  width: 100%;
+  background: color-mix(in srgb, var(--paper) 91%, transparent);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.siteBar,
+.siteBar > .shell,
+.accountHead {
+  min-height: 68px;
+}
+.accountHead {
+  margin: auto;
+}
+.siteBar > .shell {
+  min-height: 72px;
+}
+#steps,
+#privacy,
+#intro,
+.briefHero {
+  scroll-margin-top: 76px;
+}
+.landing .walkthrough {
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  gap: clamp(16px, 4vw, 64px);
+}
+.walkthrough .walkStep {
+  border-radius: 0;
+  border: 0;
+  border-left: 3px solid var(--line);
+}
+.walkthrough .walkStep[aria-pressed='true'],
+.walkthrough .walkStep:hover {
+  border-color: var(--accent);
+  background: linear-gradient(90deg, var(--wash), transparent);
+}
+.walkthrough .walkStep[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.controls button:hover {
+  outline: 1px solid #fff;
+}
+.controls button:nth-child(4) {
+  background: #eef2ff;
+  color: #171731;
+}
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.sourceMenu {
+  display: grid;
+  position: sticky;
+  top: 92px;
+}
+.sourceMenu button,
+.moreSources {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+}
+.sourceMenu button b {
+  font-weight: 550;
+}
+.sourceMenu span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sourceMenu button[aria-pressed='true'],
+.sourceMenu button:hover,
+.moreSources {
+  color: var(--accent);
+  background: var(--wash);
+  border-radius: 10px;
+  border-color: transparent;
+}
+.moreSources {
+  margin-top: 20px;
+}
+.sourcePanel {
+  min-width: 0;
+}
+main .sourcePanel section.rounded-2xl {
+  padding: 4px 0;
+  border: none;
+  background: none;
+}
+.sourcePanel article {
+  padding-left: 18px;
+  position: relative;
+}
+.sourcePanel article:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 21px;
+  background: var(--accent);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.money {
+  padding: 22px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+}
+.money figcaption {
+  font-weight: 650;
+  margin-bottom: 16px;
+}
+.money > div {
+  display: grid;
+  grid-template-columns: 132px 1fr 68px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  margin-top: 12px;
+}
+.money > div > div {
+  background: var(--wash);
+  border-radius: 6px;
+}
+.money i {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #6751ed, #46ceb9);
+}
+.money b {
+  text-align: right;
+}
+@media (max-width: 740px) {
+  .explorer {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .sourceMenu {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+  }
+  .sourceMenu button {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .money {
+    padding: 14px;
+  }
+  .money > div {
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  .money > div > div {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 380px) {
+  .siteBar .ci-brand {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .siteBar .navActions {
+    gap: 5px;
   }
 }

@@ -29,36 +29,29 @@ export default function Tour({ steps, hiring }) {
   const slides = steps || (hiring ? hiringGuide : guide);
   const [index, setIndex] = useState(0);
   const [paused, pause] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [hover, setHover] = useState(false);
   useEffect(() => {
-    if (paused || hover) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % slides.length), 6500);
+    if (paused) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % slides.length), 1500);
     return () => clearInterval(timer);
-  }, [paused, hover, slides.length]);
+  }, [paused, slides.length]);
   const choose = (i) => {
     pause(true);
     setIndex((i + slides.length) % slides.length);
   };
   const [Icon, title, body] = slides[index];
   const image = (
-    <aside
-      className="scene"
-      aria-label="Product tour"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={(e) => {
-        if (e.target.matches(':focus-visible')) pause(true);
-      }}
-    >
+    <aside className="scene" aria-label="Product tour">
       <div className="photos" style={{ transform: 'translateX(-' + index * 100 + '%)' }}>
         {images.map((id) => (
           <img key={id} alt="" src={'/tour/' + id + '.jpg'} />
         ))}
       </div>
       <div className="sceneContent">
-        <div className="sceneTag">
-          <Icon size={17} /> {steps ? 'How it works' : 'Career guide'} &nbsp; 0{index + 1} / 03
-        </div>
+        {steps && (
+          <div className="sceneTag">
+            <Icon size={17} /> How it works &nbsp; 0{index + 1} / 03
+          </div>
+        )}
         <div className="caption" key={title}>
           <strong>{title}</strong>
           {!steps && <p>{body}</p>}
