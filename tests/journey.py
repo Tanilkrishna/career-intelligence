@@ -18,6 +18,8 @@ with sync_playwright() as pw:
         try:
             page.goto(root+'/register')
             page.locator('input[type=email]').fill(uuid4().hex+'@example.org')
+            page.locator('[name=fullName]').fill('Alex Lane')
+            page.locator('[name=stage]').select_option('Student')
             page.locator('input[type=password]').fill('Aa!'+uuid4().hex)
             page.locator('button[type=submit]').click()
             for label in ('Frontend Engineer','Continue to Stack','Frontend (React)','Continue to Experience','Beginner','Final Step','30 min/day','Start Your Journey'):

@@ -1,107 +1,224 @@
 import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import apiClient from '../services/api/client';
-import { useToast } from '../components/ToastProvider';
-import { Target, Loader2, ArrowRight } from 'lucide-react';
+import api from '../services/api/client';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import Tour from '../Tour';
 
-const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+export default function Login({ register = false }) {
   const navigate = useNavigate();
-  const hiring = new URLSearchParams(location.search).get('intent') === 'hiring';
-  const toast = useToast();
-
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('logout')) {
-      toast.success("Logged out successfully");
-      // Clear the param from URL
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, [toast]);
-
-  const handleLogin = async (e) => {
+  const params = new URLSearchParams(location.search);
+  const hiring = params.get('intent') === 'hiring';
+  const social = params.get('social');
+  const pending = social === 'pending';
+  const mode = register ? 'register' : 'login';
+  const intent = hiring ? '?intent=hiring' : '';
+  const duplicate = 'Already registered. Sign in using your original method.';
+  const [message, setMessage] = useState(
+    social === 'duplicate'
+      ? duplicate
+      : social === 'failed'
+        ? 'Could not verify your account. Allow access to a verified email and retry.'
+        : params.has('access')
+          ? 'Account access changed. Sign in again.'
+          : params.has('logout')
+            ? 'Logged out successfully'
+            : '',
+  );
+  const [providers, setProviders] = useState(null);
+  const [verified, setVerified] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, reveal] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (pending)
+      api
+        .get('/auth/social/pending')
+        .then(({ data }) => {
+          if (data.mode !== mode) throw Error();
+          if (active) setVerified(data.email);
+        })
+        .catch(() => {
+          if (active) setMessage('Session expired. Start again.');
+        });
+    else
+      api
+        .get('/auth/social')
+        .then(({ data }) => {
+          if (active) setProviders(Array.isArray(data) ? data : []);
+        })
+        .catch(() => {
+          if (active) setProviders([]);
+        });
+    return () => {
+      active = false;
+    };
+  }, [pending, mode]);
+  function start(name) {
+    const key = name.toLowerCase();
+    if (!providers?.includes(key))
+      return setMessage(name + ' sign-in is unavailable here. You can still use email.');
+    location.assign(
+      api.defaults.baseURL + '/auth/social/' + key + '/start?mode=' + mode + (hiring ? '&intent=hiring' : ''),
+    );
+  }
+  async function submit(e) {
     e.preventDefault();
-    setLoading(true);
-
+    setBusy(true);
+    const body = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      const res = await apiClient.post('/auth/login', { email, password });
-      const { accessToken, user } = res.data.data;
-      
+      const res = await api.post(pending ? '/auth/social/finish' : '/auth/' + mode, body);
+      const { user, accessToken } = res.data.data;
       localStorage.setItem('token', accessToken);
       localStorage.setItem('user', JSON.stringify(user));
-
-      toast.success("Login successful ✅");
-      navigate(user.accessRole === 'admin' ? '/admin' : user.accessRole === 'recruiter' ? '/recruiter' : hiring ? '/access' : readDraft() ? '/dashboard/gaps' : '/dashboard');
+      navigate(
+        user.accessRole === 'admin'
+          ? '/admin'
+          : user.accessRole === 'recruiter'
+            ? '/recruiter'
+            : hiring
+              ? '/access'
+              : readDraft()
+                ? '/dashboard/gaps'
+                : '/dashboard',
+        { replace: true },
+      );
     } catch (err) {
-      const message = err.response?.data?.message || 'Failed to login';
-      toast.error(message);
+      const info = err.response?.data?.message;
+      setMessage(
+        info === 'User already exists'
+          ? duplicate
+          : err.response?.status === 410
+            ? 'Session expired. Start again.'
+            : info || 'Unable to continue. Please try again.',
+      );
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
-
+  }
   return (
-    <div className="auth-screen min-h-screen bg-gray-950 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md flex items-center justify-between mb-6"><Brand/><Theme/></div>
-      <div className="max-w-md w-full bg-gray-900 border border-gray-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-bl-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-500/10 rounded-tr-full blur-3xl"></div>
-        
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="bg-gradient-to-tr from-blue-600 to-indigo-600 p-3 rounded-2xl mb-6 shadow-lg shadow-blue-900/20">
-            <Target className="text-white" size={32} />
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Welcome Back</h1>
-          <p className="text-gray-400 mb-8 text-center">{hiring ? 'Sign in to request recruiter access.' : 'Sign in to your Career Intelligence workspace.'}</p>
-
-          {location.search.includes('access=changed') && <p role="status" className="text-teal-200">Account access changed. Sign in again.</p>}
-          <form onSubmit={handleLogin} className="w-full space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1" htmlFor="Email">Email</label>
-              <input
-                id="Email" type="email"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-800 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors"
-                placeholder="you@example.com"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1" htmlFor="Password">Password</label>
-              <input
-                id="Password" type="password"
-                required
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-800 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors"
-                placeholder="••••••••"
-              />
-            </div>
-
-            {/* Removed inline error for toasts */}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl flex items-center justify-center space-x-2 shadow-lg shadow-blue-900/20 transition-all disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : <span>Sign In</span>}
-              {!loading && <ArrowRight size={18} />}
+    <main className="account">
+      <div className="accountHead">
+        <Brand />
+        <Theme />
+      </div>
+      <div className="split">
+        <Tour hiring={hiring} />
+        <div className="credentials">
+          <h1>{register ? (pending ? 'Complete your profile' : 'Create Account') : 'Welcome Back'}</h1>
+          <p>
+            {hiring
+              ? 'Recruiter access requires approval.'
+              : register
+                ? 'Tell us a little about yourself.'
+                : 'Pick up where you left off.'}
+          </p>
+          {!pending && (
+            <>
+              <div className="providers">
+                {['Google', 'LinkedIn', 'GitHub'].map((name) => (
+                  <button
+                    key={name}
+                    disabled={!providers?.includes(name.toLowerCase())}
+                    title={
+                      providers?.includes(name.toLowerCase()) ? name : name + ' sign-in is not configured'
+                    }
+                    onClick={() => start(name)}
+                  >
+                    <img src={'/tour/' + name.toLowerCase() + '.svg'} alt="" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="or">
+                {providers?.length ? 'or use email' : 'Email sign-in only in this environment'}
+              </div>
+            </>
+          )}
+          {message && <p role="alert">{message}</p>}
+          <form onSubmit={submit}>
+            {register && (
+              <>
+                <label>
+                  Full name
+                  <input
+                    required
+                    name="fullName"
+                    autoComplete="name"
+                    maxLength={90}
+                    pattern=".*\S.*"
+                    placeholder="Your name"
+                  />
+                </label>
+                <label>
+                  Career stage
+                  <select name="stage" required defaultValue={hiring ? 'Recruiter' : ''}>
+                    <option disabled value="">
+                      Choose your current stage
+                    </option>
+                    {['Student', 'Job seeker', 'Working professional', 'Recruiter'].map((stage) => (
+                      <option key={stage}>{stage}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {pending ? (
+              <p>{verified}</p>
+            ) : (
+              <>
+                <label>
+                  Email
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </label>
+                <label>
+                  Password
+                  <span className="password">
+                    <input
+                      name="password"
+                      type={show ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      placeholder={register ? 'At least 6 characters' : 'Your password'}
+                      autoComplete={register ? 'new-password' : 'current-password'}
+                    />
+                    <button
+                      type="button"
+                      aria-label={show ? 'Hide password' : 'Show password'}
+                      onClick={() => reveal(!show)}
+                    >
+                      {show ? <EyeOff /> : <Eye />}
+                    </button>
+                  </span>
+                </label>
+              </>
+            )}
+            <button type="submit" disabled={busy || (pending && !verified)}>
+              {busy ? 'Please wait…' : register ? 'Create Account' : 'Sign In'} <ArrowRight size={17} />
             </button>
           </form>
-
-          <p className="text-gray-500 text-sm mt-8">
-            Don't have an account? <Link to={hiring?'/register?intent=hiring':'/register'} className="text-blue-400 hover:text-blue-300 font-medium transition-colors">Register here</Link>
+          <p>
+            {pending ? (
+              <Link to={'/' + mode + intent}>Start again</Link>
+            ) : register ? (
+              <>
+                Already registered? <Link to={'/login' + intent}>Sign in here</Link>
+              </>
+            ) : (
+              <>
+                New here? <Link to={'/register' + intent}>Register here</Link>
+              </>
+            )}
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
-};
-
-export default Login;
+}

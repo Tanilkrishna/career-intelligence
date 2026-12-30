@@ -5,7 +5,7 @@ const { z } = require('zod');
 const AppError = require('../../core/AppError');
 
 const authSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(6)
 });
 
@@ -26,14 +26,20 @@ const setRefreshCookie = (res, token) => {
   res.cookie('refreshToken', token, cookieOptions);
 };
 
+exports.setRefreshCookie = setRefreshCookie;
+exports.profile = z.object({
+  fullName:z.string().trim().min(1).max(90),
+  stage:z.enum(['Student','Job seeker','Working professional','Recruiter'])
+});
+
 exports.register = catchAsync(async (req, res) => {
-  const parsed = authSchema.safeParse(req.body);
+  const parsed = authSchema.merge(exports.profile.partial()).safeParse(req.body);
   if (!parsed.success) {
     throw new AppError('Invalid email or password format', 400);
   }
 
   const { email, password } = parsed.data;
-  const { user, accessToken, refreshToken } = await authService.register(email, password);
+  const { user, accessToken, refreshToken } = await authService.register(email, password, exports.profile.partial().parse(parsed.data));
 
   setRefreshCookie(res, refreshToken);
 
@@ -48,7 +54,6 @@ exports.login = catchAsync(async (req, res) => {
 
   const { email, password } = parsed.data;
   
-  console.log(`[Login] Attempting login for: ${email}`);
   
   const { user, accessToken, refreshToken } = await authService.login(email, password);
 

@@ -19,6 +19,9 @@ with sync_playwright() as pw:
     def sign(path):
         page.goto(root+path)
         page.locator('input[type=email]').fill(email)
+        if path == '/register':
+            page.locator('[name=fullName]').fill('Alex Lane')
+            page.locator('[name=stage]').select_option('Student')
         page.locator('input[type=password]').fill(password)
         page.locator('button[type=submit]').click()
     sign('/register')

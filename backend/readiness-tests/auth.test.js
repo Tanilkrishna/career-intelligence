@@ -102,9 +102,7 @@ describe('GET /api/v1/users/me', () => {
 
     const token = registerRes.body.data.accessToken;
 
-    const res = await request(app)
-      .get('/api/v1/users/me')
-      .set('Authorization', `Bearer ${token}`);
+    const res = await request(app).get('/api/v1/users/me').set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveProperty('email', 'me@example.com');
@@ -118,10 +116,82 @@ describe('GET /api/v1/users/me', () => {
   });
 
   it('rejects request with invalid token', async () => {
-    const res = await request(app)
-      .get('/api/v1/users/me')
-      .set('Authorization', 'Bearer invalid-token');
+    const res = await request(app).get('/api/v1/users/me').set('Authorization', 'Bearer invalid-token');
 
     expect(res.status).toBe(401);
   });
+});
+
+describe('social accounts', () => {
+  const path = '/api/v1/auth/social';
+  const details = { fullName: 'Ada Lane', stage: 'Student', accessRole: 'admin' };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  it.each(['google', 'github', 'linkedin'])(
+    'binds %s to a verified, single-use profile',
+    async (provider) => {
+      vi.stubEnv('OAUTH_API_URL', 'https://test.example/api/v1');
+      vi.stubEnv('FRONTEND_URL', 'https://test.example');
+      vi.stubEnv('OAUTH_' + provider.toUpperCase() + '_ID', 'example');
+      vi.stubEnv('OAUTH_' + provider.toUpperCase() + '_SECRET', 'example');
+      let verified = true;
+      let email = 'Ada@example.com';
+      vi.stubGlobal('fetch', async (url) =>
+        Response.json(
+          url.endsWith('/emails')
+            ? [{ primary: true, email, verified }]
+            : { access_token: 'test', email, email_verified: verified, id: 123, sub: '123' },
+        ),
+      );
+      const browser = request.agent(app);
+      async function authorize(mode) {
+        const start = await browser.get(path + '/' + provider + '/start?mode=' + mode).expect(302);
+        const state = new URL(start.headers.location).searchParams.get('state');
+        const callback = path + '/' + provider + '/callback?code=test&state=' + state;
+        await request(app).get(callback).expect(400);
+        const result = await browser.get(callback).expect(302);
+        await browser.get(callback).expect(400);
+        return result.headers.location;
+      }
+      await browser
+        .post('/api/v1/auth/register')
+        .send({ email: 'other@example.org', password: 'password' })
+        .expect(201);
+      email = 'OTHER@example.org';
+      expect(await authorize('register')).toContain('duplicate');
+      expect(await authorize('login')).toContain('duplicate');
+      await browser
+        .post(path + '/finish')
+        .send(details)
+        .expect(410);
+      email = 'Ada@example.com';
+      verified = false;
+      expect(await authorize('register')).toContain('failed');
+      verified = true;
+      expect(await authorize('register')).toContain('register?social=pending');
+      const first = await browser
+        .post(path + '/finish')
+        .send(details)
+        .expect(200);
+      expect(first.body.data.user).toMatchObject({
+        email: email.toLowerCase(),
+        accessRole: 'candidate',
+        stage: 'Student',
+      });
+      await browser
+        .post(path + '/finish')
+        .send(details)
+        .expect(410);
+      expect(await authorize('register')).toContain('duplicate');
+      expect(await authorize('login')).toContain('login?social=pending');
+      const login = await browser
+        .post(path + '/finish')
+        .send({})
+        .expect(200);
+      expect(login.body.data.user.id).toBe(first.body.data.user.id);
+      await browser.post('/api/v1/auth/register').send({ email, password: 'password' }).expect(400);
+    },
+  );
 });

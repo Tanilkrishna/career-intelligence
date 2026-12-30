@@ -123,13 +123,13 @@ const cookieParser = require('cookie-parser');
 
 // Logging middleware for debugging CORS/Preflight issues
 app.use((req, res, next) => {
-  console.log(`[DEBUG] ${req.method} ${req.url} - Origin: ${req.headers.origin || 'No Origin'}`);
+  console.log(`[DEBUG] ${req.method} ${req.path} - Origin: ${req.headers.origin || 'No Origin'}`);
   next();
 });
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(morgan('dev')); // HTTP logging
+app.use(morgan(":method :status :response-time ms")); // HTTP logging
 
 
 // API Versioning and Health Check

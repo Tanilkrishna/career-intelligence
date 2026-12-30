@@ -1,3 +1,4 @@
+import Tour from './Tour';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
@@ -68,8 +69,7 @@ export default function App() {
       <section id="steps"><div className="shell">
         <span className="micro"><Compass size={17}/> How it works</span>
         <h2>{hiring?'From a job description to a focused interview.':'From a job description to a learning plan.'}</h2>
-        <div className="steps">{(hiring?recruiterSteps:studentSteps).map(([Icon,title,body],i)=><article key={title}>
-          <div className="row"><Icon size={24}/><span>0{i+1}</span></div><h3>{title}</h3><p>{body}</p></article>)}</div>
+        <Tour steps={hiring?recruiterSteps:studentSteps}/>
       </div></section>
       <section id="privacy" className="shell"><ShieldCheck size={32}/><div><h2>Students control what they share.</h2>
         <p>A project snapshot goes only to the inviting recruiter. Sharing expires 30 days after the invitation and can be withdrawn earlier. Code matches alone cannot establish authorship or predict hiring outcomes.</p></div>
