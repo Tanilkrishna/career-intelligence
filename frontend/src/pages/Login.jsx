@@ -55,6 +55,9 @@ export default function Login({ register = false }) {
       active = false;
     };
   }, [pending, mode]);
+  const available = ['Google', 'LinkedIn', 'GitHub'].filter((name) =>
+    providers?.includes(name.toLowerCase()),
+  );
   function start(name) {
     const key = name.toLowerCase();
     if (!providers?.includes(key))
@@ -116,26 +119,17 @@ export default function Login({ register = false }) {
                 ? 'Tell us a little about yourself.'
                 : 'Pick up where you left off.'}
           </p>
-          {!pending && (
+          {!pending && available.length > 0 && (
             <>
               <div className="providers">
-                {['Google', 'LinkedIn', 'GitHub'].map((name) => (
-                  <button
-                    key={name}
-                    disabled={!providers?.includes(name.toLowerCase())}
-                    title={
-                      providers?.includes(name.toLowerCase()) ? name : name + ' sign-in is not configured'
-                    }
-                    onClick={() => start(name)}
-                  >
+                {available.map((name) => (
+                  <button key={name} type="button" onClick={() => start(name)}>
                     <img src={'/tour/' + name.toLowerCase() + '.svg'} alt="" />
                     {name}
                   </button>
                 ))}
               </div>
-              <div className="or">
-                {providers?.length ? 'or use email' : 'Email sign-in only in this environment'}
-              </div>
+              <div className="or">or use email</div>
             </>
           )}
           {message && <p role="alert">{message}</p>}

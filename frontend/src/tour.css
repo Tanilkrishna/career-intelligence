@@ -657,3 +657,8 @@ main .sourcePanel section.rounded-2xl {
     gap: 5px;
   }
 }
+
+.credentials input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
