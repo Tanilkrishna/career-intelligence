@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { resetUser } from '../posthog';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
@@ -42,6 +43,7 @@ apiClient.interceptors.response.use(
         // Refresh failed (e.g., refresh token expired) -> force logout
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        resetUser();
         window.location.href = '/login';
         return Promise.reject(refreshError);
       }

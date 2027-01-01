@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import posthog from 'posthog-js';
 import apiClient from '../services/api/client';
 import { Sparkles, ArrowRight, Loader2, Target, Briefcase } from 'lucide-react';
 
@@ -112,7 +113,16 @@ const Recommendations = () => {
                 </div>
               </div>
 
-              <button className="mt-6 w-full py-3 bg-gray-700 hover:bg-indigo-600 text-white font-semibold rounded-xl flex items-center justify-center space-x-2 transition-all active:scale-95 shadow-lg shadow-black/20">
+              <button
+                onClick={() => posthog.capture('recommendation_engaged', {
+                  project_title: rec.title,
+                  difficulty: rec.difficulty,
+                  recommendation_type: rec.recommendationType,
+                  impact_score: rec.impactScore,
+                  predicted_gain: rec.predictedGain,
+                  position: index + 1
+                })}
+                className="mt-6 w-full py-3 bg-gray-700 hover:bg-indigo-600 text-white font-semibold rounded-xl flex items-center justify-center space-x-2 transition-all active:scale-95 shadow-lg shadow-black/20">
                 <span>Engage Project</span>
                 <ArrowRight size={18} />
               </button>
