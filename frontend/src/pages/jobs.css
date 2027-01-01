@@ -1,0 +1,306 @@
+.jobSearch {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  padding-bottom: 70px;
+}
+.jobWrap {
+  max-width: 1120px;
+  width: 92%;
+  margin: auto;
+}
+.jobBar,
+.jobLinks,
+.jobSearch button,
+.jobSearch a,
+.jobKicker,
+.jobInputs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jobBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.jobSearch header .jobWrap {
+  min-height: 68px;
+  flex-wrap: nowrap;
+}
+.jobSearch header .theme-switch {
+  margin-left: auto;
+}
+.jobSearch main {
+  font-size: 14px;
+}
+.jobSearch main :is(button, a) {
+  font-weight: 600;
+  color: var(--accent);
+  justify-content: center;
+  min-height: 36px;
+}
+.jobSearch main :is(button, a):hover {
+  text-decoration: underline;
+}
+.jobHero {
+  background:
+    radial-gradient(circle at 80% 65%, #8073ee77, transparent 45%),
+    linear-gradient(105deg, #171641 15%, #373080de 65%, #1209348a),
+    url('/tour/skyline.jpg') center 52% / cover;
+  padding: clamp(23px, 4vw, 44px);
+  border-radius: 24px;
+  margin: 24px 0;
+  color: white;
+}
+.jobKicker {
+  color: #83efda;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.jobHero h1 {
+  font-size: clamp(32px, 4vw, 50px);
+  font-weight: 730;
+  letter-spacing: -0.055em;
+  line-height: 1.18;
+  margin: 12px 0;
+}
+.jobSearch main .jobLight {
+  border-radius: 12px;
+  background: white;
+  color: #231c71;
+  padding: 12px 17px;
+}
+.jobInputs,
+.jobImport form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.4fr 1fr 0.8fr;
+  margin: 22px 0 14px;
+}
+.jobInputs label,
+.jobInputs select,
+.jobImport :is(input, textarea) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+.jobInputs input {
+  background: transparent;
+  min-width: 0;
+  width: 100%;
+  outline: none;
+  color: var(--ink);
+}
+.jobInputs label:focus-within {
+  outline: 3px solid #8fe7da;
+}
+.jobInputs label svg {
+  color: var(--accent);
+  flex: none;
+  width: 19px;
+}
+.jobSearch input::placeholder {
+  color: var(--muted);
+}
+.jobHero small {
+  color: #eeeaff;
+  font-size: 13px;
+}
+.jobSearch .jobTools {
+  scroll-margin-top: 80px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.jobTabs {
+  gap: 4px;
+  justify-content: start;
+}
+.jobSearch .jobTabs button {
+  color: var(--muted);
+  border-radius: 9px;
+  padding: 8px 14px;
+}
+.jobSearch .jobTabs button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.jobSearch h2 {
+  font-size: 21px;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.jobInfo {
+  padding: 20px 0;
+  align-items: flex-start;
+}
+.jobSearch summary {
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+}
+.jobResults {
+  background: var(--surface);
+  border-radius: 18px;
+}
+.jobResults article {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.jobResults article:last-child {
+  border: 0;
+}
+.jobLogo {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #e5e2ff;
+  color: #43349c;
+  font-size: 22px;
+  font-weight: 720;
+  flex: none;
+}
+.jobResults article:nth-child(3n + 2) .jobLogo {
+  background: #c5f8ed;
+  color: #09635d;
+}
+.jobResults article:nth-child(3n) .jobLogo {
+  background: #ffe5d0;
+  color: #873d20;
+}
+.jobText {
+  flex: 1;
+  min-width: 0;
+}
+.jobText span,
+.jobText small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.jobText h3 {
+  font-weight: 690;
+  font-size: 19px;
+  margin: 5px 0;
+  letter-spacing: -0.025em;
+}
+.jobSearch p {
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.jobText details p {
+  white-space: pre-line;
+}
+.jobLinks {
+  gap: 18px;
+}
+.jobSearch main .jobPrimary {
+  border-radius: 10px;
+  padding: 11px 15px;
+  background: #5042cf;
+  color: white;
+  font-size: 14px;
+}
+.jobPages {
+  margin: 22px 0;
+}
+.jobSearch main button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.jobImport {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 24px;
+}
+.jobImport p,
+.jobImport small,
+.jobSearch [role='status'] {
+  display: block;
+  margin: 14px 0;
+}
+.jobImport small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.jobSearch main .jobImport p a,
+.jobSearch [role='status'] button {
+  display: inline;
+  text-decoration: underline;
+}
+.jobImport form {
+  grid-template-columns: 1fr 1fr;
+}
+.jobImport label {
+  min-width: 0;
+}
+.jobImport :is(input, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.jobImport input::file-selector-button {
+  background: var(--wash);
+  padding: 10px 15px;
+  margin-right: 10px;
+  border-radius: 8px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.jobImport details {
+  max-height: 180px;
+  overflow: auto;
+}
+@media (max-width: 825px) {
+  .jobInputs {
+    grid-template-columns: 1fr;
+  }
+  .jobResults article {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .jobLinks {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .jobImport form {
+    grid-template-columns: 1fr;
+  }
+  .jobInputs input,
+  .jobInputs select,
+  .jobImport input {
+    font-size: 16px;
+  }
+  .jobLogo {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    border-radius: 10px;
+  }
+  .jobResults article,
+  .jobImport {
+    padding: 16px;
+  }
+  .jobSearch .jobTabs button {
+    padding: 8px;
+  }
+  .jobSearch .jobPrimary {
+    padding: 10px;
+  }
+  .jobSearch .ci-brand {
+    font-size: 15px;
+  }
+}

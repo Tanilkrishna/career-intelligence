@@ -1,7 +1,7 @@
 import Tour from '../Tour';
 import { Brand, Theme } from '../Experience';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, LoaderCircle } from 'lucide-react';
 import api from '../services/api/client';
 
@@ -415,7 +415,8 @@ function Brief({ data, job, reset }) {
 }
 
 export default function Company() {
-  const [input, setInput] = useState('');
+  const listing = useLocation().state?.listing;
+  const [input, setInput] = useState(typeof listing==='string'?listing.slice(0,15000):'');
   const [job, setJob] = useState(null);
   const [choices, setChoices] = useState(null);
   const [data, setData] = useState(null);

@@ -52,6 +52,7 @@ const DashboardLayout = () => {
     { icon: Briefcase, label: 'Hiring & access', path: '/access' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
     { icon: Target, label: 'Readiness', path: '/dashboard/readiness' },
+    { icon: Briefcase, label: 'Find jobs', path: '/jobs' },
     { icon: Target, label: 'Job match', path: '/dashboard/gaps' },
     { icon: Briefcase, label: 'Recommendations', path: '/dashboard/recommendations' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },

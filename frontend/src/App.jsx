@@ -46,7 +46,7 @@ export default function App() {
   const destination = user ? '/access' : '/register?intent=hiring';
   const choose = value => {set(value); milestone(value?'recruiter_view':'student_view');};
   return <div className="landing"><a className="skip" href="#intro">Skip to content</a>
-    <header className="siteBar"><div className="shell row"><Brand/><nav><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
+    <header className="siteBar"><div className="shell row"><Brand/><nav><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
       <div className="row navActions"><Theme/><Link className="pill outline" to={user?'/dashboard':'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
     </div></header>
     <main id="intro">
@@ -62,6 +62,7 @@ export default function App() {
             {hiring ? user?.accessRole==='recruiter'?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
             {!hiring && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
           </div>
+          {!hiring && <Link className="mobileJobs" to="/jobs">Find jobs <ArrowRight size={16}/></Link>}
           <p className="aside"><LockKeyhole size={15}/>{hiring?'Verified recruiters only. Private interview guides.':'Start without an account or GitHub connection.'}</p>
         </div>
         <Preview key={String(hiring)} hiring={hiring}/>

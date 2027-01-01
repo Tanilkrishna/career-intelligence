@@ -7,6 +7,7 @@ const { prepare } = require('./preparation');
 const AppError = require('../../core/AppError');
 
 const router = Router();
+const { listings } = require('./listings');
 const text = z.string().trim().min(3).max(15000);
 const company = z.string().trim().min(1).max(85).regex(/^[\p{L}\p{N} .,'’&()+-]+$/u)
   .refine(s => normalize(s).length > 0);
@@ -21,6 +22,8 @@ function valid(schema, data) {
   if (!parsed.success) throw new AppError('Check the company name, public role fields and job description (3–15,000 characters).', 400);
   return parsed.data;
 }
+
+router.get('/listings', async (req, res) => res.json(await listings()));
 
 router.post('/extract', async (req, res) => {
   const input = valid(text, req.body?.text);

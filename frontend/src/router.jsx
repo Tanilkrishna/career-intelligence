@@ -4,6 +4,7 @@ import App from './App';
 import api from './services/api/client';
 const Hiring = React.lazy(() => import('./pages/Hiring'));
 
+const Jobs = React.lazy(() => import('./pages/Jobs'));
 const Company = React.lazy(() => import('./pages/Company'));
 const Readiness = React.lazy(() => import('./pages/Readiness'));
 const Privacy = React.lazy(() => import('./pages/Privacy'));
@@ -27,6 +28,7 @@ const ProtectedRoute = ({ children, role = "candidate" }) => {
 };
 
 const router = createBrowserRouter([
+  {path:'/jobs',element:<Jobs/>},
   { path: '/admin', element: <ProtectedRoute role="admin"><Hiring mode="admin" /></ProtectedRoute> },
   { path: '/recruiter', element: <ProtectedRoute role="recruiter"><Hiring mode="workspace" /></ProtectedRoute> },
   { path: '/access', element: <ProtectedRoute><Hiring mode="candidate" /></ProtectedRoute> },
