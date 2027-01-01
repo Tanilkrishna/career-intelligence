@@ -18,7 +18,7 @@ const sendErrorProd = (err, res) => {
     });
   } else {
     // Programming or other unknown error: don't leak error details
-    console.error('ERROR 💥', err);
+    console.error('Request failed', err.name, err.code);
     res.status(500).json({
       status: 'error',
       message: 'Something went very wrong!'
@@ -27,7 +27,9 @@ const sendErrorProd = (err, res) => {
 };
 
 module.exports = (err, req, res, next) => {
-  if (err.name === 'ZodError' && Array.isArray(err.issues)) {
+  if (err.type === 'entity.parse.failed') err = new AppError('Invalid JSON', 400);
+  else if (err.type === 'entity.too.large') err = new AppError('Request too large', 413);
+  else if (err.name === 'ZodError' && Array.isArray(err.issues)) {
     const messages = err.issues.map(issue => [issue.path.join('.'), issue.message].filter(Boolean).join(': '));
     err = new AppError(`Validation failed. ${messages.join('. ')}`, 400);
   } else if (err.name === 'ValidationError' && err.errors) {

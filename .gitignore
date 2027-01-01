@@ -6,3 +6,8 @@ build/
 *.log
 .tempmediaStorage/
 backend/scratch/
+
+.env.*
+!.env.example
+*.pem
+*.key

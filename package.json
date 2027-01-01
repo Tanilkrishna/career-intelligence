@@ -7,7 +7,11 @@
     "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
     "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend && npm run model --prefix backend",
     "test": "npm test --prefix backend",
-    "build": "npm run build --prefix frontend"
+    "build": "npm run build --prefix frontend",
+    "release": "node scripts/release.cjs",
+    "start": "NODE_ENV=production SERVE_UI=1 node backend/src/server.js",
+    "smoke": "node backend/scripts/smoke-production.js",
+    "preflight": "NODE_ENV=production node backend/scripts/preflight.js"
   },
   "keywords": [],
   "author": "",

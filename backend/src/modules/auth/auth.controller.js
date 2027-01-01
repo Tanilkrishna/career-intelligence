@@ -14,15 +14,12 @@ const setRefreshCookie = (res, token) => {
   
   const cookieOptions = {
     httpOnly: true,
-    secure: isProd, // Must be true in production for SameSite: none
-    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+    sameSite: 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: '/', // Ensure it's available for all routes
   };
 
-  // Log cookie setting for debugging (non-sensitive part)
-  console.log(`[Cookie] Setting refreshToken. Prod: ${isProd}, Secure: ${cookieOptions.secure}, SameSite: ${cookieOptions.sameSite}`);
-  
   res.cookie('refreshToken', token, cookieOptions);
 };
 
@@ -75,7 +72,7 @@ exports.logout = catchAsync(async (req, res) => {
   res.cookie('refreshToken', 'logout', {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: 'lax',
     expires: new Date(Date.now() + 5 * 1000) // expires immediately
   });
 

@@ -29,3 +29,9 @@ exports.start = async () => {
   if (!timer) timer = setInterval(tick, 2000);
 };
 exports.ready = () => Boolean(timer);
+
+exports.stop = async () => {
+  clearInterval(timer);
+  timer = null;
+  while (claiming || running) await new Promise(resolve => setTimeout(resolve, 100));
+};

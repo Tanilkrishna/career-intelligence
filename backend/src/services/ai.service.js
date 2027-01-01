@@ -65,7 +65,7 @@ Generate JSON:
         impactSummary: enrichedData.whyThisProject || baseProject.impactSummary
       };
     } catch (error) {
-      console.error(`[AI Service] Enrichment failed:`, error.response?.data || error.message);
+      console.error(`[AI Service] Enrichment failed:`, error.response?.status || error.code || error.name);
       return baseProject;
     }
   }
@@ -121,7 +121,7 @@ Goal: Help the user think and implement on their own to close their career gaps.
 
       return response.data.choices[0].message.content;
     } catch (error) {
-      console.error(`[AI Service] Mentor help failed:`, error.response?.data || error.message);
+      console.error(`[AI Service] Mentor help failed:`, error.response?.status || error.code || error.name);
       return "I'm having trouble connecting to the mentor brain. Try again in a moment.";
     }
   }

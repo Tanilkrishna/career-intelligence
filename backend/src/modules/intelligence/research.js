@@ -1,4 +1,4 @@
-const { load } = require('cheerio');
+const { plain, rssItems } = require('./markup');
 const { read, cached } = require('./http');
 const { extract } = require('../skills/jobMatch');
 
@@ -77,10 +77,9 @@ async function filings(company, ticker) {
 }
 
 function headlines(xml, company) {
-  const $ = load(xml, { xml: true });
   const seen = new Set();
-  return $('item').toArray().flatMap(item => {
-    const field = name => $(item).find(name).first().text().trim();
+  return rssItems(xml).flatMap(item => {
+    const field = name => (item[name] || '').trim();
     const text = field('title');
     const url = field('link');
     const date = Date.parse(field('pubDate'));
@@ -123,7 +122,7 @@ async function search(company, topic) {
   });
   return (data.web?.results || []).flatMap(r => {
     if (!/^https:\/\//i.test(r.url)) return [];
-    const text = load(r.title + ' — ' + (r.description || '')).text().slice(0, 430);
+    const text = plain(r.title + ' — ' + (r.description || '')).slice(0, 430);
     if (!normalize(text).includes(normalize(company))) return [];
     return [{ text, url: r.url, source: new URL(r.url).hostname, date: r.page_age,
       confidence: 'Search excerpt · unverified' }];

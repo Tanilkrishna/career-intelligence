@@ -1,5 +1,7 @@
 # Evidence review release
 
+For current PostgreSQL production checks use the [deployment runbook](deployment.md). The MongoDB exercises below cover legacy compatibility.
+
 Use career-intelligence as the student application. The platform repository maintains its existing assessments and role analysis separately. It does not share identities or data with this app. The two scores measure different things. A role scan describes code found in a sample. Platform skill coverage measures assessed levels against weighted requirements. Neither predicts a job offer.
 
 ## Student walkthrough

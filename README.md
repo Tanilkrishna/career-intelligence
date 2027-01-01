@@ -99,11 +99,11 @@ Job match creates a seven-day plan from recognized requirements. It prioritizes 
 
 ### Deployment checks
 
-Use Node 24. Run npm ci in backend and frontend separately. Configure NODE_ENV=production, MONGO_URI, FRONTEND_URL and JWT_SECRET on the API. Configure VITE_API_URL including /api/v1 before building the frontend. Run npm run build from frontend and serve dist with SPA fallback. Run npm start from backend. Probe GET /api/v1/ready for MongoDB connectivity. Production seeding skips the demo account. Check previously seeded databases for existing demo accounts before launch.
+See the [production release runbook](docs/deployment.md) for the single-origin Node.js service, required production settings, local rehearsal and rollback. Run `npm run release` in a clean build workspace. It does not deploy.
 
 ### Background scan recovery
 
-New analysis jobs are stored in MongoDB with a normalized public GitHub target. The worker starts after database initialization and index creation. The database account needs permission to create indexes. The readiness endpoint waits for worker initialization. Keep a consistent JWT_SECRET across restarts to preserve login sessions.
+New analysis jobs are stored in the configured database with a normalized public GitHub target. The worker starts after database initialization and index creation. PostgreSQL indexes are created by the schema migration. Legacy MongoDB installations create indexes at startup. The readiness endpoint waits for worker initialization. Keep a consistent JWT_SECRET across restarts to preserve login sessions.
 
 Each API process polls every two seconds and runs up to four scans concurrently. A partial unique index limits running jobs to one per account. Workers renew a 60-second claim every 20 seconds. After an interruption another worker can recover the job when that claim expires. Up to three scan attempts are allowed. Operational errors such as a missing repository end the job. Terminal jobs discard the stored target and lease details.
 

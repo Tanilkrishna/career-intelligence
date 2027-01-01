@@ -1,14 +1,7 @@
-const { load } = require('cheerio');
+const { plain } = require('./markup');
 const AppError = require('../../core/AppError');
 const { read } = require('./http');
 const { requirements } = require('../skills/jobMatch');
-
-function plain(html) {
-  const $ = load(html || '');
-  $('script,style,iframe').remove();
-  $('li,p,h1,h2,h3,h4,br,div').each((_, el) => $(el).after('\n'));
-  return $('body').text().replace(/\s*\n\s*/g, '\n').trim();
-}
 
 async function importJob(input, get = read) {
   const invalid = new AppError('Paste the job text or use a public Greenhouse, Lever or Ashby job link.', 400);
