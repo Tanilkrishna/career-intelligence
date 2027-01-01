@@ -1,3 +1,4 @@
+import { currentUser, workspace } from './navigation';
 import Tour from './Tour';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -41,13 +42,15 @@ function Preview({ hiring }) {
   </div>;
 }
 export default function App() {
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const user = currentUser();
   const [hiring,set] = useState(user?.accessRole==='recruiter');
-  const destination = user ? '/access' : '/register?intent=hiring';
+  const home = workspace(user?.accessRole);
+  const candidate = home === '/dashboard';
+  const destination = user ? (candidate ? '/access' : home) : '/register?intent=hiring';
   const choose = value => {set(value); milestone(value?'recruiter_view':'student_view');};
   return <div className="landing"><a className="skip" href="#intro">Skip to content</a>
     <header className="siteBar"><div className="shell row"><Brand/><nav><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
-      <div className="row navActions"><Theme/><Link className="pill outline" to={user?'/dashboard':'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
+      <div className="row navActions"><Theme/><Link className="pill outline" to={user?home:'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
     </div></header>
     <main id="intro">
       <div className="shell hero">
@@ -59,8 +62,8 @@ export default function App() {
           <h1>{hiring?'Interview with':'Your projects'}<br/><em>{hiring?'real projects.':'tell a story.'}</em></h1>
           <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'See which job requirements your code supports, where your skills need work and what to build next.'}</p>
           <div className="actions"><Link className="pill primary" to={hiring?destination:'/research'} onClick={()=>milestone(hiring?'access_start':'research_start')}>
-            {hiring ? user?.accessRole==='recruiter'?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
-            {!hiring && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
+            {hiring ? !candidate?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
+            {!hiring && candidate && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
           </div>
           {!hiring && <Link className="mobileJobs" to="/jobs">Find jobs <ArrowRight size={16}/></Link>}
           <p className="aside"><LockKeyhole size={15}/>{hiring?'Verified recruiters only. Private interview guides.':'Start without an account or GitHub connection.'}</p>

@@ -1,5 +1,6 @@
+import { currentUser, workspace } from '../navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   MapPin,
@@ -170,15 +171,22 @@ const defaults = { q: '', where: '', source: '', only: false };
 export default function Jobs() {
   const [feed, setFeed] = useState(null);
   const [refresh, retry] = useState(0);
-  const [filters, filter] = useState(defaults);
-  const [page, go] = useState(0);
+  // History state keeps search terms out of URLs and restores the list on Back.
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [filters, filter] = useState(state?.filters || defaults);
+  const [page, go] = useState(state?.page || 0);
+  function remember(filters, page) {
+    navigate('/jobs', { replace: true, state: { filters, page }, preventScrollReset: true });
+  }
   const [saved, setSaved] = useState(readSaved);
   const [importing, toggle] = useState(false);
   const [message, notice] = useState('');
-  const signed = !!localStorage.getItem('token');
+  const signed = currentUser();
   const update = (next) => {
     filter({ ...filters, ...next });
     go(0);
+    remember({ ...filters, ...next }, 0);
   };
   useEffect(() => {
     const controller = new AbortController();
@@ -220,6 +228,7 @@ export default function Jobs() {
   }
   function turn(next) {
     go(next);
+    remember(filters, next);
     document.getElementById('resultsStart').scrollIntoView();
   }
   return (
@@ -228,7 +237,7 @@ export default function Jobs() {
         <div className="jobWrap jobBar">
           <Brand />
           <Theme />
-          <Link to={signed ? '/dashboard' : '/login'}>{signed ? 'Workspace' : 'Sign in'}</Link>
+          <Link to={signed ? workspace(signed.accessRole) : '/login'}>{signed ? 'Workspace' : 'Sign in'}</Link>
         </div>
       </header>
       <main className="jobWrap">

@@ -67,7 +67,7 @@ const DashboardLayout = () => {
   }
 
   if (user && !user.targetRole) {
-    return <Navigate to="/onboarding" replace />;
+    return <Navigate to={location.pathname === '/dashboard' ? '/onboarding' : '/onboarding?next=' + encodeURIComponent(location.pathname)} replace />;
   }
 
   const handleLogout = async () => {

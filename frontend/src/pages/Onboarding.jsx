@@ -1,3 +1,4 @@
+import { afterLogin, destination } from '../navigation';
 import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
 import React, { useState } from 'react';
@@ -119,7 +120,8 @@ const Onboarding = () => {
       }
 
       toast.success("Profile configured! Let's go 🚀");
-      navigate(readDraft() ? '/dashboard/gaps' : '/dashboard');
+      const next = destination(new URLSearchParams(window.location.search).get('next'));
+      navigate(afterLogin('candidate', next === '/onboarding' ? '' : next, false, readDraft()), { replace: true });
     } catch (err) {
       console.error("Failed to complete onboarding:", err);
       toast.error(err.response?.data?.message || "Failed to save profile");

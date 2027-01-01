@@ -1,3 +1,4 @@
+import { currentUser, workspace } from '../navigation';
 import Tour from '../Tour';
 import { Brand, Theme } from '../Experience';
 import { useState } from 'react';
@@ -145,7 +146,7 @@ function EvidenceExplorer({ groups }) {
 function Brief({ data, job, reset }) {
   const navigate = useNavigate();
   const { company, role, location, posting, preparation, sources } = data;
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = currentUser();
   const news = (type) => sources.news?.records.filter((r) => r.category === type);
   const [tab, setTab] = useState('Role');
   function open(next) {
@@ -289,6 +290,7 @@ function Brief({ data, job, reset }) {
               </details>
             </div>
             <div className="space-y-5">
+              {workspace(signedIn?.accessRole) === '/dashboard' && (
               <section className="rounded-2xl border border-teal-700 bg-teal-950/50 p-6">
                 <h2 className="font-semibold text-lg">What can you demonstrate?</h2>
                 <p className="my-3 text-sm text-slate-300">
@@ -302,6 +304,7 @@ function Brief({ data, job, reset }) {
                   Continuing keeps a draft in this tab for transfer to Job Match. It expires after 30 minutes.
                 </p>
               </section>
+              )}
               <button className="nextTask" onClick={() => open('Practice')}>
                 <small>Try a project →</small>
                 {preparation.title}
@@ -422,7 +425,7 @@ export default function Company() {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const signedIn = !!localStorage.getItem('token');
+  const signedIn = currentUser();
   async function run(action, body, label, apply) {
     setBusy(label);
     setError('');
@@ -459,8 +462,8 @@ export default function Company() {
         <nav className="siteBar flex items-center justify-between mb-8 text-sm">
           <Brand />
           <Theme />
-          <Link to={signedIn ? '/dashboard' : '/login'} className="text-teal-300">
-            {signedIn ? 'Dashboard' : 'Sign in'}
+          <Link to={signedIn ? workspace(signedIn.accessRole) : '/login'} className="text-teal-300">
+            {signedIn ? 'Workspace' : 'Sign in'}
           </Link>
         </nav>
         {data ? (

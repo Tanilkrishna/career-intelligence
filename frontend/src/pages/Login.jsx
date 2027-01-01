@@ -1,3 +1,4 @@
+import { afterLogin, destination, rememberNext, socialNext } from '../navigation';
 import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
 import { useEffect, useState } from 'react';
@@ -13,7 +14,8 @@ export default function Login({ register = false }) {
   const social = params.get('social');
   const pending = social === 'pending';
   const mode = register ? 'register' : 'login';
-  const intent = hiring ? '?intent=hiring' : '';
+  const next = destination(params.get('next')) || (social ? socialNext() : '');
+  const intent = hiring ? '?intent=hiring' : next ? '?next=' + encodeURIComponent(next) : '';
   const duplicate = 'Already registered. Sign in using your original method.';
   const [message, setMessage] = useState(
     social === 'duplicate'
@@ -62,6 +64,7 @@ export default function Login({ register = false }) {
     const key = name.toLowerCase();
     if (!providers?.includes(key))
       return setMessage(name + ' sign-in is unavailable here. You can still use email.');
+    rememberNext(next);
     location.assign(
       api.defaults.baseURL + '/auth/social/' + key + '/start?mode=' + mode + (hiring ? '&intent=hiring' : ''),
     );
@@ -75,18 +78,8 @@ export default function Login({ register = false }) {
       const { user, accessToken } = res.data.data;
       localStorage.setItem('token', accessToken);
       localStorage.setItem('user', JSON.stringify(user));
-      navigate(
-        user.accessRole === 'admin'
-          ? '/admin'
-          : user.accessRole === 'recruiter'
-            ? '/recruiter'
-            : hiring
-              ? '/access'
-              : readDraft()
-                ? '/dashboard/gaps'
-                : '/dashboard',
-        { replace: true },
-      );
+      rememberNext('');
+      navigate(afterLogin(user.accessRole, next, hiring, readDraft()), { replace: true });
     } catch (err) {
       const info = err.response?.data?.message;
       setMessage(

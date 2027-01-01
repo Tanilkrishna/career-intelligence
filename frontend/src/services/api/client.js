@@ -1,3 +1,4 @@
+import { loginPath } from '../../navigation';
 import axios from 'axios';
 
 const apiClient = axios.create({
@@ -58,7 +59,7 @@ apiClient.interceptors.response.use(
         sessionStorage.removeItem('companyJob');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        window.location.href = '/login';
+        window.location.replace(loginPath(window.location.pathname));
       }
       return Promise.reject(error);
     }
@@ -102,7 +103,7 @@ apiClient.interceptors.response.use(
             sessionStorage.removeItem('companyJob');
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            window.location.href = '/login';
+            window.location.replace(loginPath(window.location.pathname));
             reject(err);
           })
           .finally(() => {

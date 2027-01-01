@@ -1,5 +1,6 @@
 import React from 'react';
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate, Link, useLocation } from 'react-router-dom';
+import { currentUser, loginPath, workspace } from './navigation';
 import App from './App';
 import api from './services/api/client';
 const Hiring = React.lazy(() => import('./pages/Hiring'));
@@ -20,14 +21,28 @@ const PublicProfile = React.lazy(() => import('./components/PublicProfile'));
 
 // Simple wrapper to guard protected routes
 const ProtectedRoute = ({ children, role = "candidate" }) => {
-  const token = localStorage.getItem('token');
-  if (!token) return <Navigate to="/login" replace />;
-  const current = JSON.parse(localStorage.getItem('user') || '{}').accessRole || 'candidate';
-  if (role !== current) return <Navigate to={current === 'admin' ? '/admin' : current === 'recruiter' ? '/recruiter' : '/dashboard'} replace />;
+  const { pathname } = useLocation();
+  const user = currentUser();
+  if (!user) return <Navigate to={loginPath(pathname)} replace />;
+  const current = user.accessRole || 'candidate';
+  if (!['candidate', 'recruiter', 'admin'].includes(current)) return <Navigate to="/login" replace />;
+  if (role !== current) return <Navigate to={workspace(current)} replace />;
   return children;
 };
 
 const router = createBrowserRouter([
+  {
+    path: '*',
+    element: <main className="min-h-screen bg-slate-950 text-white grid place-content-center gap-5 p-8">
+      <span className="text-teal-300">Career Intelligence · 404</span>
+      <h1 className="text-3xl font-bold">Page not found</h1>
+      <p>This link may have changed. Choose where to go next.</p>
+      <nav className="flex flex-wrap gap-6 underline">
+        <Link to="/">Home</Link><Link to="/jobs">Find jobs</Link>
+        <Link to="/research">Research a company</Link>
+      </nav>
+    </main>,
+  },
   {path:'/jobs',element:<Jobs/>},
   { path: '/admin', element: <ProtectedRoute role="admin"><Hiring mode="admin" /></ProtectedRoute> },
   { path: '/recruiter', element: <ProtectedRoute role="recruiter"><Hiring mode="workspace" /></ProtectedRoute> },
