@@ -54,3 +54,19 @@ The `CareerScore` is a weighted aggregate of:
 
 ## 📜 License
 MIT
+
+## Sentry monitoring
+
+The React client and Express API use separate public Sentry DSNs. Override them with
+`VITE_SENTRY_DSN` at frontend build time or `SENTRY_DSN` at API startup.
+Set either to an empty string to disable reporting for that service.
+
+Set `NODE_ENV=production` on the deployed API. Vite uses its build mode.
+Development samples all traces and production samples 10%. Errors are unsampled.
+For release tracking, set `VITE_SENTRY_RELEASE` and `SENTRY_RELEASE` to the commit SHA.
+
+To resolve minified frontend stack traces, provide `SENTRY_AUTH_TOKEN` as a private
+build secret with source map upload access to career-intelligence-i2.
+Run `npm run build` from frontend. The Vite plugin uploads hidden source maps to
+career-intelligence-frontend and removes them from dist. Without the token the
+build skips map generation and upload. The API runs JavaScript directly.
