@@ -1,8 +1,20 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 
-// https://vite.dev/config/
+const uploadMaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  build: { sourcemap: uploadMaps ? 'hidden' : false },
+  plugins: [
+    react(),
+    tailwindcss(),
+    uploadMaps && sentryVitePlugin({
+      org: 'career-intelligence-i2',
+      project: 'career-intelligence-frontend',
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+    }),
+  ],
 });

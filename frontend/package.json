@@ -9,11 +9,13 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.30.0",
     "@vitejs/plugin-react": "^6.0.1",
     "typescript": "~6.0.2",
     "vite": "^8.0.10"
   },
   "dependencies": {
+    "@sentry/react": "^11.30.0",
     "@tailwindcss/vite": "^4.2.4",
     "axios": "^1.15.2",
     "lucide-react": "^1.9.0",

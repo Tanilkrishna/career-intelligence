@@ -1,4 +1,6 @@
 require('dotenv').config();
+require('./instrument');
+const Sentry = require('@sentry/node');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -13,7 +15,10 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/career-int
 // Connect to MongoDB
 mongoose.connect(MONGO_URI)
   .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
+  .catch(err => {
+    Sentry.captureException(err);
+    console.error('MongoDB connection error:', err);
+  });
 
 // Security Middlewares
 app.use(helmet());
@@ -67,6 +72,8 @@ app.use('/api/v1/career', protect, careerRoutes);
 app.use((req, res, next) => {
   next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404));
 });
+
+Sentry.setupExpressErrorHandler(app);
 
 // Global Error Handler
 app.use(globalErrorHandler);
