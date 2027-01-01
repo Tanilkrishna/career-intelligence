@@ -13,7 +13,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/career-intelligence';
 
-const databaseUrl = process.env.SUPABASE_DB_URL;
+const databaseUrl = require('./db/url')();
 let postgres;
 if (databaseUrl) {
   mongoose.set('autoCreate', false);

@@ -18,7 +18,8 @@ function validate(env) {
     new URL(env.FRONTEND_URL).origin !== env.FRONTEND_URL
   )
     fail('FRONTEND_URL');
-  if (!/^postgres(ql)?:\/\//.test(env.SUPABASE_DB_URL) || !URL.canParse(env.SUPABASE_DB_URL))
+  const url = require('./db/url')(env);
+  if (!/^postgres(ql)?:\/\//.test(url) || !URL.canParse(url))
     fail('SUPABASE_DB_URL');
   if (env.PORT && (!/^\d+$/.test(env.PORT) || +env.PORT > 65535 || +env.PORT < 1)) fail('PORT');
   if (!/^[0-5]$/.test(env.TRUST_PROXY_HOPS ?? '0')) fail('TRUST_PROXY_HOPS');

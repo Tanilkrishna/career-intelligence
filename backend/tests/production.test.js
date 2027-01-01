@@ -26,3 +26,13 @@ test('OAuth callbacks use the configured UI origin', () => {
   );
   validate({ ...config, OAUTH_API_URL: base.FRONTEND_URL + '/api/v1' });
 });
+test('Supabase URI aliases work while explicit database overrides take precedence', () => {
+  const url = require('../src/db/url');
+  for (const name of ['SUPABASE_URI', 'supabase_uri']) {
+    const config = { ...base, SUPABASE_DB_URL: '', [name]: base.SUPABASE_DB_URL };
+    validate(config);
+    assert.equal(url(config), base.SUPABASE_DB_URL);
+    assert.equal(url({ ...config, SUPABASE_DB_URL: 'postgres://localhost/test' }), 'postgres://localhost/test');
+    assert.throws(() => validate({ ...config, [name]: 'https://example.com' }), /SUPABASE_DB_URL/);
+  }
+});

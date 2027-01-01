@@ -1,5 +1,7 @@
 # Local PostgreSQL for Career Intelligence
 
+The backend accepts SUPABASE_URI or supabase_uri when SUPABASE_DB_URL is empty. Set only one of these server-side secrets. SUPABASE_TARGET_URL is used exclusively by the connection check.
+
 The API uses PostgreSQL when the backend has a nonempty SUPABASE_DB_URL. The name also works for a local PostgreSQL database. The frontend continues to call Express. No Supabase account or browser database key is required. Without the URL, the legacy MongoDB path remains available. A connection failure never triggers a switch to MongoDB.
 
 ## New local installation

@@ -1,3 +1,4 @@
+const databaseUrl = require('../src/db/url');
 if (process.env.NODE_ENV !== 'production') require('dotenv').config();
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -24,8 +25,8 @@ const seedData = async (shouldExit = true) => {
   try {
     // If not already connected, connect
     if (mongoose.connection.readyState === 0) {
-      if (process.env.SUPABASE_DB_URL) {
-        await require('../src/db/postgres').connect(process.env.SUPABASE_DB_URL);
+      if (databaseUrl()) {
+        await require('../src/db/postgres').connect(databaseUrl());
       } else await mongoose.connect(MONGO_URI);
       console.log('[Seed] Connected to MongoDB');
     }
@@ -74,7 +75,7 @@ const seedData = async (shouldExit = true) => {
 
     // 3. Seed Users (Idempotent & Password Hashing)
     console.log('\n[Seed] Seeding users...');
-    for (const u of (process.env.NODE_ENV === 'production' || process.env.SUPABASE_DB_URL ? [] : usersData)) {
+    for (const u of (process.env.NODE_ENV === 'production' || databaseUrl() ? [] : usersData)) {
       const passwordHash = await bcrypt.hash(u.rawPassword, 10);
       
       await User.findOneAndUpdate(

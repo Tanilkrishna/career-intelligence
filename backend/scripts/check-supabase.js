@@ -1,3 +1,4 @@
+const databaseUrl = require('../src/db/url');
 // Check the intended hosted database without starting workers or seeding data.
 require('dotenv').config({ quiet: true });
 const { check, poolFor, tables } = require('../src/db/postgres');
@@ -5,7 +6,7 @@ const { check, poolFor, tables } = require('../src/db/postgres');
 async function run() {
   const ref = process.argv[2];
   if (!/^[a-z0-9]{20}$/.test(ref || '')) throw Error('Supply the Supabase project reference');
-  const url = new URL(process.env.SUPABASE_TARGET_URL || process.env.SUPABASE_DB_URL);
+  const url = new URL(process.env.SUPABASE_TARGET_URL || databaseUrl());
   const direct = url.hostname === 'db.' + ref + '.supabase.co';
   const session = url.hostname.endsWith('.pooler.supabase.com') && url.username.endsWith('.' + ref);
   if ((!direct && !session) || (url.port && url.port !== '5432') || !url.password ||

@@ -1,3 +1,4 @@
+const databaseUrl = require('../src/db/url');
 // Read-only release checks. Configuration values, user records and URLs stay out of logs.
 const { validate } = require('../src/production');
 const { check, poolFor, tables } = require('../src/db/postgres');
@@ -5,7 +6,7 @@ const { getModel } = require('../src/modules/intelligence/preparation');
 
 async function run() {
   validate({ ...process.env, SERVE_UI: '1' });
-  const pool = poolFor(process.env.SUPABASE_DB_URL);
+  const pool = poolFor(databaseUrl());
   try {
     await check(pool);
     const result = await pool.query(`

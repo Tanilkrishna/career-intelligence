@@ -1,3 +1,4 @@
+const databaseUrl = require('../src/db/url');
 require('dotenv').config({ quiet: true });
 const { MongoClient } = require('mongoose').mongo;
 const { poolFor, tables, normalize } = require('../src/db/postgres');
@@ -54,9 +55,9 @@ async function transfer(db, client, verify) {
   console.log('Verified records', total);
 }
 async function run(mode) {
-  if (!['schema', 'check', 'copy', 'verify'].includes(mode) || !process.env.SUPABASE_DB_URL)
+  if (!['schema', 'check', 'copy', 'verify'].includes(mode) || !databaseUrl())
     throw Error('Supply SUPABASE_DB_URL and schema, check, copy or verify');
-  const pool = poolFor(process.env.SUPABASE_DB_URL);
+  const pool = poolFor(databaseUrl());
   let client, mongo;
   try {
     client = await pool.connect();
