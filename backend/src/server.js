@@ -10,17 +10,14 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/career-intelligence';
 
-// --- Production Guards & Logging ---
-console.log(`[Config] NODE_ENV: ${process.env.NODE_ENV}`);
-// Log a masked version of URI for safety
-console.log(`[Config] MONGO_URI: ${MONGO_URI.replace(/:([^@]+)@/, ':****@')}`);
-
-if (process.env.NODE_ENV === 'production' && MONGO_URI.includes('localhost')) {
-  console.error('❌ CRITICAL ERROR: Production environment is pointing to a local database!');
-  process.exit(1);
+const databaseUrl = process.env.SUPABASE_DB_URL;
+let postgres;
+if(databaseUrl){
+  mongoose.set('autoCreate',false);
+  mongoose.set('autoIndex',false);
+} else if (process.env.NODE_ENV === 'production' && MONGO_URI.includes('localhost')) {
+  throw new Error('Production requires a configured database');
 }
-// ------------------------------------
-
 // Required for secure cookies on Render/Heroku/etc.
 app.set('trust proxy', 1);
 
@@ -63,7 +60,7 @@ const Skill = require('./modules/skills/skill.model');
 const seedData = require('../scripts/seed');
 const worker = require('./jobs/worker');
 
-// Connect to MongoDB with robust retry logic
+// Connect to the selected database with robust retry logic
 const connectDB = async () => {
   const options = {
     serverSelectionTimeoutMS: 5000,
@@ -71,8 +68,10 @@ const connectDB = async () => {
   };
 
   try {
-    await mongoose.connect(MONGO_URI, options);
-    console.log('Connected to MongoDB');
+    if (databaseUrl) {
+      postgres ??= await require('./db/postgres').connect(databaseUrl);
+    } else await mongoose.connect(MONGO_URI, options);
+    console.log('Connected to',databaseUrl?'PostgreSQL':'MongoDB');
     
     // Auto-seed if database is empty
     const skillCount = await Skill.countDocuments();
@@ -85,7 +84,7 @@ const connectDB = async () => {
     }
     await worker.start();
   } catch (err) {
-    console.error('MongoDB connection error:', err.message);
+    console.error('Database startup failed:', err.code || err.name);
     console.log('Retrying in 5 seconds...');
     setTimeout(connectDB, 5000);
   }
@@ -133,7 +132,11 @@ app.use(morgan(":method :status :response-time ms")); // HTTP logging
 
 
 // API Versioning and Health Check
-app.get('/api/v1/ready', (req, res) => {
+app.get('/api/v1/ready', async (req, res) => {
+  if(databaseUrl){
+    try { if(!postgres) return res.status(503).json({ready:false}); await postgres.check(); }
+    catch {return res.status(503).json({ready:false});}
+  }
   const ready = mongoose.connection.readyState === 1 && worker.ready();
   res.status(ready ? 200 : 503).json({ ready });
 });
@@ -144,6 +147,11 @@ app.get('/api/v1/health', (req, res) => {
 
 // Public Routes
 app.use('/api/v1/intelligence', require('./modules/intelligence/routes'));
+if (databaseUrl) app.use('/api/v1', (req, res, next) => {
+  if (!postgres || !worker.ready()) return res.status(503).json({message:'Database is starting'});
+  next();
+});
+
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/hiring', require('./modules/hiring'));
 app.use('/api/v1/skills', skillRoutes); // Skills dict can be public

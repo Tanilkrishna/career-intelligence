@@ -10,7 +10,8 @@
     "test": "npm run test:core && npm run test:readiness",
     "model": "node scripts/company-model.js",
     "test:core": "node --test tests/*.test.js",
-    "test:readiness": "vitest run readiness-tests --globals --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000"
+    "test:readiness": "vitest run readiness-tests --globals --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000",
+    "db:postgres": "node scripts/postgres.js"
   },
   "keywords": [],
   "author": "",
@@ -31,8 +32,10 @@
     "express-rate-limit": "^8.4.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
+    "mingo": "^7.2.8",
     "mongoose": "^9.5.0",
     "morgan": "^1.10.1",
+    "pg": "^8.23.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {

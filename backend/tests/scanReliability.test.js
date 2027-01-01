@@ -33,14 +33,9 @@ test('a temporary GitHub error retries the read once', async t => {
 });
 
 test('failed and empty scans preserve previous results and status is owner scoped', {
-  skip: !process.env.ASSESSMENT_TEST_URI
+  skip: !require('./database').enabled
 }, async t => {
-  const dbName = 'test_scan_' + new mongoose.Types.ObjectId();
-  await mongoose.connect(process.env.ASSESSMENT_TEST_URI, { dbName });
-  t.after(async () => {
-    if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
-  });
+  t.after(await require('./database').setup());
   const user = await User.create({ email: 'dev@example.org', targetRole: 'Web' });
   const skill = await Skill.create({ name: 'React', normalizedAliases: ['react'], category: 'Frontend' });
   await UserSkill.create({ userId: user.id, skillId: skill.id, score: 77 });

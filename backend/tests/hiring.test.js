@@ -9,9 +9,8 @@ const Record = require('../src/modules/skills/userSkill.model');
 const auth = require('../src/modules/auth/auth.service');
 const hiring = require('../src/modules/hiring');
 
-test('role changes, consent, tenant boundaries and confidential guides', { skip: !process.env.ASSESSMENT_TEST_URI }, async t => {
-  await mongoose.connect(process.env.ASSESSMENT_TEST_URI, { dbName: 'hiring_' + new mongoose.Types.ObjectId() });
-  t.after(async () => { await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
+test('role changes, consent, tenant boundaries and confidential guides', { skip: !require('./database').enabled }, async t => {
+  t.after(await require('./database').setup());
   const app = express().use(express.json()).use(hiring).use(require('../src/core/errorHandler'));
   const password = 'password123';
   const create = name => auth.register(name+'@example.org', password);

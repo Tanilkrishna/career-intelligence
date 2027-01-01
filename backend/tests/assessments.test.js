@@ -21,14 +21,9 @@ test('resume report contains seven dimensions and role gaps without raw text', (
 });
 
 test('assessment routes isolate results and preserve GitHub scores', {
-  skip: !process.env.ASSESSMENT_TEST_URI
+  skip: !require('./database').enabled
 }, async t => {
-  const dbName = 'test_assessment_' + new mongoose.Types.ObjectId();
-  await mongoose.connect(process.env.ASSESSMENT_TEST_URI, { dbName });
-  t.after(async () => {
-    if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
-    await mongoose.disconnect();
-  });
+  t.after(await require('./database').setup());
   const user = await User.create({ email: 'one@example.org', targetRole: 'Developer' });
   const other = await User.create({ email: 'two@example.org' });
   const skill = await Skill.create({ name: 'React', category: 'Frontend' });

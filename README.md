@@ -29,13 +29,13 @@ For a full-stack role, React might have both code and quiz evidence. Node.js mig
 
 ## Stack
 
-React, Vite, Tailwind CSS, Recharts, Express, Node.js and MongoDB with Mongoose. Optional AI enrichment uses Hugging Face.
+React, Vite, Tailwind CSS, Recharts, Express, Node.js and PostgreSQL with a Mongoose compatibility layer. MongoDB remains available for existing installations. Optional AI enrichment uses Hugging Face.
 
 ## 🏁 Installation & Setup
 
 ### 1. Prerequisites
 - Node.js 24
-- MongoDB Atlas account (or local MongoDB)
+- PostgreSQL 15+ ([database setup and migration](docs/postgres.md)) or MongoDB for legacy installations
 - Optional GitHub token for higher request limits
 - Optional Hugging Face token for AI assistance
 
@@ -55,7 +55,10 @@ Create a `.env` file in the `backend/` directory:
 ```env
 PORT=5000
 NODE_ENV=development
-MONGO_URI=mongodb://127.0.0.1:27017/career-intelligence
+# Apply the schema in docs/postgres.md before the first start.
+SUPABASE_DB_URL=postgresql://localhost/career_intelligence
+# Legacy MongoDB only when SUPABASE_DB_URL is unset
+# MONGO_URI=mongodb://127.0.0.1:27017/career-intelligence
 # Generate with openssl rand -hex 32 and paste the result here
 JWT_SECRET=
 HF_TOKEN=

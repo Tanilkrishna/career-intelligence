@@ -10,20 +10,14 @@ const Score = require('../src/modules/users/careerScore.model');
 const User = require('../src/modules/users/user.model');
 const { processAnalysisJob } = require('../src/jobs/processors/analysis.processor');
 
-const uri = process.env.ASSESSMENT_TEST_URI;
-const options = { skip: !uri };
-const dbName = 'test_queue_' + new db.Types.ObjectId();
-
-test.before(async () => {
-  if (!uri) return;
-  await db.connect(uri, { dbName });
+const options = {skip: !require('./database').enabled};
+let close;
+test.before(async()=>{
+  if(options.skip)return;
+  close=await require('./database').setup();
   await queue.initialize();
 });
-
-test.after(async () => {
-  if (db.connection.name === dbName) await db.connection.dropDatabase();
-  await db.disconnect();
-});
+test.after(async()=>{if(close)await close()});
 
 async function expire(id) {
   await Job.updateOne({ _id: id }, { $set: { leaseUntil: new Date(0) } });
@@ -32,6 +26,7 @@ async function expire(id) {
 test('two workers serialize one account, allow another and fence expired claims', options, async () => {
   const a = new db.Types.ObjectId();
   const b = new db.Types.ObjectId();
+  await User.create([{_id:a,email:'a@example.org'}, {_id:b,email:'b@example.org'}]);
   const first = await jobs.createAnalysisJob(a, 'https://github.com/dev/app.git?tab=readme');
   const second = await jobs.createAnalysisJob(a, 'dev/next');
   assert.equal(first.target, undefined);
@@ -75,14 +70,18 @@ test('recover after a worker exits between score commit and job completion', opt
       return update(claim, fields);
     };
     (async () => {
-      await db.connect(process.env.ASSESSMENT_TEST_URI, { dbName: process.env.QUEUE_DB });
+      if(process.env.QUEUE_PG){
+        db.set('autoCreate',false);
+        db.set('autoIndex',false);
+        await require('./src/db/postgres').connect(process.env.QUEUE_PG);
+      } else await db.connect(process.env.ASSESSMENT_TEST_URI, { dbName: process.env.QUEUE_DB });
       await processAnalysisJob(await queue.claimNext());
       process.exit(1);
     })().catch(error => { console.error(error); process.exit(2); });
   `;
   await assert.rejects(promisify(execFile)(process.execPath, ['-e', script], {
     cwd: require('node:path').resolve(__dirname, '..'), timeout: 20000,
-    env: { ...process.env, QUEUE_DB: dbName }
+    env: { ...process.env, QUEUE_DB: close.nameOfDatabase, QUEUE_PG: close.url }
   }), { code: 42 });
   assert.equal((await Job.findById(job.id)).status, 'running');
   assert.equal(await queue.claimNext(), null);
@@ -100,7 +99,7 @@ test('recover after a worker exits between score commit and job completion', opt
 });
 
 test('retry limit releases the account after repeated interruptions', options, async () => {
-  const id = new db.Types.ObjectId();
+  const id = (await User.create({email:'retry@example.org'}))._id;
   const job = await jobs.createAnalysisJob(id, 'dev');
   for (let i = 1; i <= 3; i++) {
     assert.equal((await queue.claimNext()).attempts, i);

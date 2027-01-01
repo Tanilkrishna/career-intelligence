@@ -24,7 +24,9 @@ const seedData = async (shouldExit = true) => {
   try {
     // If not already connected, connect
     if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(MONGO_URI);
+      if (process.env.SUPABASE_DB_URL) {
+        await require('../src/db/postgres').connect(process.env.SUPABASE_DB_URL);
+      } else await mongoose.connect(MONGO_URI);
       console.log('[Seed] Connected to MongoDB');
     }
 
@@ -72,7 +74,7 @@ const seedData = async (shouldExit = true) => {
 
     // 3. Seed Users (Idempotent & Password Hashing)
     console.log('\n[Seed] Seeding users...');
-    for (const u of (process.env.NODE_ENV === 'production' ? [] : usersData)) {
+    for (const u of (process.env.NODE_ENV === 'production' || process.env.SUPABASE_DB_URL ? [] : usersData)) {
       const passwordHash = await bcrypt.hash(u.rawPassword, 10);
       
       await User.findOneAndUpdate(
