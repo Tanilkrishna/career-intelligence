@@ -44,3 +44,11 @@ All tables have row security enabled with no public policies. The local backend 
 ## Tests
 
 Set PG_TEST_ADMIN_URL to a disposable local PostgreSQL admin database URI with permission to create and drop databases. Run npm test from backend. Each PostgreSQL integration suite creates its own randomly named database and removes it afterward. The older cross-MongoDB migration test separately needs ASSESSMENT_TEST_URI. Omit PG_TEST_ADMIN_URL to run the original MongoDB tests.
+
+## Fresh Supabase project
+
+Apply the repository migration once to an empty project. Keep career outside the Data API. In Connect, choose Session pooler on port 5432 for IPv4, or Direct for IPv6. Use the PostgreSQL password, URL-encoded, and keep the URI server-side.
+
+Set SUPABASE_TARGET_URL in the ignored backend/.env to test the destination without changing the running app. Run `node scripts/check-supabase.js PROJECT_REF` from backend. It requires outbound PostgreSQL access and validates TLS, schema and access isolation. If needed, set SUPABASE_CA_FILE to the trusted provider CA file.
+
+After verification replace SUPABASE_DB_URL with the tested URI, remove SUPABASE_TARGET_URL and restart the backend. Check /api/v1/ready. The empty database gets the application catalog on startup. Local accounts and sessions are not transferred. Keep the previous URI separately for rollback.
