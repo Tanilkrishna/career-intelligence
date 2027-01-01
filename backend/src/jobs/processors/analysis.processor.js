@@ -6,11 +6,14 @@ const githubProvider = require('../../providers/github.provider');
 const codeAnalysisService = require('../../services/codeAnalysis.service');
 const User = require('../../modules/users/user.model');
 const JobRequirement = require('../../modules/jobs/jobRequirement.model');
+const posthog = require('../../core/posthog');
 
 exports.processAnalysisJob = async (jobData) => {
   const { jobId, userId, githubUrl } = jobData;
   const job = await AnalysisJob.findById(jobId);
   if (!job) return;
+
+  posthog?.logger.info('Analysis job started', { job_id: String(jobId) });
 
   try {
     const user = await User.findById(userId);
@@ -168,10 +171,42 @@ exports.processAnalysisJob = async (jobData) => {
 
     // Step 6: Update AnalysisJob to completed
     await updateJob(job, 'Completed', 100, 'completed');
+
+    posthog?.logger.info('Analysis job completed', {
+      job_id: String(jobId),
+      skills_detected_count: evaluatedSkills.length
+    });
+
+    posthog?.capture({
+      event: 'analysis_completed',
+      properties: {
+        job_id: String(jobId),
+        analysis_scope: specificRepo ? 'repository' : 'profile',
+        career_score: Math.min(1000, computedCareerScore),
+        skills_detected_count: evaluatedSkills.length,
+        target_role: user.targetRole,
+        has_role_requirements: Boolean(jobReq)
+      }
+    });
     
   } catch (error) {
     console.error(`[Processor] Error processing job ${jobId}:`, error);
     await updateJob(job, 'Failed', job.progress, 'failed', error.message);
+
+    // The error message can contain the GitHub username, so it stays out of the log and the event
+    posthog?.logger.error('Analysis job failed', {
+      job_id: String(jobId),
+      failed_at_progress: job.progress
+    });
+
+    posthog?.capture({
+      event: 'analysis_failed',
+      properties: {
+        job_id: String(jobId),
+        analysis_scope: githubUrl.includes('/') ? 'repository' : 'profile',
+        failed_at_progress: job.progress
+      }
+    });
   }
 };
 

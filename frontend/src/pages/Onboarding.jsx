@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import posthog from 'posthog-js';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/api/client';
 import { Code, Server, Layers, Loader2, ArrowRight } from 'lucide-react';
@@ -120,7 +121,10 @@ const Onboarding = () => {
             <div className="flex justify-center">
               <button
                 disabled={!selectedRole}
-                onClick={() => setStep(2)}
+                onClick={() => {
+                  posthog.capture('onboarding_step_completed', { step: 1, step_name: 'target_role', target_role: selectedRole.id });
+                  setStep(2);
+                }}
                 className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center space-x-2 disabled:opacity-50 transition-all"
               >
                 <span>Continue to Experience</span>
@@ -156,7 +160,10 @@ const Onboarding = () => {
               <button onClick={() => setStep(1)} className="px-8 py-4 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl">Back</button>
               <button
                 disabled={!selectedExp}
-                onClick={() => setStep(3)}
+                onClick={() => {
+                  posthog.capture('onboarding_step_completed', { step: 2, step_name: 'experience_level', experience_level: selectedExp.id });
+                  setStep(3);
+                }}
                 className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center space-x-2 disabled:opacity-50 transition-all"
               >
                 <span>Define Commitment</span>

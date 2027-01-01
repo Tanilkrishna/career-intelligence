@@ -1,6 +1,8 @@
 import React from 'react';
+import posthog from 'posthog-js';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
 import { LayoutDashboard, Target, Briefcase, Settings, LogOut } from 'lucide-react';
+import { resetUser } from '../services/posthog';
 
 const DashboardLayout = () => {
   const location = useLocation();
@@ -22,6 +24,9 @@ const DashboardLayout = () => {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    // Capture before reset so the event stays on this user
+    posthog.capture('user_logged_out');
+    resetUser();
     window.location.href = '/login';
   };
 

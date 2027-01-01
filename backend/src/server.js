@@ -1,4 +1,6 @@
 require('dotenv').config();
+const posthog = require('./core/posthog'); // Initialize PostHog once at startup
+const { setupExpressRequestContext, setupExpressErrorHandler } = require('posthog-node');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -46,6 +48,9 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(morgan('dev')); // HTTP logging
 
+// Bind the frontend's PostHog distinct and session ids to each request (before routes)
+if (posthog) setupExpressRequestContext(posthog, app);
+
 // Initialize background worker
 require('./jobs/worker');
 
@@ -68,10 +73,14 @@ app.use((req, res, next) => {
   next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404));
 });
 
+// Report request errors to PostHog, then let the global handler respond
+if (posthog) setupExpressErrorHandler(posthog, app);
+
 // Global Error Handler
 app.use(globalErrorHandler);
 
 // Start Server
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  posthog?.logger.info('API server started');
 });

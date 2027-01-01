@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import posthog from 'posthog-js';
 import { useNavigate, Link } from 'react-router-dom';
 import apiClient from '../services/api/client';
+import { identifyUser } from '../services/posthog';
 import { Target, Loader2, ArrowRight } from 'lucide-react';
 
 const Register = () => {
@@ -21,9 +23,11 @@ const Register = () => {
       
       localStorage.setItem('token', accessToken);
       localStorage.setItem('user', JSON.stringify(user));
+      identifyUser(user);
 
       navigate('/dashboard');
     } catch (err) {
+      posthog.capture('signup_failed', { status_code: err.response?.status });
       setError(err.response?.data?.message || 'Failed to register');
     } finally {
       setLoading(false);
