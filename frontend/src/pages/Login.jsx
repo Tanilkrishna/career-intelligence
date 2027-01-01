@@ -2,14 +2,19 @@ import { afterLogin, destination, rememberNext, socialNext } from '../navigation
 import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
 import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api from '../services/api/client';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Tour from '../Tour';
 
 export default function Login({ register = false }) {
+  const { search } = useLocation();
+  return <AccountForm key={search} register={register} search={search} />;
+}
+
+function AccountForm({ register, search }) {
   const navigate = useNavigate();
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(search);
   const hiring = params.get('intent') === 'hiring';
   const social = params.get('social');
   const pending = social === 'pending';
@@ -17,32 +22,35 @@ export default function Login({ register = false }) {
   const next = destination(params.get('next')) || (social ? socialNext() : '');
   const intent = hiring ? '?intent=hiring' : next ? '?next=' + encodeURIComponent(next) : '';
   const duplicate = 'Already registered. Sign in using your original method.';
-  const [message, setMessage] = useState(
-    social === 'duplicate'
-      ? duplicate
-      : social === 'failed'
-        ? 'Could not verify your account. Allow access to a verified email and retry.'
-        : params.has('access')
-          ? 'Account access changed. Sign in again.'
-          : params.has('logout')
-            ? 'Logged out successfully'
-            : '',
-  );
+  const notices = new Map([
+    ['duplicate', duplicate],
+    ['cancelled', 'Sign-in cancelled. Choose another method or try again.'],
+    ['expired', 'Your sign-in session expired. Allow cookies and start again.'],
+    ['failed', 'Could not verify your account. Allow access to a verified email and retry.'],
+  ]);
+  const [message, setMessage] = useState(notices.get(social) ||
+    (params.has('access') ? 'Account access changed. Sign in again.' :
+      params.has('logout') ? 'Logged out successfully' : ''));
+  const [retry, setRetry] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [providers, setProviders] = useState(null);
   const [verified, setVerified] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, reveal] = useState(false);
   useEffect(() => {
     let active = true;
+    setLoadFailed(false);
     if (pending)
       api
         .get('/auth/social/pending')
         .then(({ data }) => {
-          if (data.mode !== mode) throw Error();
+          if (data.mode !== mode || !data.email) throw Error();
           if (active) setVerified(data.email);
         })
-        .catch(() => {
-          if (active) setMessage('Session expired. Start again.');
+        .catch((error) => {
+          if (!active) return;
+          if (error.response?.status === 410) setMessage('Session expired. Start again.');
+          else setLoadFailed(true);
         });
     else
       api
@@ -51,12 +59,12 @@ export default function Login({ register = false }) {
           if (active) setProviders(Array.isArray(data) ? data : []);
         })
         .catch(() => {
-          if (active) setProviders([]);
+          if (active) setLoadFailed(true);
         });
     return () => {
       active = false;
     };
-  }, [pending, mode]);
+  }, [pending, mode, retry]);
   const available = ['Google', 'LinkedIn', 'GitHub'].filter((name) =>
     providers?.includes(name.toLowerCase()),
   );
@@ -81,6 +89,7 @@ export default function Login({ register = false }) {
       rememberNext('');
       navigate(afterLogin(user.accessRole, next, hiring, readDraft()), { replace: true });
     } catch (err) {
+      if (err.response?.status === 410) setVerified('');
       const info = err.response?.data?.message;
       setMessage(
         info === 'User already exists'
@@ -102,7 +111,6 @@ export default function Login({ register = false }) {
         </div>
       </header>
       <div className="split">
-        <Tour hiring={hiring} />
         <div className="credentials">
           <h1>{register ? (pending ? 'Complete your profile' : 'Create Account') : 'Welcome Back'}</h1>
           <p>
@@ -112,6 +120,13 @@ export default function Login({ register = false }) {
                 ? 'Tell us a little about yourself.'
                 : 'Pick up where you left off.'}
           </p>
+          {loadFailed && (
+            <div className="authRetry" role="alert">
+              {pending ? 'Could not check your session.' : 'Social sign-in could not load. Email is still available.'}
+              <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button>
+            </div>
+          )}
+          {pending && !verified && !message && !loadFailed && <p role="status">Checking your account…</p>}
           {!pending && available.length > 0 && (
             <>
               <div className="providers">
@@ -126,7 +141,7 @@ export default function Login({ register = false }) {
             </>
           )}
           {message && <p role="alert">{message}</p>}
-          <form onSubmit={submit}>
+          {(!pending || verified) && <form onSubmit={submit}>
             {register && (
               <>
                 <label>
@@ -154,7 +169,7 @@ export default function Login({ register = false }) {
               </>
             )}
             {pending ? (
-              <p>{verified}</p>
+              <p className="verifiedEmail">{verified}</p>
             ) : (
               <>
                 <label>
@@ -192,10 +207,10 @@ export default function Login({ register = false }) {
             <button type="submit" disabled={busy || (pending && !verified)}>
               {busy ? 'Please wait…' : register ? 'Create Account' : 'Sign In'} <ArrowRight size={17} />
             </button>
-          </form>
+          </form>}
           <p>
             {pending ? (
-              <Link to={'/' + mode + intent}>Start again</Link>
+              <Link replace to={'/' + mode + intent}>Start again</Link>
             ) : register ? (
               <>
                 Already registered? <Link to={'/login' + intent}>Sign in here</Link>
@@ -207,6 +222,7 @@ export default function Login({ register = false }) {
             )}
           </p>
         </div>
+        <Tour hiring={hiring} />
       </div>
     </main>
   );

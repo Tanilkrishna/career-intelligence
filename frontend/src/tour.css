@@ -662,3 +662,18 @@ main .sourcePanel section.rounded-2xl {
   color: var(--muted);
   opacity: 1;
 }
+
+/* Keep the primary task first in keyboard order and above the tour on phones. */
+@media (min-width: 801px) {
+  .authPage .credentials { grid-column: 2; grid-row: 1; }
+  .authPage .scene { grid-column: 1; grid-row: 1; }
+}
+.credentials { width: 100%; overflow-wrap: anywhere; }
+.credentials .verifiedEmail { margin-block: 14px 0; font-weight: 600; color: var(--ink); }
+.credentials .authRetry { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-top: 12px; }
+.credentials .authRetry button { flex: none; width: auto; padding-inline: 12px; }
+.credentials button:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 800px) {
+  .authPage .credentials input, .authPage .credentials select { font-size: 16px; }
+  .controls button[aria-pressed] { width: 25px; }
+}

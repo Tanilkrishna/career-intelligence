@@ -41,7 +41,7 @@ const Flow = mongoose.model(
 );
 const random = () => randomBytes(32).toString('hex');
 const digest = (value) => createHash('sha256').update(value).digest('hex');
-const cookie = { httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production' };
+const cookie = { httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production' || process.env.OAUTH_API_URL?.startsWith('https://') === true };
 async function save(res, fields) {
   const key = random();
   await Flow.create({ ...fields, _id: digest(key), expires: new Date(Date.now() + 600000) });
@@ -118,6 +118,9 @@ router.get(
   wrap(async (req, res) => {
     const { provider } = req.params;
     if (!config(provider) || typeof req.query.state !== 'string') return res.sendStatus(400);
+    if (!req.cookies?.ciFlow) {
+      return res.redirect(new URL('/login?social=expired', process.env.FRONTEND_URL).href);
+    }
     const flow = await Flow.findOneAndDelete({ ...lookup(req), provider, nonce: req.query.state });
     if (!flow) return res.sendStatus(400);
     const go = (page, status) =>
@@ -127,6 +130,7 @@ router.get(
           process.env.FRONTEND_URL,
         ).href,
       );
+    if (req.query.error === 'access_denied') return go(flow.mode, 'cancelled');
     if (typeof req.query.code !== 'string') return go(flow.mode, 'failed');
     let account;
     try {
@@ -154,7 +158,13 @@ router.post(
   '/finish',
   wrap(async (req, res) => {
     if (!req.is('application/json')) return res.sendStatus(415);
-    const flow = await Flow.findOneAndDelete({ ...lookup(req), socialId: { $exists: true } });
+    const pending = { ...lookup(req), socialId: { $exists: true } };
+    const details = profile.safeParse(req.body);
+    // Invalid profile submissions must never consume a registration flow.
+    const flow = await Flow.findOneAndDelete(details.success ? pending : { ...pending, mode: 'login' });
+    if (!flow && !details.success && await Flow.exists({ ...pending, mode: 'register' })) {
+      throw new AppError('Complete your profile', 400);
+    }
     if (!flow) return res.sendStatus(410);
     res.clearCookie('ciFlow', cookie);
     const { email, socialId } = flow;
@@ -164,8 +174,6 @@ router.post(
       if (!user) throw new AppError('Account unavailable', 403);
       result = auth.session(user);
     } else {
-      const details = profile.safeParse(req.body);
-      if (!details.success) throw new AppError('Complete your profile', 400);
       result = await auth.create({ ...details.data, email, socialId });
     }
     setRefreshCookie(res, result.refreshToken);
