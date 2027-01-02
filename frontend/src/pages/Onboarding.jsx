@@ -134,24 +134,22 @@ const Onboarding = () => {
     document.querySelector('[data-onboarding] h1')?.focus({preventScroll:true});
   },[step]);
   return (
-    <div data-onboarding className="min-h-screen bg-gray-950 text-white flex flex-col items-center justify-center p-6 font-sans">
-      <div className="max-w-4xl w-full">
-        <div className="flex items-center justify-between mb-6"><Brand/><Theme/></div>
-        <p className="text-center text-sm mb-4 text-gray-300" aria-live="polite">Step {step} of 4 · {['Career track','Technical stack','Starting point','Study time'][step-1]}</p>
-        <div className="flex items-center justify-center mb-8 sm:mb-12">
-          {[1, 2, 3, 4].map((s) => (
-            <div key={s} className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-500
-                ${step >= s ? 'bg-indigo-600 text-white scale-110 shadow-[0_0_15px_rgba(79,70,229,0.4)]' : 'bg-gray-800 text-gray-500'}`}>
-                {s}
-              </div>
-              {s < 4 && (
-                <div className={`w-6 sm:w-12 h-1 mx-1 sm:mx-2 rounded transition-all duration-700 ${step > s ? 'bg-indigo-600' : 'bg-gray-800'}`}></div>
-              )}
-            </div>
-          ))}
-        </div>
-
+    <main data-onboarding className="setupFlow">
+      <div className="setupShell">
+        <header><Brand/><Theme/></header>
+        <div className="setupGrid">
+          <aside>
+            <p aria-live="polite">Step {step} of 4</p>
+            <h2>Your career plan</h2>
+            <ol>{['Career track','Technical stack','Starting point','Study time'].map((label,i)=>
+              <li key={label} aria-current={step===i+1?'step':undefined}>
+                <button disabled={i+1>=step} onClick={()=>setStep(i+1)}>
+                  <span>{i+1<step?'✓':i+1}</span>
+                  <strong>{label}<small>{[selectedRole,selectedStack,selectedExp,selectedTime][i]?.title}</small></strong>
+                </button>
+              </li>)}</ol>
+          </aside>
+          <section>
         {/* STEP 1: ROLE */}
         {step === 1 && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -184,7 +182,7 @@ const Onboarding = () => {
                 >
                   <div className={`absolute top-0 left-0 right-0 h-1 rounded-t-2xl bg-gradient-to-r ${role.color} opacity-0 group-hover:opacity-100 transition-opacity ${selectedRole?.id === role.id ? 'opacity-100' : ''}`}></div>
                   <div className="mt-4 mb-4 p-3 bg-gray-950 rounded-xl inline-block">{role.icon}</div>
-                  <h3 className="text-xl font-bold mb-2">{role.title}</h3>
+                  <h2 className="text-xl font-bold mb-2">{role.title}</h2>
                   <p className="text-sm text-gray-400 leading-relaxed">{role.description}</p>
                 </button>
               ))}
@@ -221,7 +219,7 @@ const Onboarding = () => {
                 >
                   <div className="p-2 bg-gray-800 rounded-lg">{stack.icon}</div>
                   <div>
-                    <h4 className="font-bold">{stack.title}</h4>
+                    <h2 className="font-bold">{stack.title}</h2>
                     <p className="text-xs text-gray-400">{stack.desc}</p>
                   </div>
                 </button>
@@ -280,7 +278,7 @@ const Onboarding = () => {
                       ? 'bg-gray-800 border-indigo-500 shadow-xl'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-700'}`}
                 >
-                  <h3 className="text-xl font-bold mb-2">{exp.title}</h3>
+                  <h2 className="text-xl font-bold mb-2">{exp.title}</h2>
                   <p className="text-sm text-gray-400">{exp.desc}</p>
                 </button>
               ))}
@@ -317,7 +315,7 @@ const Onboarding = () => {
                       ? 'bg-indigo-900/20 border-indigo-500 shadow-lg'
                       : 'bg-gray-900 border-gray-800 hover:border-gray-700'}`}
                 >
-                  <h3 className="text-lg font-bold mb-1">{time.title}</h3>
+                  <h2 className="text-lg font-bold mb-1">{time.title}</h2>
                   <p className="text-xs text-gray-500">{time.desc}</p>
                 </button>
               ))}
@@ -328,7 +326,7 @@ const Onboarding = () => {
               <div className="bg-gradient-to-br from-indigo-900/40 to-blue-900/40 border border-indigo-500/30 rounded-2xl p-6 mb-12 animate-in fade-in zoom-in-95 duration-500">
                 <div className="flex items-center space-x-3 mb-4">
                   <div className="p-2 bg-indigo-500 rounded-lg"><Check size={20} className="text-white" /></div>
-                  <h4 className="text-lg font-bold">Ready to Start</h4>
+                  <h2 className="text-lg font-bold">Ready to Start</h2>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
@@ -365,8 +363,10 @@ const Onboarding = () => {
           </div>
         )}
 
+          </section>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -60,17 +60,17 @@ function Toast({ toast, onRemove }) {
 
   return (
     <div
-      className={`relative flex items-start gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-2xl shadow-black/30 min-w-[320px] max-w-[420px] transition-all duration-300 ease-out overflow-hidden
+      className={`relative flex items-start gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-2xl shadow-black/30 min-w-0 w-[min(320px,90vw)] max-w-[420px] transition-all duration-300 ease-out overflow-hidden
         ${TOAST_STYLES[toast.type]}
         ${isExiting ? 'opacity-0 translate-x-8 scale-95' : 'opacity-100 translate-x-0 scale-100'}
       `}
       style={{ animation: isExiting ? 'none' : 'toast-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1)' }}
     >
       {TOAST_ICONS[toast.type]}
-      <p className="text-sm text-white font-medium flex-1 leading-relaxed">{toast.message}</p>
+      <p role={toast.type==="error"?"alert":"status"} className="text-sm text-white font-medium flex-1 leading-relaxed">{toast.message}</p>
       {toast.type !== 'loading' && (
         <button
-          onClick={dismiss}
+          aria-label="Dismiss notification" onClick={dismiss}
           className="text-gray-500 hover:text-gray-300 transition-colors shrink-0 mt-0.5"
         >
           <X size={14} />

@@ -119,6 +119,10 @@ export default function JobMatch() {
       </div>
       <textarea id="posting" value={text} onChange={e => edit(e.target.value)} readOnly={busy}
         maxLength={15000} rows={10} placeholder={example} className="bg-gray-950 rounded-xl border border-gray-700 text-sm w-full p-4" />
+      <div className="inputMeter">
+        <span>{text.trim()?text.trim().split(/\s+/).length:0} words</span>
+        <span>{text.length.toLocaleString()} / 15,000 characters</span>
+      </div>
       <p className="text-xs my-3 text-gray-400">The server discards the description after comparison. {draft && 'This dashboard keeps your research draft in memory until you clear it, edit it, reload or leave the dashboard.'}</p>
       {draft && <div className="flex flex-wrap gap-4 mb-4 text-sm text-teal-300 underline">
         <Link to="/dashboard/assessments">Review resume</Link>

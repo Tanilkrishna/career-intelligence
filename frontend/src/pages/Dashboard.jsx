@@ -1,3 +1,4 @@
+import Dialog from '../components/Dialog';
 import React, { useState, useEffect } from 'react';
 import { useCareerData } from '../hooks/useCareerData';
 import apiClient from '../services/api/client';
@@ -102,8 +103,7 @@ const PromptModal = ({ isOpen, title, placeholder, onConfirm, onClose, initialVa
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300" onClick={onClose}></div>
+    <Dialog title={title} close={onClose}>
       <div className="bg-gray-900 border border-gray-700 w-full max-w-md rounded-3xl p-8 shadow-2xl relative animate-in zoom-in-95 duration-300">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 bg-indigo-600/20 rounded-2xl">
@@ -113,13 +113,13 @@ const PromptModal = ({ isOpen, title, placeholder, onConfirm, onClose, initialVa
         </div>
         
         <input 
-          autoFocus
+          aria-label={title} autoFocus
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onConfirm(value);
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Enter' && value.trim()) onConfirm(value);
+
           }}
           placeholder={placeholder}
           className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition-colors mb-8"
@@ -141,7 +141,7 @@ const PromptModal = ({ isOpen, title, placeholder, onConfirm, onClose, initialVa
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 
@@ -181,7 +181,8 @@ const MentorHistory = ({
   const activeSession = sessions.find(s => s._id === activeSessionId);
 
   return (
-    <div className="fixed inset-y-0 right-0 w-96 max-w-full bg-gray-900 border-l border-gray-700 shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
+    <Dialog title="Project mentor" drawer close={onClose}>
+    <div className="h-full w-full bg-gray-900 border-l border-gray-700 shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
       <div className="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-800/50 backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-indigo-500/20 rounded-lg">
@@ -202,7 +203,7 @@ const MentorHistory = ({
             </div>
           </div>
         </div>
-        <button onClick={onClose} className="p-2 hover:bg-gray-700 rounded-full text-gray-400 transition-colors">
+        <button aria-label="Close mentor" onClick={onClose} className="p-2 hover:bg-gray-700 rounded-full text-gray-400 transition-colors">
           <ArrowRight size={20} />
         </button>
       </div>
@@ -334,12 +335,12 @@ const MentorHistory = ({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Type a technical question..."
+              aria-label="Technical question" placeholder="Type a technical question…"
               className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
               disabled={isSending}
             />
             <button 
-              onClick={handleSend}
+              aria-label="Send question" onClick={handleSend}
               disabled={!inputValue.trim() || isSending}
               className="p-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 transition-all disabled:opacity-50 disabled:grayscale"
             >
@@ -350,6 +351,7 @@ const MentorHistory = ({
         </div>
       )}
     </div>
+    </Dialog>
   );
 };
 
@@ -616,11 +618,21 @@ const Dashboard = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-20 animate-in fade-in duration-700">
       
+      <nav className="workTabs" aria-label="Overview sections">
+        <button onClick={()=>document.querySelector('.deskTitle')?.scrollIntoView({block:'start'})}>Today</button>
+        <button onClick={()=>document.querySelector('#scanner input')?.focus()}>Scan a project</button>
+        <button onClick={()=>{
+          const details=document.querySelector('.scan-details');
+          details.open=true;
+          details.querySelector('summary').focus();
+          details.scrollIntoView({block:'start'});
+        }}>Evidence &amp; history</button>
+      </nav>
       <StudentOverview revision={score?.history?.at(-1)?.createdAt} user={user} change={change} gaps={gaps} files={state?.analysisMetadata?.filesAnalyzed}/>
       {/* Top Banner / Run Analysis */}
       <div id="scanner" className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl flex flex-col gap-6">
         <div className="flex-1">
-          <h3 className="text-xl lg:text-2xl font-bold text-white mb-1">Check your GitHub projects</h3>
+          <h2 className="text-xl lg:text-2xl font-bold text-white mb-1">Check your GitHub projects</h2>
           <p className="text-gray-400 text-sm lg:text-base">Scan a public GitHub profile or repository to update your evidence.</p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
           <input 

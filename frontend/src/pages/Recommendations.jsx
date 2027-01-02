@@ -6,6 +6,7 @@ import { Sparkles, ArrowRight, Loader2, Target, Briefcase, Zap, Clock } from 'lu
 
 const Recommendations = () => {
   const [recommendations, setRecommendations] = useState([]);
+  const [term, search] = useState('');
   const [level,setLevel] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -50,6 +51,8 @@ const Recommendations = () => {
 
   if (error) return <div role="alert">Could not load project suggestions. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></div>;
 
+  const visible = recommendations.filter(rec=>(!level||rec.difficulty===level) &&
+    [rec.title,...(rec.matchedSkills||[])].some(text=>text?.toLowerCase().includes(term.toLowerCase().trim())));
   return (
     <div className="practiceShelf max-w-7xl mx-auto space-y-6 pb-20 animate-in fade-in duration-700">
       <div className="bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 border border-gray-700/50 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-8">
@@ -68,6 +71,7 @@ const Recommendations = () => {
         </div>
       </div>
 
+      {recommendations.length>0 && <input className="searchProject" type="search" value={term} onChange={e=>search(e.target.value)} placeholder="Filter projects by title or skill" aria-label="Filter practice projects"/>}
       {recommendations.length>0 && <div className="railSwitch" role="group" aria-label="Project difficulty">
         {['',...new Set(recommendations.map(rec=>rec.difficulty).filter(Boolean))].map(d=>
           <button key={d} aria-pressed={level===d} onClick={()=>setLevel(d)}>{d||'All levels'}</button>)}
@@ -79,7 +83,8 @@ const Recommendations = () => {
         </div>
       ) : (
         <div className="projectGrid">
-          {recommendations.filter(rec=>!level||rec.difficulty===level).map((rec, index) => (
+          {!visible.length && <p role="status">No projects found. <button className="underline" onClick={()=>{setLevel('');search('')}}>Clear filters</button></p>}
+          {visible.map((rec, index) => (
             <div key={index} className="bg-gray-800 rounded-3xl p-8 border border-gray-700 shadow-2xl hover:border-indigo-500 transition-all flex flex-col h-full relative overflow-hidden group">
               {/* Identity Variation Badge */}
               <div className="absolute top-0 left-0 bg-indigo-600 text-white px-4 py-1.5 rounded-br-2xl text-[10px] font-black uppercase tracking-widest shadow-lg z-10">

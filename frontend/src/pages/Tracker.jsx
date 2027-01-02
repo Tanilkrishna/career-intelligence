@@ -12,6 +12,7 @@ const due = job => job.stage !== 'Closed' && job.followUp && job.followUp <= tod
 export default function Tracker() {
   const [items, setItems] = useState(null);
   const [board, setBoard] = useState(false);
+  const [dueOnly, setDueOnly] = useState(false);
   const [query, search] = useState('');
   const [filter, select] = useState('All');
   const [message, notify] = useState('');
@@ -46,7 +47,7 @@ export default function Tracker() {
   }
   const jobs = items || [];
   const term = query.trim().toLowerCase();
-  const visible = jobs.filter(job => (filter === 'All' || job.stage === filter)
+  const visible = jobs.filter(job => (!dueOnly || due(job)) && (filter === 'All' || job.stage === filter)
     && [job.company, job.title, job.location].some(field => field?.toLowerCase().includes(term)))
     .sort((a,b) => (a.followUp || '9999').localeCompare(b.followUp || '9999'));
   const count = jobs.filter(due).length;
@@ -65,6 +66,7 @@ export default function Tracker() {
     </div>
     <div className="workLine"><h2>{filter === 'All' ? 'All applications' : filter}</h2>
       <div className="railSwitch">
+        <button aria-pressed={dueOnly} onClick={()=>setDueOnly(v=>!v)}>Due ({count})</button>
         <button aria-pressed={!board} onClick={()=>setBoard(false)}>List</button>
         <button aria-pressed={board} onClick={()=>{setBoard(true);select('All')}}>Board</button>
       </div>
@@ -72,8 +74,8 @@ export default function Tracker() {
       <button disabled={busy} onClick={() => {notify(''); retry(attempt + 1);}}>Refresh</button></div>
     <p role="status">{message || (!items ? 'Loading your jobs…' : '')}</p>
     {items && !visible.length && <div className="workEmpty">
-      <h3>{jobs.length && term ? 'No matching applications' : jobs.length ? 'No jobs at this stage' : 'Save your first job'}</h3>
-      {jobs.length ? <button onClick={() => {select('All'); search('');}}>View all applications</button> :
+      <h3>{jobs.length && (term || dueOnly) ? 'No matching applications' : jobs.length ? 'No jobs at this stage' : 'Save your first job'}</h3>
+      {jobs.length ? <button onClick={() => {select('All'); search(''); setDueOnly(false);}}>View all applications</button> :
         <p>Choose <b>Save job</b> on a <Link to="/jobs">job listing</Link>. Saving a job does not submit an application.</p>}
     </div>}
     <div className={board?'jobBoard':''}>

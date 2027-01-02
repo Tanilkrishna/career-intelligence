@@ -7,8 +7,9 @@ import { Compass, ShieldCheck, Sparkles, Search, Bookmark, ClipboardCheck, Layou
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import apiClient from '../services/api/client';
 
-const DashboardLayout = () => {
+const DashboardLayout = ({children}) => {
   const location = useLocation();
+  const [narrow, setNarrow] = useState(()=>localStorage.getItem('compact-nav')==='yes');
   const [activeJob, setActiveJob] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [serviceStatus, setServiceStatus] = useState({ type: 'info', message: '' });
@@ -26,7 +27,10 @@ const DashboardLayout = () => {
     document.addEventListener('keydown',escape);
     return ()=>{ media.removeEventListener('change',resize); document.removeEventListener('keydown',escape); };
   },[isSidebarOpen]);
-  useEffect(()=>setIsSidebarOpen(false),[location.pathname]);
+  useEffect(()=>{
+    setIsSidebarOpen(false);
+    if(!location.hash) document.querySelector('.pageCanvas')?.parentElement.scrollTo(0,0);
+  },[location.pathname]);
 
   useEffect(() => {
     const checkHealth = async () => {
@@ -52,7 +56,7 @@ const DashboardLayout = () => {
     { group: 'Workspace', icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
     { icon: Search, label: 'Find jobs', path: '/jobs' },
     { icon: Bookmark, label: 'Applications', path: '/dashboard/tracker' },
-    { group: 'Preparation', icon: Compass, label: 'Research', path: '/research' },
+    { group: 'Preparation', icon: Compass, label: 'Company research', path: '/research' },
     { icon: Briefcase, label: 'Job match', path: '/dashboard/gaps' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
     { icon: Target, label: 'Readiness', path: '/dashboard/readiness' },
@@ -89,7 +93,7 @@ const DashboardLayout = () => {
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
   return (
-    <div className="flex h-screen bg-gray-900 text-white font-sans overflow-hidden">
+    <div data-rail={narrow && !compact ? "compact" : "full"} className="deskRoot flex h-screen bg-gray-900 text-white font-sans overflow-hidden">
       {/* Mobile Overlay */}
       {isSidebarOpen && (
         <div 
@@ -116,7 +120,7 @@ const DashboardLayout = () => {
             <React.Fragment key={item.path}>
             {item.group && <span className="navGroup">{item.group}</span>}
             <Link
-              to={item.path} aria-current={location.pathname===item.path?'page':undefined}
+              title={item.label} aria-label={item.label} to={item.path} aria-current={location.pathname===item.path?'page':undefined}
               onClick={() => setIsSidebarOpen(false)}
               className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                 location.pathname === item.path 
@@ -133,7 +137,7 @@ const DashboardLayout = () => {
 
         <div className="p-4 border-t border-gray-700">
           <button 
-            onClick={handleLogout}
+            aria-label="Logout" title="Logout" onClick={handleLogout}
             className="flex items-center space-x-3 text-gray-400 hover:text-red-400 w-full px-4 py-2 transition-colors"
           >
             <LogOut size={20} />
@@ -154,6 +158,12 @@ const DashboardLayout = () => {
             >
               <Menu size={24} />
             </button>
+            <button className="railToggle" onClick={()=>{
+              localStorage.setItem('compact-nav', narrow?'no':'yes');
+              setNarrow(!narrow);
+            }} aria-controls="workspace-nav" aria-expanded={!narrow} aria-label={narrow?'Expand sidebar':'Collapse sidebar'}>
+              <Menu size={19}/>
+            </button>
             <h2 className="text-base lg:text-lg font-semibold truncate">
               {navItems.find(i => i.path === location.pathname)?.label || 'Dashboard'}
             </h2>
@@ -171,10 +181,14 @@ const DashboardLayout = () => {
 
         {/* Dynamic Outlet */}
         <div className="flex-1 overflow-auto p-4 lg:p-8 relative">
-          <div className="max-w-7xl mx-auto">
-            <Outlet context={{ activeJob, setActiveJob, updateRole }} />
+          <div key={location.pathname} className="max-w-7xl mx-auto pageCanvas">
+            {children || <Outlet context={{ activeJob, setActiveJob, updateRole }} />}
           </div>
         </div>
+        {compact && <nav aria-label="Quick access" className="dock">
+          {navItems.filter(item=>['/dashboard','/jobs','/dashboard/tracker','/dashboard/readiness'].includes(item.path)).map(({path,icon:Icon,label})=>
+            <Link key={path} aria-current={location.pathname===path?'page':undefined} to={path}><Icon size={19}/>{label}</Link>)}
+        </nav>}
       </main>
     </div>
   );

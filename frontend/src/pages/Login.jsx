@@ -1,5 +1,5 @@
 import { afterLogin, destination, rememberNext, socialNext } from '../navigation';
-import { Brand, Theme } from '../Experience';
+import { SiteHeader } from '../components/Frame';
 import { readDraft } from '../jobDraft';
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -103,15 +103,11 @@ function AccountForm({ register, search }) {
     }
   }
   return (
-    <main className="authPage">
-      <header className="siteBar">
-        <div className="accountHead">
-          <Brand />
-          <Theme />
-        </div>
-      </header>
+    <main className="authPage" data-mode={register?"join":"login"}>
+      <SiteHeader/>
       <div className="split">
         <div className="credentials">
+          <div className="accountContext">{pending?'Identity check':hiring?'Recruiter access':register?'New workspace':'Your workspace'}</div>
           <h1>{register ? (pending ? 'Complete your profile' : 'Create Account') : 'Welcome Back'}</h1>
           <p>
             {hiring

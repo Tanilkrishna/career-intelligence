@@ -1,4 +1,4 @@
-import { currentUser, workspace } from '../navigation';
+import { currentUser } from '../navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -13,7 +13,7 @@ import {
   ArrowRight,
   BriefcaseBusiness,
 } from 'lucide-react';
-import { Brand, Theme } from '../Experience';
+import { SiteHeader } from '../components/Frame';
 import api from '../services/api/client';
 import { importedJob, merge, searchJobs } from '../listings/jobs';
 import './jobs.css';
@@ -168,7 +168,9 @@ function Importer({ save, close }) {
   );
 }
 const defaults = { q: '', where: '', source: '', only: false };
-export default function Jobs() {
+export default function Jobs({embedded=false}) {
+  const Content = embedded ? 'div' : 'main';
+  const [density,setDensity] = useState('Detailed');
   const [feed, setFeed] = useState(null);
   const [refresh, retry] = useState(0);
   // History state keeps search terms out of URLs and restores the list on Back.
@@ -254,16 +256,9 @@ export default function Jobs() {
     document.getElementById('resultsStart').scrollIntoView();
   }
   return (
-    <div className="jobSearch">
-      <header className="siteBar">
-        <div className="jobWrap jobBar">
-          <Brand />
-          <Theme />
-          {candidate && <Link to="/dashboard/tracker">Applications ({tracked.length})</Link>}
-          <Link to={signed ? workspace(signed.accessRole) : '/login'}>{signed ? 'Workspace' : 'Sign in'}</Link>
-        </div>
-      </header>
-      <main className="jobWrap">
+    <div className="jobSearch" data-contained={embedded}>
+      {!embedded && <SiteHeader/>}
+      <Content className="jobWrap jobContent">
         <div className="jobHero">
           <div className="jobBar">
             <div>
@@ -332,6 +327,10 @@ export default function Jobs() {
               Imported ({saved.length})
             </button>
           </div>
+          <div className="displayMode" role="group" aria-label="Listing view">
+            {['Detailed','Compact'].map(label=><button key={label} aria-pressed={density===label} onClick={()=>setDensity(label)}>{label}</button>)}
+          </div>
+          {candidate && <Link to="/dashboard/tracker">Applications ({tracked.length})</Link>}
           <button onClick={() => update(defaults)}>Reset filters</button>
         </div>
         {!feed && !filters.only && <p role="status">Checking employer boards…</p>}
@@ -365,7 +364,7 @@ export default function Jobs() {
               : 'No matches. Try fewer keywords or another location.'}
           </p>
         )}
-        <div className="jobResults">
+        <div className="jobResults" data-density={density}>
           {matches.slice(current * pageSize, (current + 1) * pageSize).map((job) => {
             const draft =
               job.researchUrl ||
@@ -447,7 +446,7 @@ export default function Jobs() {
             </button>
           </nav>
         )}
-      </main>
+      </Content>
     </div>
   );
 }

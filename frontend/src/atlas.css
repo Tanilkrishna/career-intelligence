@@ -1,0 +1,308 @@
+/* Product-wide typography, navigation, and page surfaces */
+:root {
+  --canvas:#f5f6fb;
+  --soft-shadow:0 2px 4px #1d1d4604,0 10px 32px -18px #24265327;
+  --on-action:#fff;
+  --action:#5140cd;
+}
+:root[data-theme=dark]{--canvas:#101122}
+html {scroll-padding-top:82px}
+body {line-height:1.5}
+#root :is(button,a,summary,input,select,textarea):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+#root button:disabled {cursor:not-allowed}
+#root :is(a,button,summary) {touch-action:manipulation}
+#root .atlasHeader {width:100%;padding:0;min-height:0;position:sticky;top:0;z-index:25;display:block;flex:none;color:var(--ink);border-bottom:1px solid var(--line)}
+.atlasBar,.atlasActions,#public-nav,.atlasBar .enterApp,.setupShell header,.profileSkill,.researchSteps,.lostPage nav,.lostPage a,.displayMode,.deskJump {display:flex;align-items:center}
+.atlasBar {width:min(1240px,92%);height:72px;margin:auto;justify-content:space-between;gap:16px;font-size:14px;font-weight:600}
+#root .atlasBar .ci-brand {white-space:nowrap;max-width:none;gap:8px;color:var(--ink);font-size:18px;font-weight:755;letter-spacing:-.055em}
+.atlasActions {order:2;gap:10px}
+#root .atlasBar .enterApp {padding:11px 18px;gap:8px;border-radius:12px;background:var(--action);color:var(--on-action);text-decoration:none}
+#root .atlasBar .enterApp:hover {background:#35269f}
+#root .atlasBar .navTrigger {display:none}
+#public-nav {gap:clamp(14px,2vw,30px);justify-content:center;color:var(--muted);flex-wrap:nowrap}
+#public-nav a {padding-block:10px;white-space:nowrap;font-size:14px;font-weight:600;color:inherit;text-decoration:none}
+#public-nav a:hover,#public-nav a.active {color:var(--accent);text-decoration:underline;text-underline-offset:7px}
+#root .atlasBar .theme-switch {margin:0;background:var(--canvas);border:1px solid var(--line);color:var(--ink);padding:10px}
+#root .siteBar .atlasBar button svg {display:block}
+#root .landing .pathways {background:var(--surface);box-shadow:var(--soft-shadow);border:1px solid var(--line);border-radius:20px;padding:10px;position:relative;margin-top:-26px}
+.landing .demonstration .preview {border-radius:20px}
+.landing .demonstration .stage:after {opacity:.48}
+.landing .demonstration .orbit {display:none}
+#root .landing #steps {background:var(--canvas)}
+#root .landing #privacy {max-width:1080px;padding:48px 5%}
+#root .landing footer {font-size:14px;padding-block:25px}
+.opening,.lostPage main,.emptyProfile {display:grid;align-content:center;justify-items:start;gap:16px}
+.opening {justify-items:center;background:var(--canvas);min-height:100svh;color:var(--muted);font-weight:600}
+.opening progress {height:6px}
+.lostPage {min-height:100svh;background:var(--canvas)}
+.lostPage main {width:min(1160px,92%);min-height:65vh;margin:6vh auto;border-radius:26px;overflow:hidden;background:linear-gradient(90deg,#f9f8f5 15%,#f9f8f5ec 40%,transparent 75%),var(--scenery) center/cover;color:#1c193a;padding:6%}
+.lostPage h1,.emptyProfile h1 {font-size:clamp(32px,4.5vw,60px);font-weight:745;letter-spacing:-.055em;line-height:1.12}
+.lostPage main p {max-width:40ch}
+.lostPage main nav {gap:16px;flex-wrap:wrap}
+.lostPage main :is(a,button),.portfolio main :is(a,button){display:inline-flex;align-items:center;gap:6px;background:var(--action);color:white;padding:12px 18px;border-radius:11px;font-weight:620;font-size:14px}
+.lostPage small,.profileMast small,.accountContext,.setupGrid aside>p {font-size:11px;text-transform:uppercase;font-weight:720;letter-spacing:.14em}
+.accountContext {color:var(--accent);margin-bottom:12px}
+#root .authPage {background:radial-gradient(at 8% 8%,#7664eb20,transparent 58%),linear-gradient(130deg,var(--canvas) 20%,color-mix(in srgb,var(--canvas) 78%,transparent)),var(--scenery) center/cover}
+#root .authPage .split {width:min(100% - 40px,1020px);border:1px solid var(--line);padding:10px;gap:6px;background:var(--surface)}
+.authPage .split .scene {border-radius:17px}
+#root .authPage .credentials {padding:clamp(22px,3.3vw,52px)}
+#root .credentials h1 {font-size:clamp(30px,3.1vw,42px);font-weight:730}
+#root .credentials :is(input,select) {background:var(--canvas);border-radius:12px}
+#root .credentials [role=alert] {padding:12px 15px;border:1px solid currentColor;border-radius:12px;margin:12px 0;font-size:14px}
+.credentials button[type=submit] {box-shadow:0 6px 14px #4220ae20}
+#root .setupFlow {min-height:100svh;background:var(--canvas);color:var(--ink);padding:0 4% 48px}
+.setupShell {max-width:1220px;margin:auto}
+.setupShell header {height:78px;justify-content:space-between}
+.setupGrid {display:grid;grid-template-columns:minmax(240px,27%) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);box-shadow:var(--soft-shadow);border-radius:24px;overflow:hidden;min-height:660px}
+.setupGrid aside {color:white;padding:34px 24px;background:linear-gradient(#28204c 38%,#352c68e0 67%,#31296322),var(--scenery) 80% bottom/auto 55% no-repeat,#29214f}
+.setupGrid aside>p {color:#cfc6ff}
+.setupGrid aside h2 {font-size:28px;letter-spacing:-.05em;font-weight:690;margin:6px 0 26px}
+.setupGrid aside button {display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:14px;padding:13px 10px;color:#dedbf5}
+.setupGrid aside button:disabled {cursor:default!important;opacity:1}
+.setupGrid aside button span {border:1px solid #ffffff60;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;flex:none}
+.setupGrid aside button strong {font-size:14px;font-weight:620}
+.setupGrid aside button small {font-weight:440;font-size:12px;display:block}
+.setupGrid aside [aria-current] button {background:#ffffff1c;color:white}
+.setupGrid aside [aria-current] span,.setupGrid aside button:enabled span {background:#e1dcff;color:#362583}
+.setupGrid section {padding:clamp(24px,3vw,54px);min-width:0;align-self:center}
+.setupGrid section .text-center {text-align:left;margin-bottom:24px}
+.setupGrid section .intent {margin-inline:0}
+.setupGrid section .grid {gap:12px;margin-bottom:24px}
+.setupGrid section [aria-pressed] {padding:16px;text-align:left}
+.setupGrid section button[aria-pressed=true] {background:var(--wash);color:var(--ink)}
+.setupGrid section button[aria-pressed] h2 {font-size:17px;line-height:1.35;letter-spacing:-.03em}
+.setupGrid section [aria-pressed] p {color:var(--muted)}
+.setupGrid section [aria-pressed] .mt-4 {margin-top:0}
+.setupGrid section .flex.justify-between {flex-wrap:wrap;gap:10px}
+.setupGrid section button {max-width:100%}
+#root .jobSearch,#root .researchPage,.portfolio,.policyV2 {background:var(--canvas);color:var(--ink);min-height:100svh}
+#root [data-contained=true] {min-height:0;padding:0}
+#root .jobContent,.researchInner {width:min(1160px,92%);margin:0 auto;padding:32px 0 60px}
+#root [data-contained=true] :is(.jobContent,.researchInner) {width:100%;padding-top:0}
+#root .jobContent .jobHero {margin-top:0;background:linear-gradient(100deg,#1e1b45 22%,#483b86dd 64%,#27245266),var(--scenery) 70% 55%/cover;padding:clamp(22px,3vw,38px)}
+#root .displayMode {gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+#root .displayMode button {color:var(--muted);padding:7px 14px;border-radius:9px}
+#root .displayMode [aria-pressed=true] {background:var(--wash);color:var(--accent)}
+#root .jobResults[data-density=Compact] {gap:5px}
+#root .jobResults[data-density=Compact] article {border-radius:10px;padding:12px 16px;box-shadow:none}
+.jobResults[data-density=Compact] .jobLogo {height:32px;width:32px;font-size:16px}
+.jobResults[data-density=Compact] h3 {font-size:16px;margin:2px 0}
+.jobResults[data-density=Compact] .jobLinks {gap:8px;flex-wrap:wrap;flex-direction:row}
+.jobResults article:hover {border-color:var(--accent)}
+.researchSteps {gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.researchSteps li {font-size:12px;color:var(--muted);border-radius:9px;padding:7px 9px;background:var(--canvas);font-weight:600}
+.researchSteps [aria-current] {color:var(--accent);background:var(--wash)}
+.researchInner .researchForm {padding:clamp(20px,3vw,44px)}
+#root .researchInner .chapters {background:var(--surface);border:1px solid var(--line)}
+#root .researchInner .chapters [aria-pressed=true] {background:var(--action);color:white}
+#root .researchInner .week label {transition:background .18s;cursor:pointer}
+#root .researchInner .week label:has(:checked) {box-shadow:inset 4px 0 var(--accent)}
+#root .policyV2 main {width:min(1080px,90%);padding-top:32px}
+.policyBody h1 {line-height:1.2;letter-spacing:-.05em}
+.policyGrid {display:grid;grid-template-columns:minmax(185px,1fr) minmax(0,2.6fr);gap:36px;align-items:start;margin-top:30px}
+.policyGrid aside {position:sticky;top:100px;display:grid;gap:12px;background:var(--surface);padding:24px;border:1px solid var(--line);border-radius:18px;font-size:14px}
+#root .policyGrid aside a {text-decoration:none;color:var(--muted)}
+#root .policyGrid aside a:hover {color:var(--accent);text-decoration:underline}
+.policyGrid section:first-child {padding-top:0;border:0}
+.portfolio main {width:min(1060px,92%);margin:auto;padding:32px 0;overflow-wrap:anywhere}
+.profileMast {background:linear-gradient(95deg,#1c1c45 4%,#33296edb 56%,#43338438),var(--scenery) center 48%/cover;color:white;border-radius:20px;padding:clamp(26px,5vw,65px)}
+.profileMast h1 {font-weight:750;letter-spacing:-.055em;font-size:clamp(32px,5vw,60px)}
+.portfolioGrid {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.portfolioGrid section,.emptyProfile {padding:26px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--soft-shadow)}
+.portfolioGrid h2 {font-size:21px;margin-bottom:16px;font-weight:700;letter-spacing:-.04em}
+.portfolioGrid p {color:var(--muted);font-size:15px;margin-bottom:16px;line-height:1.6}
+.profileSkill {gap:12px;padding:16px 0;flex-wrap:wrap;font-size:14px;border-top:1px solid var(--line)}
+.profileSkill progress {flex:1;min-width:62px;height:8px}
+.bigScore {color:var(--accent);font-size:42px;letter-spacing:-.05em}
+/* Workspace structure shared across the signed-in routes */
+#workspace-nav + main .pageCanvas {width:100%;max-width:1320px;min-width:0;overflow-wrap:anywhere}
+#workspace-nav + main .pageCanvas>div:not(.jobSearch,.researchPage,.deskHiring) {margin-inline:auto}
+#workspace-nav + main .pageCanvas :is(input,textarea,select) {max-width:100%;min-width:0}
+#workspace-nav + main .pageCanvas :is(form,section,article) {min-width:0}
+#workspace-nav nav a[aria-current] {box-shadow:none;border-color:transparent;background:var(--action);color:white}
+#workspace-nav nav a[aria-current]:hover {background:#3928b4;color:white}
+#workspace-nav nav .navGroup {display:flex;align-items:center;gap:10px}
+#workspace-nav nav .navGroup:after {content:'';height:1px;flex:1;background:var(--line)}
+#workspace-nav nav {scrollbar-width:thin}
+#root .deskJump {gap:10px;flex-wrap:wrap;margin:20px 0}
+#root .deskJump a {display:block;background:var(--surface);padding:10px 16px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+#root .deskJump a:hover {background:var(--wash);color:var(--accent)}
+#root .deskHiring :is(#history,#activity,#queue,#requests,#position-applications) {scroll-margin-top:24px}
+#root .deskHiring[data-contained=true] .wrap>h1 {margin-top:0}
+#root .candidate.deskHiring fieldset {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:18px;align-items:start}
+#root .deskHiring.candidate fieldset>section {margin:0}
+#root .deskHiring .inviteInbox article,#root .deskHiring.admin article {padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--canvas);margin-top:18px}
+#root .deskHiring .inviteInbox article h3 {font-size:21px;letter-spacing:-.04em}
+#root .deskHiring.admin .metrics>div {padding:22px;border-radius:17px;border:1px solid var(--line);font-weight:600}
+#root .deskHiring.admin .metrics strong {color:var(--accent);letter-spacing:-.045em}
+#root #history li {display:grid;gap:14px;grid-template-columns:1fr 1fr 2fr;padding:16px 0;border-bottom:1px solid var(--line);font-size:14px}
+#root #history time {color:var(--muted)}
+#root .deskHiring input[type=checkbox] {accent-color:var(--action)}
+#root .deskHiring .guide-nav {background:var(--canvas);padding:5px;border-radius:14px}
+#root .deskHiring .guide-nav button[aria-pressed=false] {background:transparent;color:var(--muted)}
+#root .deskHiring .guide-nav button[aria-pressed=true] {color:white;background:var(--action)}
+#root .deskHiring .guide :is(.prompt,.save-bar) {border:1px solid var(--line)}
+#root .deskHiring .guide .question-index button {border-radius:50%}
+#root .deskHiring .app-row {border-top:1px solid var(--line)}
+#root .deskHiring .app-row h3 {font-weight:650;font-size:16px}
+#root .deskHiring .app-filters {background:var(--canvas);border-radius:14px;padding:4px 16px 14px}
+#root .deskHiring .guide h2 {font-size:clamp(23px,3vw,34px);letter-spacing:-.045em}
+#root .deskHiring .guide :is(textarea,select) {font-size:16px}
+#root .deskHiring header .theme-switch {margin-left:auto}
+#root .deskHiring header>div {margin-left:10px}
+#root .deskHiring [role=status]:not(:empty) {z-index:7;top:76px}
+#root .studySurface :is(textarea,input:not([type=radio],[type=checkbox]),select),#root #scanner input {background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+#root .studySurface button.bg-teal-300,#root .pageCanvas .bg-indigo-600 {background:var(--action);color:white}
+#root :is(.studySurface,.phaseCard) input[type=radio] {accent-color:var(--action)}
+#root .studySurface label:has(input[type=radio]) {border:1px solid var(--line);padding:13px 14px;border-radius:11px;cursor:pointer}
+#root .studySurface label:has(input[type=radio]:checked) {background:var(--wash);border-color:var(--accent);color:var(--ink)}
+#root .pageCanvas .studySurface textarea {line-height:1.65}
+#root .pageCanvas .scan-details>summary {font-size:17px;cursor:pointer;font-weight:650}
+#root .pageCanvas .scan-details[open]>summary {border-bottom:1px solid var(--line);padding-bottom:18px}
+#root .pageCanvas .progress-meter {color:white}
+#root .pageCanvas .trackerV2 {max-width:1320px}
+#root .trackerV2 .trackJob {box-shadow:var(--soft-shadow)}
+#root .studio .goalMeter {background:linear-gradient(160deg,var(--surface) 62%,var(--wash))}
+#root .studio .agendaItem {border-radius:8px;padding-inline:6px}
+#root .studio .agendaItem:hover {background:var(--canvas);text-decoration:none}
+#root .studio .focusBanner h2 {text-wrap:balance}
+#root .studio .skill-focus summary {cursor:pointer;color:var(--accent)}
+#root .toolShelf>*:hover {border-color:var(--accent);color:var(--accent)}
+#root .findPage {border:1px solid var(--line)}
+#root .privacyDesk section {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:30px;align-items:center}
+#root .privacyDesk section button {grid-area:1/2/3/3}
+#root .privacyDesk section p {grid-column:1}
+#root .practiceShelf .projectGrid>div {min-width:0}
+#root .practiceShelf .projectGrid>div:nth-child(3n+1){border-top:4px solid #8471f1}
+#root .practiceShelf .projectGrid>div:nth-child(3n+2){border-top:4px solid #35bc9c}
+#root .practiceShelf .projectGrid>div:nth-child(3n){border-top:4px solid #f9a568}
+@media(max-width:1100px){
+  #root .candidate.deskHiring fieldset {grid-template-columns:1fr}
+  #root .jobContent .jobInputs {flex-wrap:wrap}
+  .setupGrid {grid-template-columns:244px minmax(0,1fr)}
+  .setupGrid section .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:960px){
+  #root .atlasBar .navTrigger {display:grid;place-items:center;height:40px;width:36px;color:var(--ink);background:transparent;padding:0}
+  #public-nav {display:none}
+  #public-nav.expanded {display:grid;position:absolute;inset:100% 0 auto;gap:0;padding:14px 5%;grid-template-columns:1fr;box-shadow:0 20px 30px #14153516;background:var(--surface);border-block:1px solid var(--line)}
+  #public-nav a {display:block;padding:13px}
+  .atlasActions {gap:6px}
+  .setupGrid,.policyGrid {display:block}
+  .setupGrid aside {padding:18px;background:#28204c}
+  .setupGrid aside h2 {display:none}
+  .setupGrid ol {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
+  .setupGrid aside button {display:grid;justify-items:center;justify-content:center;text-align:center;gap:6px;padding:10px 4px}
+  .setupGrid aside button strong {font-size:12px}
+  .setupGrid aside button small {display:none}
+  .policyGrid aside {position:static;margin-bottom:26px;display:flex;flex-wrap:wrap;padding:16px;gap:8px 15px}
+  .policyGrid aside strong {width:100%}
+  #root .deskHiring .metrics>div {padding:12px}
+}
+@media(max-width:700px){
+  .atlasBar {height:64px;gap:6px;width:94%}
+  #root .atlasBar .ci-brand {font-size:14px;gap:6px}
+  #root .atlasBar .enterApp {font-size:13px;padding:9px 11px}
+  #root .atlasBar .enterApp svg {display:none}
+  #root .atlasBar .theme-switch {padding:7px}
+  #root .landing .pathways {margin-top:0;box-shadow:none;background:transparent;border:none}
+  #root .authPage .split {width:94%;padding:5px}
+  #root .authPage .credentials {padding:20px 13px}
+  #root .setupFlow {padding-inline:3%}
+  .setupGrid section {padding:18px}
+  .setupGrid aside {padding:12px}
+  .setupGrid aside button strong {font-size:11px;line-height:1.15}
+  .setupGrid section .grid {grid-template-columns:minmax(0,1fr)}
+  .setupGrid section .text-center {margin-bottom:15px}
+  .setupGrid section button[aria-pressed] {padding:13px}
+  .setupGrid section button[aria-pressed] .mt-4 {float:left;margin:0 14px 4px 0;padding:9px}
+  .setupGrid section button[aria-pressed] h2 {margin-bottom:4px}
+  .setupGrid section .flex>button {padding-inline:14px}
+  .lostPage main {background:linear-gradient(180deg,#f9f8f5 44%,transparent 95%),var(--scenery) 75% bottom/auto 56% no-repeat,#f9f8f5;padding-bottom:200px}
+  .portfolioGrid {grid-template-columns:1fr}
+  #root .deskHiring.admin .metrics>div {padding:10px;font-size:12px}
+  #root #history li {grid-template-columns:1fr;gap:5px}
+  #root .privacyDesk section {display:block}
+  #root .deskHiring header>div {margin-left:0}
+  #root .deskHiring [role=status]:not(:empty) {top:0}
+  #root .pageCanvas .jobInputs {display:grid;grid-template-columns:1fr}
+}
+@media(max-width:400px){
+  #root .atlasBar .ci-brand {font-size:12px;gap:4px}
+  #root .atlasBar .ci-brand img {width:24px}
+  .atlasActions {gap:3px}
+  #root .atlasBar .enterApp {font-size:12px;padding:9px}
+  #root .atlasBar .navTrigger {width:28px}
+}
+.appDialog {padding:0;margin:auto;width:fit-content;max-width:min(92vw,580px);max-height:90svh;overflow:auto;border:0;border-radius:24px;background:var(--surface);color:var(--ink)}
+.appDialog::backdrop {background:#0f102f99;backdrop-filter:blur(6px)}
+.appDialog.drawer {width:min(450px,100vw);max-width:100vw;height:100svh;max-height:100svh;margin:0 0 0 auto;border-radius:20px 0 0 20px}
+.appDialog.drawer input {min-width:0}
+body:has(.appDialog[open]) {overflow:hidden}
+.landing #intro {overflow-x:clip}
+#root .employerLanding #intro .hero:before {
+  background:linear-gradient(90deg,#faf7f0 14%,transparent 48%),url('/tour/interview.webp') right center/86% 100% no-repeat,#faf7f0
+}
+[data-theme=dark] #root .employerLanding #intro .hero:before {
+  background:linear-gradient(90deg,#101122 28%,#101122ef 39%,transparent 64%),url('/tour/interview.webp') right center/86% 100% no-repeat,#101122
+}
+#root .employerLanding .hero .lead {max-width:min(42%,450px)}
+#root .employerLanding .hero h1 {font-size:clamp(47px,5vw,80px)}
+#root .employerLanding .hero h1 em {color:var(--accent)}
+#root .deskRoot {height:100dvh}
+#root .deskRoot .railToggle {display:grid;place-content:center;width:32px;height:34px;color:var(--muted);border-radius:9px}
+#root .deskRoot .railToggle:hover {background:var(--wash)}
+#root [data-rail=compact] #workspace-nav {width:82px}
+#root [data-rail=compact] #workspace-nav .ci-brand {font-size:0;gap:0}
+#root [data-rail=compact] #workspace-nav :is(nav a,button) {justify-content:center;padding:12px 0}
+#root [data-rail=compact] #workspace-nav :is(nav a,button) span {display:none}
+#root [data-rail=compact] #workspace-nav .navGroup {font-size:0;gap:0;padding:7px 6px}
+.dock,.workTabs,.inputMeter {display:flex;gap:8px;align-items:center}
+.dock {flex:none;padding:7px 5px max(7px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.dock a {flex:1;min-width:0;color:var(--muted);font-size:11px;display:grid;gap:4px;justify-items:center;font-weight:580}
+.dock a[aria-current] {color:var(--accent);font-weight:720}
+.workTabs {flex-wrap:wrap;font-size:13px;font-weight:600}
+#root .workTabs :is(button,a) {color:var(--muted);padding:10px 14px;border:1px solid var(--line);background:var(--surface);border-radius:12px}
+#root .workTabs :is(button,a):hover {color:var(--accent);border-color:var(--accent)}
+#root .workTabs:has(+ .studio) {margin-bottom:18px}
+.inputMeter {justify-content:space-between;color:var(--muted);font-size:12px}
+.searchProject {width:min(410px,100%);border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:14px}
+#root .practiceShelf .railSwitch {background:var(--surface);margin:0 0 22px}
+#root .practiceShelf .railSwitch [aria-pressed=true] {background:var(--wash)}
+#root .assessmentDesk .railSwitch {background:var(--surface);border:1px solid var(--line)}
+#root .assessmentDesk .railSwitch [aria-pressed=true] {background:var(--wash)}
+#root .assessmentDesk details[open] {border-color:var(--accent)}
+#root .assessmentDesk .studySurface summary {font-size:15px;font-weight:600}
+#root .assessmentDesk .studySurface input[type=file]::file-selector-button {padding:10px 14px;background:var(--wash);color:var(--accent);border-radius:10px;margin-right:9px}
+@media(max-width:1023px){
+  #root .deskRoot .railToggle {display:none}
+  #root .deskRoot #workspace-nav+main>header {height:58px}
+  #root .deskRoot .pageCanvas {padding-bottom:15px}
+}
+@media(max-width:760px){
+  #root .employerLanding #intro .hero:before,[data-theme=dark] #root .employerLanding #intro .hero:before {
+    background:linear-gradient(var(--paper),transparent 35%),url('/tour/interview.webp') right center/auto 100% no-repeat
+  }
+  #root .employerLanding .hero h1 {font-size:clamp(37px,10.8vw,60px)}
+  #root .employerLanding .hero .lead {max-width:none}
+  #root .workTabs {gap:6px}
+  #root .workTabs :is(button,a) {padding:8px;font-size:12px}
+}
+.landing .demonstration .stage:before,.landing .demonstration .stage:after{inset:-8% 0}
+/* Keep foreground contrast independent of the containing workspace. */
+#root #workspace-nav + main :is(.jobHero,.briefHero,.workHero) h1 {color:#fff}
+#root .studio .focusBanner {background-repeat:no-repeat}
+#root .jobSearch .jobContent .jobHero {background-image:linear-gradient(96deg,#191638 12%,#352960e8 56%,#292254a6),var(--scenery)}
+#root .researchPage[data-contained=true] .briefHero p {color:#fff}
+#root .pageCanvas .projectGrid .bg-indigo-950\/20,#root .pageCanvas .projectGrid .bg-indigo-900\/20 {background:var(--wash)}
+#root .pageCanvas .projectGrid .group {padding:26px 20px 20px}
+#root .pageCanvas .projectGrid .group h2 {letter-spacing:-.035em;font-size:21px}
+#root .pageCanvas .studySurface>a:first-child,.privacyDesk>a:first-child {display:inline-flex;margin-bottom:12px;font-size:14px}
+#root .assessmentDesk .studySurface input[type=file] {overflow:hidden}
+@media(max-width:760px){
+  #root .studio .focusBanner {background-size:100% 100%,100% 135px,auto 135px}
+  #root .studio .focusBanner h2 {max-width:62%;min-height:82px;font-size:23px}
+  #root .deskRoot>main>header .flex.gap-3 {gap:6px}
+  .deskRoot .dock a {min-height:44px}
+  #root .deskHiring .wrap>header strong {font-size:14px}
+}

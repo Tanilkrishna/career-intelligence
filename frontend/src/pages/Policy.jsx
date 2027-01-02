@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Brand, Theme } from '../Experience';
+import { SiteHeader } from '../components/Frame';
 import './policy.css';
 
 const terms = [
@@ -20,17 +20,17 @@ const privacyNotes = [
 export default function Policy({privacy}) {
   const sections = privacy ? privacyNotes : terms;
   return <div className="policyV2">
-    <header className="siteBar"><Brand/><Theme/></header>
+    <SiteHeader/>
     <main>
       <nav aria-label="Policies"><Link aria-current={!privacy ? 'page' : undefined} to="/terms">Terms of use</Link>
         <Link aria-current={privacy ? 'page' : undefined} to="/privacy">Privacy notice</Link></nav>
-      <h1>{privacy ? 'How your data is used' : 'Terms of use'}</h1>
+      <div className="policyBody"><h1>{privacy ? 'How your data is used' : 'Terms of use'}</h1>
       <p>Career Intelligence · Version 2.0 · Preview</p>
-      <details className="contents"><summary>On this page</summary>
+      <div className="policyGrid"><aside><strong>On this page</strong>
         {sections.map(([title],i) => <a key={title} href={'#part-'+i}>{title}</a>)}
-      </details>
+      </aside><div>
       {sections.map(([title,body],i) => <section key={title} id={'part-'+i}><h2>{title}</h2><p>{body}</p></section>)}
-      <Link to="/">Return home</Link>
+      <Link to="/">Return home</Link></div></div></div>
     </main>
   </div>;
 }

@@ -1,9 +1,10 @@
+import { SiteHeader } from './components/Frame';
 import { currentUser, workspace } from './navigation';
 import Tour from './Tour';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
-import { Brand, Theme, milestone } from './Experience';
+import { ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
+import { Brand, milestone } from './Experience';
 import './landing.css';
 
 const studentSteps = [
@@ -42,7 +43,6 @@ function Preview({ hiring }) {
   </div>;
 }
 export default function App() {
-  const [menu, setMenu] = useState(false);
   const user = currentUser();
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,19 +53,7 @@ export default function App() {
   const destination = user ? (candidate ? '/access' : home) : '/register?intent=hiring';
   const choose = value => {navigate(value ? '/recruiters' : user?.accessRole === 'recruiter' ? '/?view=candidate' : '/'); milestone(value?'recruiter_view':'student_view');};
   return <div className={'landing' + (hiring ? ' employerLanding' : '')}><a className="skip" href="#intro">Skip to content</a>
-    <header className="siteBar" onKeyDown={event => {
-      if (event.key === 'Escape' && menu) {
-        setMenu(false);
-        event.currentTarget.querySelector('.menuToggle').focus();
-      }
-    }} onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false);
-    }}><div className="shell row"><Brand/>
-      <div className="row navActions"><Theme/><Link className="pill outline" to={user?home:'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link>
-        <button type="button" className="menuToggle" aria-label="Navigation" aria-controls="public-nav" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
-      </div>
-      <nav id="public-nav" className={menu?'expanded':''} onClick={()=>setMenu(false)}><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#example">Sample report</a></nav>
-    </div></header>
+    <SiteHeader landing/>
     <main id="intro">
       <div className="shell hero">
         <div>

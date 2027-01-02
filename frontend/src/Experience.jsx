@@ -22,7 +22,7 @@ export function Theme() {
   }}><Icon size={18}/></button>;
 }
 export function Brand() {
-  return <Link className="ci-brand" to="/"><img src="/career.svg" width="35" height="35" alt=""/>Career Intelligence</Link>;
+  return <Link className="ci-brand" aria-label="Career Intelligence" to="/"><img src="/career.svg" width="35" height="35" alt=""/>Career Intelligence</Link>;
 }
 // Anonymous milestones are available to a local, opt-in measurement adapter.
 // Never attach URLs, user identifiers, form contents or project metadata.

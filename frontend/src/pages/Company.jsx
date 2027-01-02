@@ -1,6 +1,6 @@
 import { currentUser, workspace } from '../navigation';
 import Tour from '../Tour';
-import { Brand, Theme } from '../Experience';
+import { SiteHeader } from '../components/Frame';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Search, LoaderCircle } from 'lucide-react';
@@ -234,10 +234,10 @@ function Brief({ data, job, reset }) {
         <h1 className="text-4xl font-bold tracking-tight">{company}</h1>
         <p className="text-slate-300">{[role, location].filter(Boolean).join(' · ')}</p>
       </div>
-      <div className="chapters">
+      <div className="chapters" role="group" aria-label="Explore the brief">
         {tabs.map((label, i) => (
           <button key={label} aria-pressed={tab === label} onClick={() => open(label)}>
-            0{i + 1}　{label}
+            {label}{label==='My week' && <span> · {done.length}/{preparation.plan.length}</span>}
           </button>
         ))}
       </div>
@@ -448,7 +448,8 @@ function Brief({ data, job, reset }) {
   );
 }
 
-export default function Company() {
+export default function Company({embedded=false}) {
+  const Content = embedded ? 'div' : 'main';
   const listing = useLocation().state?.listing;
   const [resume, setResume] = useState(studyDraft);
   const [input, setInput] = useState(typeof listing==='string'?listing.slice(0,15000):'');
@@ -457,7 +458,7 @@ export default function Company() {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const signedIn = currentUser();
+
   async function run(action, body, label, apply) {
     setBusy(label);
     setError('');
@@ -489,22 +490,18 @@ export default function Company() {
     });
   }
   return (
-    <div className="bg-slate-950 min-h-screen text-white">
-      <main className="mx-auto max-w-6xl px-4 sm:px-8 pb-20">
-        <nav className="siteBar flex items-center justify-between mb-8 text-sm">
-          <Brand />
-          <Theme />
-          <Link to={signedIn ? workspace(signedIn.accessRole) : '/login'} className="text-teal-300">
-            {signedIn ? 'Workspace' : 'Sign in'}
-          </Link>
-        </nav>
+    <div className="researchPage text-white" data-contained={embedded}>
+      {!embedded && <SiteHeader/>}
+      <Content className="researchInner">
         {data ? (
           <Brief data={data} job={job} reset={() => setData(null)} />
         ) : (
           <div className="split research">
             <Tour />
             <div className="researchForm">
-              <p className={eyebrow}>Company intelligence</p>
+              <ol className="researchSteps" aria-label="Research steps">
+                {['Job posting','Employer','Brief'].map((label,i)=><li key={label} aria-current={i===(job?1:0)?'step':undefined}>{i+1} · {label}</li>)}
+              </ol>
               <h1 className="mt-4 text-3xl sm:text-4xl font-semibold tracking-tight">
                 {!job ? 'Research a role before you apply' : 'Confirm the employer'}
               </h1>
@@ -659,7 +656,7 @@ export default function Company() {
             </div>
           </div>
         )}
-      </main>
+      </Content>
     </div>
   );
 }

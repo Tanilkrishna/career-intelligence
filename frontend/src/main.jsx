@@ -15,3 +15,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 )
 import './summit.css'
 import './studio.css'
+import './atlas.css'

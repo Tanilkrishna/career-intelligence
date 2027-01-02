@@ -77,6 +77,7 @@ function Quiz({ quiz }) {
 }
 
 export default function Assessments() {
+  const [mode, choose] = useState('Both');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -122,12 +123,15 @@ export default function Assessments() {
   }
 
   if (!data) return error ? <p role="alert">Could not load assessments. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></p> : <p role="status">Loading assessments…</p>;
-  return <div className="grid gap-6 lg:grid-cols-2 text-white">
-    <div className="lg:col-span-2">
+  return <div className={"assessmentDesk grid gap-6 text-white "+(mode==='Both'?'lg:grid-cols-2':'')}>
+    <div className="col-span-full">
       <h1>Assessments</h1>
       <p className="text-gray-300 mt-2">Review your résumé or check one skill at a time. Use your results to choose what to practice next.</p>
     </div>
-    <div className="space-y-4">
+    <div className="railSwitch col-span-full" role="group" aria-label="Assessment view">
+      {['Both','Résumé','Quizzes'].map(view=><button key={view} aria-pressed={view===mode} onClick={()=>choose(view)}>{view}</button>)}
+    </div>
+    <div hidden={mode==='Quizzes'} className="space-y-4">
       <form onSubmit={review} className={panel}>
         <h2 className="text-xl font-semibold">Resume review</h2>
         <p className="text-sm text-gray-300">Paste 100–15,000 characters for a rule-based review. We keep your latest report and up to 30 scores. We discard the text after scoring.</p>
@@ -149,7 +153,7 @@ export default function Assessments() {
           <li className="mt-2 text-sm" key={i}>{new Date(at).toLocaleDateString()} · {role || 'General resume'} · {score}/100</li>)}</ol>
       </details>}
     </div>
-    <section className="space-y-4">
+    <section hidden={mode==='Résumé'} className="space-y-4">
       <h2 className="text-xl font-semibold">Skill checks</h2>
       <p className="text-sm text-gray-300">Answer three questions per skill. Compare your latest result with your GitHub evidence. Practice scores do not change your career score.</p>
       <p className="checkCount">{data.quizzes.length} available · {data.quizzes.filter(q=>q.score!=null).length} attempted</p>

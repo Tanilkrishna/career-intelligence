@@ -1,3 +1,4 @@
+import Dialog from './Dialog';
 import React from 'react';
 import { Trophy, Star, Target, ArrowRight, X, Code2 } from 'lucide-react';
 
@@ -5,18 +6,11 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-gray-950/80 backdrop-blur-sm animate-in fade-in duration-500"
-        onClick={onClose}
-      ></div>
-      
+    <Dialog title="Evaluation complete" close={onClose}>
       {/* Modal Content */}
       <div className="relative bg-gray-900 border border-gray-700 w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-10 duration-500">
         {/* Top Celebration Header */}
         <div className="h-32 bg-gradient-to-br from-indigo-600 to-purple-600 relative overflow-hidden flex items-center justify-center">
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
           <div className="relative flex flex-col items-center">
             <div className="bg-white/20 p-3 rounded-full backdrop-blur-md border border-white/30 mb-2">
               <Trophy className="text-white" size={32} />
@@ -82,12 +76,12 @@ const AnalysisWowModal = ({ isOpen, onClose, data, onStartProject }) => {
             onClick={onStartProject}
             className="w-full py-4 bg-white text-gray-950 font-black rounded-2xl flex items-center justify-center space-x-2 hover:bg-gray-200 transition-all active:scale-95 shadow-xl shadow-white/5"
           >
-            <span>VIEW MY ACTION PLAN</span>
+            <span>View my action plan</span>
             <ArrowRight size={20} />
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

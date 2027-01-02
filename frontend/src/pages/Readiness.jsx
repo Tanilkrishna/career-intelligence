@@ -106,12 +106,15 @@ export default function Readiness() {
       <h1 className="mt-2 text-3xl font-semibold">Readiness and roadmap</h1>
       <p className="mt-2 text-slate-300">Plan for a role and check your knowledge. GitHub scans and three-question practice quizzes stay separate from assessed levels.</p>
     </header>
+    {analysis && <nav className="workTabs" aria-label="Readiness sections">
+      <a href="#role-plan">Role settings</a><a href="#skills">Skill requirements</a><a href="#roadmap">Milestones</a>
+    </nav>}
     {busy && <p role="status">Updating your plan…</p>}
     {error && <p role="alert" className="text-amber-200">{error} {!data && <button className="underline" onClick={()=>window.location.reload()}>Retry</button>}</p>}
     {result && <p role="status" className="celebrate">{result}</p>}
     {test ? <Assignment test={test} submit={submit} cancel={() => setTest(null)} busy={busy}/> :
       !data ? !error && <p role="status">Loading your plan…</p> : <>
-      <form onSubmit={configure} className={card}>
+      <form id="role-plan" onSubmit={configure} className={card}>
         <div className="grid gap-4 md:grid-cols-3 text-sm">
           <label>Target role<select className={field} name="role" defaultValue={profile.targetRoleId || ''} required>
             <option value="">Select a role</option>

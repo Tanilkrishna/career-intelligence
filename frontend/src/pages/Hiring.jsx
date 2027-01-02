@@ -25,7 +25,8 @@ function Sources({ sources }) {
 function Candidate({ data, post }) {
   const status = data.application?.status;
   return <>
-    <section><h2>Interview invitations</h2>
+    <section className="inviteInbox"><div className="tileHead"><h2>Interview invitations</h2>
+      <span className="tag">{data.invites.filter(i=>i.status==='invited').length} awaiting a reply</span></div>
       <p>Only the inviting recruiter receives a snapshot of your selected project references. Your résumé, learning history and quizzes stay private. Sharing expires with the invitation.</p>
       {!data.invites.length && <p>No invitations yet. Ask the recruiter to use your account email.</p>}
       {data.invites.map(i => <article key={i._id}>
@@ -85,14 +86,16 @@ function Admin({ data, post }) {
         </article>;
       })}
     </section>
-    <section><h2>Activity summary</h2>
+    <section id="activity"><h2>Activity summary</h2>
       <p>Counts from the latest {data.events.length} recorded actions. Repeat actions count separately.</p>
       <div className="activity-counts">{[['invite','Invitations'],['share','Projects shared'],['open guide','Guide views'],['save notes','Reports saved'],['withdraw','Withdrawals']].map(([action,label])=>{
         const n = data.events.filter(e=>e.action===action).length;
         return <div key={action}><span>{label}</span><progress aria-label={label} max={data.events.length||1} value={n}/><strong>{n}</strong></div>;
       })}</div>
     </section>
-    <section><h2>Recent activity</h2>{data.events.map(e => <p key={e._id}>{new Date(e.at).toLocaleString()} · {e.actor?.email} · {e.action} · {e.item}</p>)}</section>
+    <section id="history"><h2>Recent activity</h2>
+      {!data.events.length && <p>No activity recorded yet.</p>}
+      <ol>{data.events.map(e => <li key={e._id}><time>{new Date(e.at).toLocaleString()}</time><strong>{e.action}</strong><span>{e.actor?.email} · {e.item}</span></li>)}</ol></section>
   </>;
 }
 
@@ -197,7 +200,7 @@ function Workspace({ data, post, open }) {
     .some(value=>value?.toLowerCase().includes(term.trim().toLowerCase())))
     .sort((a,b)=>new Date(a.expires)-new Date(b.expires));
   return <>
-    <div className="pipeline">
+    <div id="queue" className="pipeline">
       <section className="reviewQueue">
         <div className="tileHead"><div>
           <span className="workLabel">{data.org} · All positions</span>
@@ -303,7 +306,8 @@ function Workspace({ data, post, open }) {
   </>;
 }
 
-export default function Hiring({mode}) {
+export default function Hiring({mode,embedded=false}) {
+  const Root = embedded ? 'div' : 'main';
   const [data,setData] = useState(null);
   const [dirty,setDirty] = useState(false);
   const [refreshFailed,setRefreshFailed] = useState(false);
@@ -356,16 +360,21 @@ export default function Hiring({mode}) {
       sessionStorage.removeItem('companyJob'); window.location.replace('/login');
     }
   }
-  return <main className={"hiring deskHiring "+mode}><div className="wrap">
-    <header>{report?<strong>Career Intelligence · Private interview</strong>:<Brand/>}<Theme/>
+  return <Root className={"hiring deskHiring "+mode} data-contained={embedded}><div className="wrap">
+    {!embedded && <header>{report?<strong>Career Intelligence · Private interview</strong>:<Brand/>}<Theme/>
       <div>{report ? null : mode === 'candidate' ? <Link to="/dashboard">Dashboard</Link> : <Link to="/research">Research</Link>} <button className="quiet" onClick={logout}>Sign out</button></div>
-    </header>
+    </header>}
     <h1 className={report?'sr-only':''}>{titles[mode]}</h1>
     {refreshFailed && <p role="alert">Connection lost. Refresh to verify access.
       <button onClick={()=>load().catch(()=>setRefreshFailed(true))}>Retry</button></p>}
     <p className="identity"><ShieldCheck size={18}/> {JSON.parse(localStorage.getItem('user') || '{}').email}</p>
+    {!report && mode!=='candidate' && <nav className="deskJump" aria-label="Workspace sections">
+      {(mode==='admin' ? [['requests','Requests'],['activity','Activity summary'],['history','Audit log']] :
+        [['queue','Review queue'],['position-detail','Position details'],...(data?.jobs?.length?[['position-applications','Applicants']]:[])]).map(([id,label])=>
+          <a key={id} href={'#'+id}>{label}</a>)}
+    </nav>}
     <div role="status">{busy ? 'Working…' : message}</div>
-    {data && mode === 'admin' && <div className="metrics">
+    {data && mode === 'admin' && <div id="requests" className="metrics">
       {[
         ['Requests', data.accounts.length],
         ['Pending verification', data.accounts.filter(a => a.application.status === 'pending').length],
@@ -384,5 +393,5 @@ export default function Hiring({mode}) {
             })}/></div>}
         </>}
     </fieldset>
-  </div></main>;
+  </div></Root>;
 }
