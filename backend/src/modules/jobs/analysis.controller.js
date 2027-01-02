@@ -2,6 +2,7 @@ const z = require('zod');
 const analysisService = require('./analysis.service');
 const catchAsync = require('../../core/catchAsync');
 const { successResponse } = require('../../shared/response');
+const posthog = require('../../core/posthog');
 
 const runAnalysisSchema = z.object({
   githubUrl: z.string().min(1, "GitHub URL or username is required")
@@ -16,6 +17,15 @@ exports.runAnalysis = catchAsync(async (req, res) => {
   const userId = req.user.id;
 
   const job = await analysisService.createAnalysisJob(userId, parsedData.githubUrl);
+
+  posthog?.capture({
+    event: 'analysis_requested',
+    properties: {
+      job_id: String(job._id),
+      analysis_scope: parsedData.githubUrl.includes('/') ? 'repository' : 'profile'
+    }
+  });
+
   return successResponse(res, 202, job, 'Analysis job queued successfully');
 });
 

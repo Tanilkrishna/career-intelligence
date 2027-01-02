@@ -1,3 +1,4 @@
+const posthog = require('../posthog');
 const jwt = require('../../shared/utils/jwt');
 const User = require('../../modules/users/user.model');
 
@@ -19,6 +20,7 @@ function authorize(...roles) {
     }
     if (!roles.includes(user.accessRole)) return res.status(403).json({ message: 'Access denied' });
     req.user = { id: user.id, email: user.email, role: user.accessRole, org: user.organization, version: user.sessionVersion };
+    if (posthog) return posthog.withContext({ distinctId: String(req.user.id) }, next);
     next();
   };
 }

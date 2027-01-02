@@ -1,3 +1,4 @@
+const posthog = require('../../core/posthog');
 const { VERSION, supported, indexDependencies } = require('../../services/evidence');
 const githubTarget = require('../../modules/jobs/githubTarget');
 const AppError = require('../../core/AppError');
@@ -23,6 +24,7 @@ async function complete(job, repoCount, totalPatterns) {
 exports.processAnalysisJob = async (job) => {
   if (!job?.leaseToken) throw new Error('A claimed analysis job is required');
   const { _id: jobId, userId, target: githubUrl } = job;
+  posthog?.logger.info('Analysis job started', { job_id: String(jobId) });
   let lost = false;
   const heartbeat = setInterval(async () => {
     try {
@@ -138,6 +140,11 @@ exports.processAnalysisJob = async (job) => {
     );
     await complete(job, repoCount, totalPatterns);
 
+    posthog?.capture({
+      event: 'analysis_completed',
+      properties: { job_id: String(jobId), career_score: score, skills_detected_count: evaluatedSkills.length }
+    });
+
     // A streak failure must never replay an already committed score.
     try {
       await userService.updateActivityStreak(userId);
@@ -151,6 +158,7 @@ exports.processAnalysisJob = async (job) => {
     if (!error.isOperational && job.attempts <= 3) throw error;
     const message = error.isOperational ? error.message : 'Analysis could not finish. Please try again.';
     await queue.update(job, { currentStep: 'Failed', status: 'failed', error: message });
+    posthog?.capture({ event: 'analysis_failed', properties: { job_id: String(jobId) } });
   } finally {
     clearInterval(heartbeat);
   }

@@ -1,3 +1,4 @@
+import { resetUser } from '../posthog';
 import { loginPath } from '../../navigation';
 import axios from 'axios';
 
@@ -45,6 +46,7 @@ apiClient.interceptors.response.use(
     if (error.response?.data?.code === 'SESSION_CHANGED') {
       accessChanged = true;
       localStorage.removeItem('token');
+      resetUser();
       localStorage.removeItem('user');
       sessionStorage.removeItem('companyJob');
       window.location.replace('/login?access=changed');
@@ -58,6 +60,7 @@ apiClient.interceptors.response.use(
         apiClient.post('/auth/logout').catch(() => {});
         sessionStorage.removeItem('companyJob');
         localStorage.removeItem('token');
+        resetUser();
         localStorage.removeItem('user');
         window.location.replace(loginPath(window.location.pathname));
       }
@@ -102,6 +105,7 @@ apiClient.interceptors.response.use(
             apiClient.post('/auth/logout').catch(() => {}); // Fire and forget
             sessionStorage.removeItem('companyJob');
             localStorage.removeItem('token');
+            resetUser();
             localStorage.removeItem('user');
             window.location.replace(loginPath(window.location.pathname));
             reject(err);

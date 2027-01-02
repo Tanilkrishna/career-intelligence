@@ -5,6 +5,8 @@ if (production) require('./production').validate(process.env);
 require('./instrument');
 const Sentry = require('@sentry/node');
 const express = require('express');
+const posthog = require('./core/posthog');
+const { setupExpressRequestContext, setupExpressErrorHandler } = require('posthog-node');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -136,6 +138,7 @@ const protect = require('./core/middleware/auth.middleware');
 const cookieParser = require('cookie-parser');
 
 app.use(express.json());
+if (posthog) setupExpressRequestContext(posthog, app);
 app.use(cookieParser());
 app.use(morgan(':method :status :response-time ms')); // HTTP logging
 
@@ -204,10 +207,12 @@ app.use((req, res, next) => {
 
 // Global Error Handler
 Sentry.setupExpressErrorHandler(app);
+if (posthog) setupExpressErrorHandler(posthog, app);
 app.use(globalErrorHandler);
 
 // Start Server
 const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+  posthog?.logger.info('API server started');
   console.log(`Server is running on port ${PORT}`);
 });
 
@@ -219,6 +224,7 @@ async function shutdown() {
   deadline.unref();
   try {
     await Promise.all([new Promise((resolve) => server.close(resolve)), worker.stop()]);
+    await posthog?.shutdown(2000).catch((error) => console.warn('PostHog shutdown failed:', error.message));
     if (postgres) await postgres.close();
     else await mongoose.disconnect();
     process.exit(0);

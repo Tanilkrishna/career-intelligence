@@ -1,3 +1,4 @@
+const posthog = require('../core/posthog');
 const mongoose = require('mongoose');
 const queue = require('./queue');
 const { processAnalysisJob } = require('./processors/analysis.processor');
@@ -13,7 +14,11 @@ async function tick() {
     const job = await queue.claimNext();
     if (!job) return;
     running++;
-    processAnalysisJob(job)
+    const run = () => processAnalysisJob(job);
+    const processing = posthog
+      ? posthog.withContext({ distinctId: String(job.userId) }, run, { fresh: true })
+      : run();
+    processing
       .catch(err => console.error('[Worker] Job will be recoverable after lease expiry', err.name))
       .finally(() => { running--; });
   } catch (err) {

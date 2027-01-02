@@ -1,3 +1,5 @@
+import posthog from 'posthog-js';
+import { resetUser } from '../services/posthog';
 import WorkspaceSearch from '../components/WorkspaceSearch';
 import { Brand, Theme } from '../Experience';
 import React, { useState, useEffect } from 'react';
@@ -85,6 +87,8 @@ const DashboardLayout = ({children}) => {
     } finally {
       sessionStorage.removeItem('companyJob');
       localStorage.removeItem('token');
+      posthog.capture('user_logged_out');
+      resetUser();
       localStorage.removeItem('user');
       window.location.href = '/login?logout=1';
     }

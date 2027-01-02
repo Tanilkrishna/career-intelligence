@@ -1,3 +1,5 @@
+import posthog from 'posthog-js'
+import './services/posthog.js'
 import './instrument.js'
 import * as Sentry from '@sentry/react'
 import "@fontsource-variable/inter";
@@ -10,7 +12,7 @@ import './refinement.css'
 
 ReactDOM.createRoot(document.getElementById('root'), {
   onUncaughtError: Sentry.reactErrorHandler(),
-  onCaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler((error) => posthog.captureException(error)),
   onRecoverableError: Sentry.reactErrorHandler(),
 }).render(
   <React.StrictMode>

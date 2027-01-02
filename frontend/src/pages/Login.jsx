@@ -1,3 +1,5 @@
+import posthog from 'posthog-js';
+import { identifyUser } from '../services/posthog';
 import { afterLogin, destination, rememberNext, socialNext } from '../navigation';
 import { SiteHeader } from '../components/Frame';
 import { readDraft } from '../jobDraft';
@@ -86,9 +88,11 @@ function AccountForm({ register, search }) {
       const { user, accessToken } = res.data.data;
       localStorage.setItem('token', accessToken);
       localStorage.setItem('user', JSON.stringify(user));
+      identifyUser(user);
       rememberNext('');
       navigate(afterLogin(user.accessRole, next, hiring, readDraft()), { replace: true });
     } catch (err) {
+      posthog.capture('login_failed', { status_code: err.response?.status });
       if (err.response?.status === 410) setVerified('');
       const info = err.response?.data?.message;
       setMessage(

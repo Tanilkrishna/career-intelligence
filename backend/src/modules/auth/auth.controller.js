@@ -3,6 +3,7 @@ const catchAsync = require('../../core/catchAsync');
 const { successResponse } = require('../../shared/response');
 const { z } = require('zod');
 const AppError = require('../../core/AppError');
+const posthog = require('../../core/posthog');
 
 const authSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -40,6 +41,8 @@ exports.register = catchAsync(async (req, res) => {
 
   setRefreshCookie(res, refreshToken);
 
+  posthog?.capture({ distinctId: String(user.id), event: 'user_signed_up' });
+
   return successResponse(res, 201, { user, accessToken }, 'Registration successful');
 });
 
@@ -55,6 +58,8 @@ exports.login = catchAsync(async (req, res) => {
   const { user, accessToken, refreshToken } = await authService.login(email, password);
 
   setRefreshCookie(res, refreshToken);
+
+  posthog?.capture({ distinctId: String(user.id), event: 'user_logged_in' });
 
   return successResponse(res, 200, { user, accessToken }, 'Login successful');
 });

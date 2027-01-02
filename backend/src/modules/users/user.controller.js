@@ -1,3 +1,4 @@
+const posthog = require('../../core/posthog');
 const z = require('zod');
 const userService = require('./user.service');
 const catchAsync = require('../../core/catchAsync');
@@ -24,6 +25,15 @@ exports.updateOnboarding = catchAsync(async (req, res) => {
   const userId = req.user.id;
 
   const user = await userService.updateOnboarding(userId, parsedData);
+  posthog?.capture({
+    event: 'onboarding_completed',
+    properties: {
+      target_role: parsedData.targetRole,
+      experience_level: parsedData.experienceLevel,
+      daily_time_minutes: parsedData.dailyTime,
+      $set: { target_role: parsedData.targetRole }
+    }
+  });
   await require('../readiness/sync').onboard(user);
   return successResponse(res, 200, user, 'Onboarding completed successfully');
 });
