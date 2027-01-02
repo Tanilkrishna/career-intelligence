@@ -304,3 +304,9 @@
     font-size: 15px;
   }
 }
+.jobLinks {flex-wrap:wrap}
+.jobLinks [role=alert]{max-width:22ch;font-size:14px;color:var(--ink)}
+@media (max-width: 640px) {
+  .jobSearch header .jobWrap {flex-wrap:wrap;padding-block:10px;row-gap:6px}
+  .jobSearch header a[href="/dashboard/tracker"] {order:4;width:100%;font-size:14px}
+}

@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
+  opportunities: { type: [mongoose.Schema.Types.Mixed], default: undefined, select: false },
+  trackerRevision: { type: Number, select: false },
   accessRole: { type: String, enum: ['candidate', 'recruiter', 'admin'], default: 'candidate' },
   sessionVersion: { type: Number, default: 0 },
   suspended: { type: Boolean, default: false },

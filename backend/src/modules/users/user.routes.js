@@ -4,6 +4,7 @@ const userController = require('./user.controller');
 const router = express.Router();
 
 // Mounted behind the server's authentication middleware.
+router.use('/me/tracker', require('./tracker'));
 router.delete('/me/scans', async (req, res) => {
   const Job = require('../jobs/analysisJob.model');
   const Skill = require('../skills/userSkill.model');

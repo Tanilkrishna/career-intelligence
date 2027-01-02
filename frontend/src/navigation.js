@@ -1,6 +1,6 @@
 // Accept only known app paths. Never forward arbitrary URLs or OAuth parameters.
 const candidatePaths = new Set([
-  '/dashboard', '/dashboard/assessments', '/dashboard/readiness', '/dashboard/gaps',
+  '/dashboard', '/dashboard/tracker', '/dashboard/assessments', '/dashboard/readiness', '/dashboard/gaps',
   '/dashboard/recommendations', '/dashboard/settings', '/onboarding', '/access',
 ]);
 

@@ -143,6 +143,18 @@ function EvidenceExplorer({ groups }) {
   );
 }
 
+// Save only posting text and checked days. Rebuild findings from fresh sources.
+function draftKey() {
+  return 'ci:study:' + (currentUser()?.id || 'guest');
+}
+function studyDraft() {
+  try {
+    const item = JSON.parse(sessionStorage.getItem(draftKey()));
+    if (item?.expires > Date.now() && typeof item.text === 'string' && Array.isArray(item.days)) return item;
+    sessionStorage.removeItem(draftKey());
+  } catch { /* Tab storage may be disabled. */ }
+  return null;
+}
 function Brief({ data, job, reset }) {
   const navigate = useNavigate();
   const { company, role, location, posting, preparation, sources } = data;
@@ -154,7 +166,24 @@ function Brief({ data, job, reset }) {
     document.querySelector('.briefHero')?.scrollIntoView({ block: 'start' });
   }
   const [skill, select] = useState(null);
-  const [done, mark] = useState([]);
+  const [done, mark] = useState(() => {
+    const saved = studyDraft();
+    return saved?.text === job.text && saved.role === role && saved.company === company
+      ? preparation.plan.filter(p => saved.days.includes(JSON.stringify(p))).map(p => p.day) : [];
+  });
+  const [progress, setProgress] = useState('');
+  function checkDay(days) {
+    mark(days);
+    try {
+      if (days.length) {
+        sessionStorage.setItem(draftKey(), JSON.stringify({
+          text: job.text, role, company, expires: Date.now() + 1800000,
+          days: preparation.plan.filter(p => days.includes(p.day)).map(p => JSON.stringify(p)),
+        }));
+      } else if (studyDraft()?.text === job.text) sessionStorage.removeItem(draftKey());
+      setProgress(days.length ? 'Progress saved in this tab.' : 'Progress cleared.');
+    } catch { setProgress('Storage unavailable. Progress lasts until you leave this page.'); }
+  }
   const tabs = [
     'Role',
     ...(Object.keys(sources).length ? ['Company'] : []),
@@ -379,8 +408,10 @@ function Brief({ data, job, reset }) {
         <section className={box}>
           <h2 className="font-semibold text-xl">Seven-day preparation plan</h2>
           <p className="my-3" aria-live="polite">
-            {done.length} of {preparation.plan.length} complete · Progress resets when you leave this brief.
+            {done.length} of {preparation.plan.length} complete · Checking a day keeps this posting and progress in this tab for 30 minutes, replacing any previous plan.
           </p>
+          <p role="status">{progress}</p>
+          {done.length > 0 && <button className="underline mb-3" onClick={() => checkDay([])}>Clear saved progress</button>}
           <progress
             className="w-full accent-indigo-500"
             aria-label="Completed practice days"
@@ -394,7 +425,7 @@ function Brief({ data, job, reset }) {
                   type="checkbox"
                   checked={done.includes(p.day)}
                   onChange={(e) =>
-                    mark(e.target.checked ? [...done, p.day] : done.filter((d) => d !== p.day))
+                    checkDay(e.target.checked ? [...done, p.day] : done.filter((d) => d !== p.day))
                   }
                 />
                 <span>
@@ -419,6 +450,7 @@ function Brief({ data, job, reset }) {
 
 export default function Company() {
   const listing = useLocation().state?.listing;
+  const [resume, setResume] = useState(studyDraft);
   const [input, setInput] = useState(typeof listing==='string'?listing.slice(0,15000):'');
   const [job, setJob] = useState(null);
   const [choices, setChoices] = useState(null);
@@ -485,6 +517,21 @@ export default function Company() {
                 <fieldset disabled={!!busy} className="space-y-5 min-w-0">
                   {!job ? (
                     <>
+                      {resume && <div className="p-4 rounded-xl border border-teal-600 space-y-2">
+                        <b>Recent plan · {resume.company}</b>
+                        <p>{resume.days.length} days checked. Reload the posting and run research again to refresh the brief.</p>
+                        <div className="flex flex-wrap gap-4">
+                          <button type="button" className="underline" onClick={() => {
+                            const saved = studyDraft();
+                            if (saved) setInput(saved.text);
+                            else setError('This plan expired. Paste the posting again.');
+                            setResume(null);
+                          }}>Load saved posting</button>
+                          <button type="button" className="underline" onClick={() => {
+                            sessionStorage.removeItem(draftKey()); setResume(null);
+                          }}>Forget plan</button>
+                        </div>
+                      </div>}
                       <div className="flex justify-between gap-2 text-sm">
                         <label htmlFor="description">Job description or listing URL</label>
                         <button

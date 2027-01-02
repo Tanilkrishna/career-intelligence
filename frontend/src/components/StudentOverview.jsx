@@ -26,7 +26,11 @@ function usePanel(path, revision) {
 
 export default function StudentOverview({ user, gaps=[], change, files, revision }) {
   const plan = usePanel('/readiness/career/profile');
-  const work = usePanel(files == null ? null : '/hiring/candidate',revision);
+  const work = usePanel('/hiring/candidate',revision);
+  const tracker = usePanel('/users/me/tracker');
+  const waiting = work.data?.invites?.filter(i => i.status === 'invited').length;
+  const today = new Date().toLocaleDateString('sv-SE');
+  const due = tracker.data?.filter(j => j.stage !== 'Closed' && j.followUp && j.followUp <= today).length;
   const profile = plan.data;
   const projects = work.data?.projects || [];
   const milestones = profile?.roadmap?.flatMap(p=>p.milestones) || [];
@@ -47,6 +51,13 @@ export default function StudentOverview({ user, gaps=[], change, files, revision
     <div className="welcome"><div><p>{user.targetRole || 'Your career'} · {track}</p>
       <h1>{name ? 'Welcome, '+name+'.' : 'Your learning dashboard'}</h1></div>
       <Link to="/onboarding">Edit goals</Link></div>
+    <div className="candidateActions">
+      <Link to="/dashboard/tracker"><strong>{tracker.data?.length ?? '–'} {tracker.data?.length === 1 ? 'application' : 'applications'}</strong>
+        <span>{due ? due + (due === 1 ? ' follow-up due' : ' follow-ups due') : 'Manage your shortlist'}</span></Link>
+      <Link to="/access"><strong>{waiting ?? '–'} open {waiting === 1 ? 'invitation' : 'invitations'}</strong>
+        <span>Review sharing requests</span></Link>
+      <Link to="/jobs"><strong>Discover jobs</strong><span>Browse roles or import a list</span></Link>
+    </div>
     <div className="road">
       <div><span>{complete && <CheckCircle2 size={17}/>}Today’s next step · {user.dailyTime ? user.dailyTime+' min daily goal' : 'Your plan'}</span>
         <h2>{task}</h2><p>{description}</p>

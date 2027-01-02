@@ -183,6 +183,28 @@ export default function Jobs() {
   const [importing, toggle] = useState(false);
   const [message, notice] = useState('');
   const signed = currentUser();
+  const candidate = signed?.accessRole === 'candidate';
+  const [tracked, setTracked] = useState([]);
+  const [saving, setSaving] = useState('');
+  const [saveError, setSaveError] = useState(null);
+  useEffect(() => {
+    if (!candidate) return;
+    const controller = new AbortController();
+    api.get('/users/me/tracker', { signal: controller.signal })
+      .then(({data}) => { if (!controller.signal.aborted) setTracked(data); })
+      .catch(() => { if (!controller.signal.aborted) notice('Saved jobs unavailable. You can still browse.'); });
+    return () => controller.abort();
+  }, [candidate]);
+  async function saveJob({title, company, location, url, researchUrl}) {
+    setSaveError(null);
+    setSaving(url);
+    try {
+      const { data } = await api.post('/users/me/tracker', { title, company, location: location || '', url, researchUrl });
+      setTracked(data);
+    } catch (error) {
+      setSaveError({url, message: error.response?.data?.message || 'Save failed. Try again.'});
+    } finally { setSaving(''); }
+  }
   const update = (next) => {
     filter({ ...filters, ...next });
     go(0);
@@ -237,6 +259,7 @@ export default function Jobs() {
         <div className="jobWrap jobBar">
           <Brand />
           <Theme />
+          {candidate && <Link to="/dashboard/tracker">Applications ({tracked.length})</Link>}
           <Link to={signed ? workspace(signed.accessRole) : '/login'}>{signed ? 'Workspace' : 'Sign in'}</Link>
         </div>
       </header>
@@ -384,6 +407,12 @@ export default function Jobs() {
                   <Link to="/research" state={{ listing: draft }}>
                     Research <ArrowRight size={14} />
                   </Link>
+                  {candidate && (tracked.some(item => item.url === job.url)
+                    ? <Link to="/dashboard/tracker">Saved ✓</Link>
+                    : <button disabled={Boolean(saving)} onClick={() => saveJob(job)}>
+                        {saving === job.url ? 'Saving…' : 'Save job'}
+                      </button>)}
+                  {saveError?.url === job.url && <span role="alert">{saveError.message}</span>}
                   {job.imported && (
                     <button
                       aria-label={'Remove ' + job.title}

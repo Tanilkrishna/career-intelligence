@@ -38,7 +38,7 @@ test('OAuth callback and profile completion', { skip: !database.enabled }, async
       const path = '/' + provider + '/callback';
       const start = await agent.get('/' + provider + '/start?mode=register&intent=hiring').expect(302);
       const state = new URL(start.headers.location).searchParams.get('state');
-      await request(app).get(path).query({ state }).expect(302)
+      await request(app).get(path).set('Accept', 'text/html').query({ state }).expect(302)
         .expect('Location', process.env.FRONTEND_URL + '/login?social=expired');
       await agent.get(path).query({ state, error: 'access_denied' }).expect(302)
         .expect('Location', process.env.FRONTEND_URL + '/register?social=cancelled&intent=hiring');

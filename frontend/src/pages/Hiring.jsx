@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import api from '../services/api/client';
 import './hiring.css';
+import './workspace.css';
 
 const base = '/hiring/';
 const titles = { candidate: 'Hiring & access', admin: 'Access administration', workspace: 'Recruiter workspace' };
@@ -165,6 +166,22 @@ function Workspace({ data, post, open }) {
   const [status,filter] = useState('all');
   const [order,sort] = useState('activity');
   const [selection, setSelection] = useState('');
+  const [queue, setQueue] = useState('Shared');
+  const now = Date.now();
+  const queues = {
+    Shared: data.reviews.filter(r => r.status === 'shared'),
+    Invited: data.reviews.filter(r => r.status === 'invited'),
+    'Due soon': data.reviews.filter(r => ['shared','invited'].includes(r.status) &&
+      new Date(r.expires) > now && new Date(r.expires) - now <= 7 * 86400000),
+    Closed: data.reviews.filter(r => ['declined','withdrawn','expired'].includes(r.status)),
+  };
+  const [limit, show] = useState(4);
+  function focusPosition(review) {
+    setSelection(review.job);
+    search(review.email);
+    filter('all');
+    requestAnimationFrame(() => document.getElementById('position-applications')?.focus());
+  }
   const job = data.jobs.find(j => j._id === selection) || data.jobs[0];
   const reviews = data.reviews.filter(r => r.job === job?._id);
   const visible = reviews.filter(r=>(status==='all' || r.status===status) &&
@@ -173,9 +190,34 @@ function Workspace({ data, post, open }) {
   if (order==='expires') visible.sort((a,b)=>new Date(a.expires)-new Date(b.expires));
   const compared = visible.filter(r=>r.guide?.rows?.length);
   return <>
+    <section className="reviewQueue">
+      <span className="workLabel">{data.org} · All positions</span>
+      <div className="workLine">
+        <h2>Review queue</h2>
+        <button className="quiet" onClick={() => {
+          document.getElementById('position-form').open = true;
+          document.querySelector('#position-form input').focus();
+        }}>+ Create a position</button>
+      </div>
+      <p>Shared projects are ready for review. Due soon includes active invitations and reports expiring within seven days.</p>
+      <div className="workStats" role="group" aria-label="Filter review queue">
+        {Object.entries(queues).map(([label, rows]) =>
+          <button key={label} aria-pressed={queue === label} onClick={() => {setQueue(label); show(4);}}>
+            {label}<strong>{rows.length}</strong>
+          </button>)}
+      </div>
+      {!queues[queue].length && <p role="status">{queue === 'Shared' ? 'No shared projects. Invite candidates below or check outstanding invitations.' : 'No reviews in this group.'}</p>}
+      {queues[queue].slice().sort((a,b) => new Date(a.expires)-new Date(b.expires)).slice(0,limit).map(r =>
+        <div className="queueRow" key={r._id}>
+          <div><b>{r.email}</b><p>{data.jobs.find(j => j._id === r.job)?.title} · {r.status} · {date(r.expires)}</p></div>
+          {r.status === 'shared' ? <button onClick={() => open(r._id)}>Review project</button>
+            : <button className="quiet" onClick={() => focusPosition(r)}>View application</button>}
+        </div>)}
+      {queues[queue].length > limit && <button className="quiet" onClick={() => show(limit+8)}>Show more</button>}
+    </section>
     <section><span className="tag">{data.org}</span>
       <h2>Positions · {data.jobs.length}</h2>
-      <details open={!job}><summary>Create a position</summary>
+      <details id="position-form" open={!job}><summary>Create a position</summary>
         <form onSubmit={submit(form => post('jobs',form,created => {setSelection(created._id);search('');filter('all');}))}>
           <label>Position title<input required name="title" maxLength="100"/></label>
           <label>Job description<textarea required minLength="15" maxLength="12000" name="description" rows="5" placeholder="Include required and preferred skills"/></label>
@@ -193,7 +235,7 @@ function Workspace({ data, post, open }) {
         </form>
       </>}
     </section>
-    {job && <section><h2>Applications · {reviews.length}</h2>
+    {job && <section id="position-applications" tabIndex={-1}><h2>Applications · {reviews.length}</h2>
       <p>Compare evidence for this position. A match shows a sampled code pattern. Unknown means no matching reference was shared.</p>
       <div className="app-filters">
         <label>Find an applicant<input type="search" placeholder="Email or repository" value={query} onChange={e=>search(e.target.value)}/></label>
@@ -283,9 +325,12 @@ export default function Hiring({mode}) {
       <button onClick={()=>load().catch(()=>setRefreshFailed(true))}>Retry</button></p>}
     <p className="identity"><ShieldCheck size={18}/> {JSON.parse(localStorage.getItem('user') || '{}').email}</p>
     <div role="status">{busy ? 'Working…' : message}</div>
-    {data && mode !== 'candidate' && !report && <div className="metrics">
-      {(mode==='admin' ? [['Requests',data.accounts.length],['Pending verification',data.accounts.filter(a=>a.application.status==='pending').length],['Recruiters',data.accounts.filter(a=>a.accessRole==='recruiter').length]] :
-      [['Open positions',data.jobs.length],['Awaiting consent',data.reviews.filter(r=>r.status==='invited').length],['Shared projects',data.reviews.filter(r=>r.status==='shared').length]]).map(([label,n])=><div key={label}><strong>{n}</strong>{label}</div>)}
+    {data && mode === 'admin' && <div className="metrics">
+      {[
+        ['Requests', data.accounts.length],
+        ['Pending verification', data.accounts.filter(a => a.application.status === 'pending').length],
+        ['Recruiters', data.accounts.filter(a => a.accessRole === 'recruiter').length],
+      ].map(([label,n]) => <div key={label}><strong>{n}</strong>{label}</div>)}
     </div>}
     <fieldset disabled={busy}>
       {!data ? !refreshFailed && <p role="status">Loading workspace…</p> : mode === 'candidate' ? <Candidate data={data} post={post}/> :

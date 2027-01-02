@@ -1,7 +1,7 @@
 import { currentUser, workspace } from './navigation';
 import Tour from './Tour';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
 import { Brand, Theme, milestone } from './Experience';
 import './landing.css';
@@ -38,17 +38,20 @@ function Preview({ hiring }) {
         <Icon size={18}/>{skill}<span>{hiring&&i===1?'Not shared':state}</span></button>)}
       <div className="insight" aria-live="polite"><strong>{name} evidence</strong><p>{hiring && index===1?'The candidate shared a frontend project. Their résumé and private practice history stay private.':detail}</p></div>
     </div>
-    <div className="seal"><Check size={17}/>{hiring?'Shared with consent':'Code reference found'}</div>
+    <div className="seal"><Check size={17}/>{hiring?'Shared with consent':index===0?'Code reference found':index===1?'Résumé mention only':'Needs verification'}</div>
   </div>;
 }
 export default function App() {
   const user = currentUser();
-  const [hiring,set] = useState(user?.accessRole==='recruiter');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const hiring = location.pathname === '/recruiters' ||
+    (user?.accessRole === 'recruiter' && location.search !== '?view=candidate');
   const home = workspace(user?.accessRole);
   const candidate = home === '/dashboard';
   const destination = user ? (candidate ? '/access' : home) : '/register?intent=hiring';
-  const choose = value => {set(value); milestone(value?'recruiter_view':'student_view');};
-  return <div className="landing"><a className="skip" href="#intro">Skip to content</a>
+  const choose = value => {navigate(value ? '/recruiters' : user?.accessRole === 'recruiter' ? '/?view=candidate' : '/'); milestone(value?'recruiter_view':'student_view');};
+  return <div className={'landing' + (hiring ? ' employerLanding' : '')}><a className="skip" href="#intro">Skip to content</a>
     <header className="siteBar"><div className="shell row"><Brand/><nav><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
       <div className="row navActions"><Theme/><Link className="pill outline" to={user?home:'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
     </div></header>
@@ -59,8 +62,9 @@ export default function App() {
             <button aria-pressed={!hiring} onClick={()=>choose(false)}><GraduationCap size={18}/>Students & candidates</button>
             <button aria-pressed={hiring} onClick={()=>choose(true)}><BriefcaseBusiness size={16}/>Recruiters</button>
           </div>
-          <h1>{hiring?'Interview with':'Your projects'}<br/><em>{hiring?'real projects.':'tell a story.'}</em></h1>
-          <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'See which job requirements your code supports, where your skills need work and what to build next.'}</p>
+          <div className="journeyLabel">{hiring?'Hiring workspace':'Candidate workspace'}</div>
+          <h1>{hiring?'Interview with':'Turn projects'}<br/><em>{hiring?'real projects.':'into evidence.'}</em></h1>
+          <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'Find a role, compare your projects with the requirements and build a practice plan for the skills you’re missing.'}</p>
           <div className="actions"><Link className="pill primary" to={hiring?destination:'/research'} onClick={()=>milestone(hiring?'access_start':'research_start')}>
             {hiring ? !candidate?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
             {!hiring && candidate && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
@@ -70,15 +74,28 @@ export default function App() {
         </div>
         <Preview key={String(hiring)} hiring={hiring}/>
       </div>
+      <div className="shell pathways">
+        {(hiring ? [
+          [BriefcaseBusiness,'Create a position','Identify skills in the job description.'],
+          [Send,'Invite a candidate','Request permission to review one project.'],
+          [MessagesSquare,'Prepare an interview','Follow code references and record notes.']
+        ] : [
+          [Search,'Find jobs','Search live boards or import a shortlist.', '/jobs'],
+          [Compass,'Research a role','Explore the employer and requirements.', '/research'],
+          [Map,'Track applications','Save listings and set follow-up dates.', '/dashboard/tracker']
+        ]).map(([Icon,title,detail,path]) => <Link key={title} to={path || destination}>
+          <Icon size={22}/><div><strong>{title}</strong><span>{detail}</span></div><ArrowUpRight size={17}/>
+        </Link>)}
+      </div>
       <section id="steps"><div className="shell">
         <span className="micro"><Compass size={17}/> How it works</span>
         <h2>{hiring?'From a job description to a focused interview.':'From a job description to a learning plan.'}</h2>
         <Tour steps={hiring?recruiterSteps:studentSteps}/>
       </div></section>
-      <section id="privacy" className="shell"><ShieldCheck size={32}/><div><h2>Students control what they share.</h2>
+      <section id="privacy" className="shell"><ShieldCheck size={32}/><div><h2>Candidates control what they share.</h2>
         <p>A project snapshot goes only to the inviting recruiter. Sharing expires 30 days after the invitation and can be withdrawn earlier. Code matches alone cannot establish authorship or predict hiring outcomes.</p></div>
       </section>
     </main>
-    <footer className="shell row"><Brand/><a href="#intro">Back to top ↑</a></footer>
+    <footer className="shell row"><Brand/><div className="row"><Link to="/terms">Terms</Link><Link to="/privacy">Privacy notice</Link><a href="#intro">Back to top ↑</a></div></footer>
   </div>;
 }

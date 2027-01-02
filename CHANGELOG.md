@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] · Unreleased
+
+- Save up to 100 listings per candidate, manage stages and follow-up dates, and return to the source. Saving or changing a stage never submits an application.
+- Resume checked study days for the same posting in the same tab for up to 30 minutes.
+- Review invitations across positions and find project shares nearing expiry. Existing sharing and withdrawal rules still apply.
+- Added audience-specific entry pages and public terms and privacy pages. Updated account and workspace navigation.
+- Restored HTTP 400 for API callbacks with missing browser state while retaining browser sign-in recovery.
+
 ## [1.0.0] - 2026-04-24
 ### Added
 - **Contextual Onboarding**: Multi-step wizard to capture target role, experience level, and daily commitment.

@@ -119,6 +119,7 @@ router.get(
     const { provider } = req.params;
     if (!config(provider) || typeof req.query.state !== 'string') return res.sendStatus(400);
     if (!req.cookies?.ciFlow) {
+      if (!req.get('accept')?.includes('text/html')) return res.sendStatus(400);
       return res.redirect(new URL('/login?social=expired', process.env.FRONTEND_URL).href);
     }
     const flow = await Flow.findOneAndDelete({ ...lookup(req), provider, nonce: req.query.state });

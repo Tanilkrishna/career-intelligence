@@ -208,6 +208,7 @@ function AccountForm({ register, search }) {
               {busy ? 'Please wait…' : register ? 'Create Account' : 'Sign In'} <ArrowRight size={17} />
             </button>
           </form>}
+          {register && <p className="signupTerms">Review our <Link to="/terms" target="_blank" rel="noopener">Terms of use</Link> and <Link to="/privacy" target="_blank" rel="noopener">Privacy notice</Link> before registering.</p>}
           <p>
             {pending ? (
               <Link replace to={'/' + mode + intent}>Start again</Link>

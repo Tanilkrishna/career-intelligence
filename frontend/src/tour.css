@@ -677,3 +677,4 @@ main .sourcePanel section.rounded-2xl {
   .authPage .credentials input, .authPage .credentials select { font-size: 16px; }
   .controls button[aria-pressed] { width: 25px; }
 }
+.credentials p.signupTerms{font-size:13px;margin-top:14px;text-align:center}

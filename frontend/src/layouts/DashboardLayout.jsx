@@ -2,7 +2,7 @@ import { Brand, Theme } from '../Experience';
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
 import { useToast } from '../components/ToastProvider';
-import { ClipboardCheck, LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
+import { Bookmark, ClipboardCheck, LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import apiClient from '../services/api/client';
 
@@ -49,6 +49,7 @@ const DashboardLayout = () => {
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
+    { icon: Bookmark, label: 'Applications', path: '/dashboard/tracker' },
     { icon: Briefcase, label: 'Hiring & access', path: '/access' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
     { icon: Target, label: 'Readiness', path: '/dashboard/readiness' },

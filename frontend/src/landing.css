@@ -60,3 +60,22 @@
 .landing .outline:focus-visible{outline:3px solid var(--accent)}
 .landing .mobileJobs{display:none}
 @media(max-width:950px){.landing .mobileJobs{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:650;margin-bottom:14px}}
+.landing .hero{padding-block:clamp(40px,6vw,78px);position:relative}
+.landing .journeyLabel{margin-top:26px;font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:720;color:var(--accent)}
+.landing .hero h1{margin-top:12px}
+.landing .pathways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:50px;background:var(--surface);border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.pathways a{display:flex;align-items:center;gap:14px;padding:24px;color:var(--ink)}
+.pathways a + a{border-left:1px solid var(--line)}
+.pathways a:hover,.pathways a:focus-visible{background:var(--wash)}
+.pathways svg{flex-shrink:0;color:var(--accent)}
+.pathways svg:last-child{margin-left:auto}
+.pathways strong{display:block;font-size:17px;letter-spacing:-.02em;margin-bottom:4px}
+.pathways span{display:block;color:var(--muted);font-size:14px}
+.landing footer.row,.landing footer .row{flex-wrap:wrap;gap:20px;padding-block:14px}
+@media(max-width:860px){.landing .pathways{grid-template-columns:1fr}.pathways a{padding:16px}.pathways a+a{border:0;border-top:1px solid var(--line)}}
+.landing .hero:before {content:'';position:absolute;inset:0 calc(50% - 50vw);background:linear-gradient(to right,var(--paper) 15%,transparent 80%),url('/tour/skyline.jpg') center 58%/cover;opacity:.18;mask-image:linear-gradient(black 60%,transparent);pointer-events:none}
+.landing.employerLanding .hero:before {background-image:linear-gradient(to right,var(--paper) 15%,transparent 80%),url('/tour/1497366754035-f200968a6e72.jpg')}
+.landing .hero>div:first-child {position:relative}
+.landing .switcher {box-shadow:0 0 0 1px var(--line)}
+.landing .hero h1 em{font-size:.92em}
+@media(max-width:540px){.landing .hero:before{opacity:.1}.landing .hero h1{font-size:clamp(36px,11vw,48px)}}

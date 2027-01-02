@@ -1,5 +1,11 @@
 # Career Intelligence
 
+## Version 2.0 · Release candidate
+
+Candidates can save listings from /jobs, track applications at /dashboard/tracker and resume a preparation plan in the same browser tab. Recruiters can preview the workflow at /recruiters. Approved recruiters manage positions and consented reviews at /recruiter.
+
+Read the [release notes](CHANGELOG.md) and [deployment checklist](docs/deployment.md) before enabling public access. The app supports individual recruiter accounts. It does not include subscription billing or shared company workspaces.
+
 [Interface, privacy and accessibility checks](docs/experience.md)
 
 [Recruiter workflow and admin setup](docs/hiring.md) · Candidates can open /access after signing in.

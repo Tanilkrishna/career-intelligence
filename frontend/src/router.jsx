@@ -3,6 +3,8 @@ import { createBrowserRouter, RouterProvider, Navigate, Link, useLocation } from
 import { currentUser, loginPath, workspace } from './navigation';
 import App from './App';
 import api from './services/api/client';
+const Tracker = React.lazy(() => import('./pages/Tracker'));
+const Policy = React.lazy(() => import('./pages/Policy'));
 const Hiring = React.lazy(() => import('./pages/Hiring'));
 
 const Jobs = React.lazy(() => import('./pages/Jobs'));
@@ -43,6 +45,9 @@ const router = createBrowserRouter([
       </nav>
     </main>,
   },
+  { path: '/terms', element: <Policy /> },
+  { path: '/privacy', element: <Policy privacy /> },
+  { path: '/recruiters', element: <App /> },
   {path:'/jobs',element:<Jobs/>},
   { path: '/admin', element: <ProtectedRoute role="admin"><Hiring mode="admin" /></ProtectedRoute> },
   { path: '/recruiter', element: <ProtectedRoute role="recruiter"><Hiring mode="workspace" /></ProtectedRoute> },
@@ -74,6 +79,7 @@ const router = createBrowserRouter([
     path: '/dashboard',
     element: <ProtectedRoute><DashboardLayout /></ProtectedRoute>,
     children: [
+      { path: 'tracker', element: <Tracker /> },
       { path: 'assessments', element: <Assessments /> },
       { path: 'readiness', element: <Readiness /> },
       {

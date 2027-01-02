@@ -57,6 +57,11 @@ async function smoke() {
       await sleep(500);
     }
     assert.equal((await get('/api/v1/ready')).status, 200);
+    for (const link of ['/terms', '/privacy', '/dashboard/tracker', '/recruiters']) {
+      const page = await get(link, { headers: { accept: 'text/html' } });
+      assert.equal(page.status, 200);
+      assert.ok((await page.text()).includes('Career Intelligence'));
+    }
     const ui = await get('/dashboard/gaps', { headers: { accept: 'text/html' } });
     const body = await ui.text();
     assert.ok(body.includes('Career Intelligence'));
@@ -94,6 +99,15 @@ async function smoke() {
       (await get('/api/v1/users/me', { headers: { Authorization: 'Bearer ' + token } })).status,
       200,
     );
+    const tracker = '/api/v1/users/me/tracker';
+    assert.equal((await get(tracker)).status, 401);
+    const headers = { Authorization: 'Bearer ' + token, origin, 'Content-Type': 'application/json' };
+    const saved = await get(tracker, { method: 'POST', headers,
+      body: JSON.stringify({ title: 'Example role', company: 'Example', url: 'https://example.org/role' }) });
+    assert.equal(saved.status, 201);
+    const [item] = await saved.json();
+    assert.equal(item.stage, 'Saved');
+    assert.equal((await get(tracker + '/' + item.id, { method: 'DELETE', headers })).status, 200);
     assert.equal((await get('/api/v1/users/me')).status, 401);
     assert.equal((await auth('logout', {}, cookie.split(';')[0])).status, 200);
     const exited = once(child, 'exit');

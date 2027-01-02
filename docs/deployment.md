@@ -1,5 +1,17 @@
 # Career Intelligence release runbook
 
+## Version 2.0 release gates
+
+1. Confirm the operator, support and privacy contacts, applicable jurisdiction, deletion process and retention periods. Review /terms and /privacy with counsel and replace preview wording before launch.
+2. Rotate any previously disclosed Google, GitHub and LinkedIn credentials. Configure the final HTTPS callbacks using [the social login guide](../SOCIAL_LOGIN.md). Test login, cancellation, first registration and duplicate registration for each provider on the intended origin.
+3. Verify PostgreSQL from the target network. For Supabase run `node scripts/check-supabase.js crwbeuyaztmxjcuhiccj` in backend with the target URI and trusted CA configured. The read-only HTTPS skills pilot cannot serve the full app. Keep the preview database separate.
+4. Confirm backups and a restore rehearsal. Follow [admin setup](hiring.md) and check that a second recruiter cannot see a private invitation. Test withdrawal and expiry. Monitor readiness, worker failures and rate limits.
+5. Run the build, preflight and smoke checks below. Run `python3 tests/workspaces.py` with local Chromium and Playwright for simulated workspace interactions and `python3 tests/plan_resume.py` against the local seeded service on port 3000 for real posting analysis.
+
+### Upgrade and rollback
+
+Version 2 adds optional opportunities and trackerRevision fields to existing user documents. No additional tables are required for an initialized version 1 database. For rollback, stop writes, take a backup, switch the UI and API together to the previous known-good build and smoke-test sign-in and sharing. The older UI cannot manage saved listings. Preserve the new fields and verify them before resuming writes. Avoid restoring an older snapshot over newer user activity.
+
 ## Target
 
 One long-running Linux service on Node.js 24 behind an HTTPS reverse proxy, serving the Vite build and Express API on one origin. The service also runs the scan worker and CPU MiniLM inference. Use PostgreSQL 15 or later. The compatibility layer stores documents in JSONB, enforces relational constraints and performs some filtering in memory. Begin with one instance. Measure memory, database latency and worker throughput before scaling. Rate limits are process-local. A static-only host or a short-lived serverless function cannot run this release alone.
