@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react'
 import posthog from 'posthog-js'
 import './services/posthog.js'
 import './instrument.js'
@@ -18,6 +19,7 @@ ReactDOM.createRoot(document.getElementById('root'), {
   <React.StrictMode>
     <ToastProvider>
       <Router />
+      {(import.meta.env.VITE_VERCEL_ANALYTICS === 'true' || window.location.hostname.endsWith('.vercel.app')) && <Analytics />}
     </ToastProvider>
   </React.StrictMode>,
 )
