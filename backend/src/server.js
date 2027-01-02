@@ -56,6 +56,10 @@ const corsOptions = {
   optionsSuccessStatus: 200, // some legacy browsers (IE11, various SmartTVs) choke on 204
 };
 
+const telemetryOrigins = [process.env.VITE_SENTRY_DSN, process.env.VITE_POSTHOG_HOST]
+  .filter((value) => URL.canParse(value) && new URL(value).protocol === 'https:')
+  .map((value) => new URL(value).origin);
+
 // Security Middlewares
 app.use(
   helmet({
@@ -64,7 +68,7 @@ app.use(
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
         workerSrc: ["'self'", 'blob:'],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", ...telemetryOrigins],
         ...(production ? {} : { upgradeInsecureRequests: null }),
       },
     },

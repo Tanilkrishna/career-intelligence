@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import { capture } from '../services/posthog.js';
 import { identifyUser } from '../services/posthog';
 import { afterLogin, destination, rememberNext, socialNext } from '../navigation';
 import { SiteHeader } from '../components/Frame';
@@ -92,7 +92,7 @@ function AccountForm({ register, search }) {
       rememberNext('');
       navigate(afterLogin(user.accessRole, next, hiring, readDraft()), { replace: true });
     } catch (err) {
-      posthog.capture(mode === 'register' ? 'signup_failed' : 'login_failed', { status_code: err.response?.status });
+      capture(mode === 'register' ? 'signup_failed' : 'login_failed', { status_code: err.response?.status });
       if (err.response?.status === 410) setVerified('');
       const info = err.response?.data?.message;
       setMessage(

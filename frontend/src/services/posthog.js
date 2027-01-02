@@ -2,6 +2,15 @@ import posthog from 'posthog-js';
 
 const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
 const host = import.meta.env.VITE_POSTHOG_HOST;
+const enabled = Boolean(token && host);
+
+export function capture(event, properties) {
+  if (enabled) posthog.capture(event, properties);
+}
+
+export function captureException(error) {
+  if (enabled) posthog.captureException(error);
+}
 
 // Link this browser to the signed-in user, keyed on the database id
 export function identifyUser(user) {
@@ -25,7 +34,7 @@ export function resetUser() {
   }
 }
 
-if (token && host) {
+if (enabled) {
   const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
   posthog.init(token, {
@@ -45,10 +54,4 @@ if (token && host) {
   } catch {
     // A malformed or unavailable stored user must not stop the app from booting
   }
-} else if (import.meta.env.DEV) {
-  const missing = token ? 'VITE_POSTHOG_HOST' : 'VITE_POSTHOG_PROJECT_TOKEN';
-  // Reported asynchronously so the app still boots
-  setTimeout(() => {
-    throw new Error(`${missing} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missing} is configured`);
-  });
 }

@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import { capture } from '../services/posthog.js';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../services/api/client';
@@ -128,7 +128,7 @@ const Recommendations = () => {
 
               <button 
                 onClick={() => {
-                  posthog.capture('recommendation_engaged', { project_title: rec.title, difficulty: rec.difficulty });
+                  capture('recommendation_engaged', { project_title: rec.title, difficulty: rec.difficulty });
                   handleStartProject(rec);
                 }}
                 className="mt-auto w-full py-5 bg-white text-gray-950 hover:bg-indigo-600 hover:text-white font-black rounded-2xl flex items-center justify-center space-x-3 transition-all active:scale-95 shadow-xl shadow-black/40 group/btn uppercase tracking-tighter"

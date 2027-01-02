@@ -8,8 +8,9 @@ class GitHubProvider {
       Accept: 'application/vnd.github.v3+json',
     };
 
-    if (process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN !== 'your_token_here') {
-      headers.Authorization = `token ${process.env.GITHUB_TOKEN}`;
+    const token = process.env.GITHUB_TOKEN?.trim();
+    if (token && token !== 'your_token_here') {
+      headers.Authorization = `Bearer ${token}`;
     }
 
     this.api = axios.create({
@@ -28,7 +29,15 @@ class GitHubProvider {
       } catch (error) {
         const status = error.response?.status;
         if (status === 404) throw new AppError('GitHub could not find the requested public profile, repository or file.', 404);
-        if (status === 403 || status === 429) throw new AppError('GitHub limited this request. Check access or try again later.', 429);
+        const headers = error.response?.headers;
+        const limited = status === 429 || (status === 403 && (
+          headers?.['x-ratelimit-remaining'] === '0' ||
+          headers?.['retry-after'] != null ||
+          /rate limit/i.test(error.response?.data?.message ?? '')
+        ));
+        if (limited) throw new AppError('GitHub API rate limit reached. Try again later.', 429);
+        if (status === 401) throw new AppError('GitHub authentication failed. Ask the site administrator to check the GitHub token.', 502);
+        if (status === 403) throw new AppError('GitHub denied access. Check that the repository is public.', 403);
         if (status === 409) throw new AppError('This repository is empty.', 409);
         if (attempt || (status && status < 500)) {
           throw new AppError('GitHub data could not be retrieved. Try again later.', 502);

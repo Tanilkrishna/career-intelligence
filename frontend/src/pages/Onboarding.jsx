@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import { capture } from '../services/posthog.js';
 import { afterLogin, destination } from '../navigation';
 import { Brand, Theme } from '../Experience';
 import { readDraft } from '../jobDraft';
@@ -192,7 +192,7 @@ const Onboarding = () => {
               <button
                 disabled={!selectedRole}
                 onClick={() => {
-                  posthog.capture('onboarding_step_completed', { step: 1, step_name: 'target_role', target_role: selectedRole.id });
+                  capture('onboarding_step_completed', { step: 1, step_name: 'target_role', target_role: selectedRole.id });
                   setStep(2);
                 }}
                 className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center space-x-2 disabled:opacity-50 transition-all active:scale-95"
@@ -256,7 +256,7 @@ const Onboarding = () => {
               <button
                 disabled={!selectedStack || (selectedStack.id === 'custom' && customTech.length === 0)}
                 onClick={() => {
-                  posthog.capture('onboarding_step_completed', { step: 2, step_name: 'target_stack', target_stack: selectedStack.id });
+                  capture('onboarding_step_completed', { step: 2, step_name: 'target_stack', target_stack: selectedStack.id });
                   setStep(3);
                 }}
                 className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center space-x-2 disabled:opacity-50 transition-all active:scale-95"
@@ -295,7 +295,7 @@ const Onboarding = () => {
               <button
                 disabled={!selectedExp}
                 onClick={() => {
-                  posthog.capture('onboarding_step_completed', { step: 3, step_name: 'experience_level', experience_level: selectedExp.id });
+                  capture('onboarding_step_completed', { step: 3, step_name: 'experience_level', experience_level: selectedExp.id });
                   setStep(4);
                 }}
                 className="px-10 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center space-x-2 disabled:opacity-50 transition-all active:scale-95"
