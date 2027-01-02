@@ -103,6 +103,7 @@ const connectDB = async () => {
     }
     await worker.start();
   } catch (err) {
+    Sentry.captureException(err);
     console.error('Database startup failed:', err.code || err.name);
     console.log('Retrying in 5 seconds...');
     if (!shuttingDown) retry = setTimeout(connectDB, 5000);

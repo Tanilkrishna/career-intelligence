@@ -92,7 +92,7 @@ function AccountForm({ register, search }) {
       rememberNext('');
       navigate(afterLogin(user.accessRole, next, hiring, readDraft()), { replace: true });
     } catch (err) {
-      posthog.capture('login_failed', { status_code: err.response?.status });
+      posthog.capture(mode === 'register' ? 'signup_failed' : 'login_failed', { status_code: err.response?.status });
       if (err.response?.status === 410) setVerified('');
       const info = err.response?.data?.message;
       setMessage(
