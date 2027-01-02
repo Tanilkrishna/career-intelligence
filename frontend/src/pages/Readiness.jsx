@@ -3,7 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import api from '../services/api/client';
 
 const base = '/readiness';
-const card = 'rounded-2xl border border-slate-700 bg-slate-900 p-5 min-w-0 space-y-4';
+const card = 'studySurface rounded-2xl border border-slate-700 bg-slate-900 p-5 min-w-0 space-y-4';
 const field = 'block mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-white';
 const action = 'rounded-lg bg-teal-300 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50';
 const levels = ['beginner', 'intermediate', 'advanced'];
@@ -128,8 +128,8 @@ export default function Readiness() {
             <h2 className="font-semibold">{profile.targetRoleName} readiness</h2>
             <p className="text-4xl text-teal-300">{profile.readinessScore}/100</p>
             <p className="text-slate-300 text-sm">A planning estimate based on assessment coverage (60%), project count (20%), experience (10%) and résumé quality (10%). It does not predict hiring outcomes.</p>
-            {Object.entries(labels).map(([key,label]) => <div key={key} className="flex justify-between text-sm">
-              <span>{label}</span><span>{profile.readinessBreakdown[key]}/100</span></div>)}
+            {Object.entries(labels).map(([key,label]) => <div key={key} className="measure text-sm">
+              <span>{label}</span><progress aria-label={label} max="100" value={profile.readinessBreakdown[key]}/><span>{profile.readinessBreakdown[key]}/100</span></div>)}
             {!profile.evaluatedAt && <p className="text-sm text-amber-200">Résumé quality uses a provisional value until reviewed.</p>}
             <Link className="inline-block text-teal-200 underline" to="/dashboard/assessments">Review résumé</Link>
             <details><summary className="cursor-pointer">Readiness history</summary>
@@ -159,7 +159,8 @@ export default function Readiness() {
           {profile.completionPercentage===100 && <p role="status">All milestones complete. Review your skills to plan what comes next.</p>}
           <p className="text-sm text-slate-300">Estimated study time · {profile.estimatedTotalWeeks} weeks. Checking milestones records progress only.</p>
           <div className="grid gap-5 md:grid-cols-2">
-            {profile.roadmap.map((phase,i) => <section key={phase._id || phase.name} className="space-y-3 rounded-xl bg-slate-950 p-4">
+            {profile.roadmap.map((phase,i) => <section key={phase._id || phase.name} className="phaseCard space-y-3 rounded-xl bg-slate-950 p-4" data-phase={phase.status}>
+              <progress aria-label={phase.name} value={phase.milestones.filter(m=>m.completed).length} max={phase.milestones.length||1}/>
               <h3 className="font-semibold">{phase.name} · {phase.status}</h3>
               <p className="text-sm text-teal-200">{phase.duration}</p>
               {phase.milestones.map((m,j) => <label key={m._id || m.title} className="flex gap-2 items-start text-sm">

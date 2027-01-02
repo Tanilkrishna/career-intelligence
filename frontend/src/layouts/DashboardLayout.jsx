@@ -1,3 +1,4 @@
+import WorkspaceSearch from '../components/WorkspaceSearch';
 import { Brand, Theme } from '../Experience';
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
@@ -158,7 +159,7 @@ const DashboardLayout = () => {
             </h2>
           </div>
           <div className="flex items-center gap-3 min-w-0">
-            <Theme/><div className="hidden sm:block text-right">
+            <WorkspaceSearch items={navItems}/><Theme/><div className="hidden sm:block text-right">
               <p className="text-sm font-medium text-gray-200 truncate max-w-44">{user?.email?.split('@')?.[0] || 'User'}</p>
               <p className="text-xs text-gray-400 capitalize">{user?.targetRole?.replace('-', ' ') || 'Developer'}</p>
             </div>

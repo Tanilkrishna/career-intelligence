@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Mail, Search, ArrowRight, CheckCircle2, GitBranch, ChevronRight } from 'lucide-react';
+import { Settings2, Clock3, CalendarDays, ArrowUpRight, Map, Compass, ScanLine, FileText, Sparkles, Bookmark, Mail, Search, ArrowRight, CheckCircle2, GitBranch, ChevronRight } from 'lucide-react';
 import api from '../services/api/client';
 
 const actions = {
@@ -47,28 +47,66 @@ export default function StudentOverview({ user, gaps=[], change, files, revision
     next ? 'Continue the first unfinished step in your active roadmap phase.' : 'Set a target and check your skills to get a personal plan.',
     next ? '/dashboard/readiness#roadmap' : '/dashboard/readiness',next ? 'Continue roadmap' : 'Open readiness plan'
   ];
-  return <section className="student-home">
-    <div className="welcome"><div><p>{user.targetRole || 'Your career'} · {track}</p>
-      <h1>{name ? 'Welcome, '+name+'.' : 'Your learning dashboard'}</h1></div>
-      <Link to="/onboarding">Edit goals</Link></div>
-    <div className="candidateActions">
-      <Link to="/dashboard/tracker"><Bookmark aria-hidden="true" size={20}/><strong>{tracker.data?.length ?? '–'} {tracker.data?.length === 1 ? 'application' : 'applications'}</strong>
-        <span>{due ? due + (due === 1 ? ' follow-up due' : ' follow-ups due') : 'Manage your shortlist'}</span></Link>
-      <Link to="/access"><Mail aria-hidden="true" size={20}/><strong>{waiting ?? '–'} open {waiting === 1 ? 'invitation' : 'invitations'}</strong>
-        <span>Review sharing requests</span></Link>
-      <Link to="/jobs"><Search aria-hidden="true" size={20}/><strong>Discover jobs</strong><span>Browse roles or import a list</span></Link>
+  const [view, setView] = useState('Roadmap');
+  const pending = milestones.filter(m=>!m.completed);
+  const upcoming = (tracker.data || []).filter(j=>j.stage!=='Closed' && j.followUp)
+    .sort((a,b)=>a.followUp.localeCompare(b.followUp));
+  const progress = milestones.length ? Math.round(done * 100 / milestones.length) : 0;
+  const shortcuts = [Compass, ScanLine, FileText, Map];
+  return <section className="student-home studio">
+    <div className="deskTitle">
+      <div><small>{new Intl.DateTimeFormat('en',{weekday:'long',month:'long',day:'numeric'}).format(new Date())}</small>
+        <h1>{name ? 'Welcome, '+name+'.' : 'Your learning dashboard'}</h1>
+        <p>{user.targetRole?.replaceAll('-',' ') || 'Your career'} · {track}</p>
+      </div>
+      <Link to="/onboarding"><Settings2 size={16}/> Edit goals</Link>
     </div>
-    <div className="road">
-      <div><span>{complete && <CheckCircle2 size={17}/>}Today’s next step · {user.dailyTime ? user.dailyTime+' min daily goal' : 'Your plan'}</span>
-        <h2>{task}</h2><p>{description}</p>
-        <Link to={to}>{cta} <ArrowRight size={17}/></Link></div>
-      {milestones.length>0 && <div className="progress-meter" style={{'--fill':profile.completionPercentage+'%'}}>
-        <strong>{profile.completionPercentage}%</strong><small>{done} of {milestones.length} steps</small>
-      </div>}
+    <div className="deskGrid">
+      <div className="focusBanner">
+        <div className="eyeline"><Sparkles size={16}/> Today’s focus</div>
+        <h2>{task}</h2>
+        <p>{description}</p>
+        <div className="focusCta"><Link to={to}>{cta} <ArrowRight size={16}/></Link>
+          {user.dailyTime && <span><Clock3 size={15}/> {user.dailyTime} min goal</span>}
+        </div>
+      </div>
+      <div className="tile goalMeter">
+        <h2>Roadmap progress</h2>
+        {plan.failed ? <button onClick={plan.retry}>Retry roadmap</button> :
+        !profile ? <p role="status">Loading roadmap…</p> :
+        <>
+          <div className="dial" style={{'--arc':progress*3.6+'deg'}}><strong>{progress}%</strong><span>complete</span></div>
+          <p>{milestones.length ? done+' of '+milestones.length+' milestones' : 'Start with a skill check'}</p>
+          <Link to="/dashboard/readiness#roadmap">View roadmap <ChevronRight size={15}/></Link>
+        </>}
+      </div>
+      <div className="tile agenda">
+        <div className="tileHead"><h2>Up next</h2>
+          <div className="railSwitch">{['Roadmap','Follow-ups'].map(v=>
+            <button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{v}</button>)}</div>
+        </div>
+        {view==='Roadmap' ? <>
+          {pending.slice(0,3).map((m,i)=><Link className="agendaItem" key={i} to="/dashboard/readiness#roadmap">
+            <span className="num">0{i+1}</span><strong>{m.title}</strong><ChevronRight size={17}/></Link>)}
+          {!pending.length && <Link className="agendaItem" to="/dashboard/readiness"><Map size={20}/>{complete?'All milestones complete. Review your progress':'Build your roadmap'}<ChevronRight size={17}/></Link>}
+        </> : <>
+          {upcoming.slice(0,3).map(j=><Link className="agendaItem" key={j.id} to="/dashboard/tracker">
+            <CalendarDays size={18}/><strong>{j.company} · {j.title}</strong><time className={j.followUp<=today?'urgent':''}>{j.followUp}</time></Link>)}
+          {!upcoming.length && <Link className="agendaItem" to="/dashboard/tracker"><CalendarDays size={18}/>Schedule a follow-up<ChevronRight size={17}/></Link>}
+        </>}
+      </div>
+      <div className="tile inbox">
+        <h2>Job activity</h2>
+        <Link to="/dashboard/tracker"><Bookmark size={18}/><span>Applications<small>{due ? due+(due===1?' follow-up due':' follow-ups due') : 'Manage your shortlist'}</small></span><b>{tracker.data?.length ?? '–'}</b></Link>
+        <Link to="/access"><Mail size={18}/><span>Invitations<small>Review sharing requests</small></span><b>{waiting ?? '–'}</b></Link>
+        <Link to="/jobs"><Search size={18}/> Discover jobs <ArrowUpRight size={17}/></Link>
+      </div>
     </div>
-    {plan.failed && <p role="alert">Roadmap unavailable. <button className="underline" onClick={plan.retry}>Retry roadmap</button></p>}
-    <div className="quick-links">{links.filter(([url])=>url!==to.split('#')[0]).map(([url,label])=>
-      <Link key={url} to={url}>{label}<ChevronRight size={15}/></Link>)}</div>
+    <div className="toolShelf">{links.map(([url,label],i)=>{
+      const Icon=shortcuts[i];
+      if (url === to.split('#')[0]) return <button key="scan" onClick={()=>document.querySelector('#scanner input')?.focus()}><GitBranch size={18}/>Scan GitHub project<ArrowUpRight size={14}/></button>
+      return <Link key={url} to={url}><Icon size={18}/>{label}<ArrowUpRight size={14}/></Link>
+    })}</div>
     <div className="skill-focus">
       <h2>Skills to explore</h2>
       <p>{files == null ? 'Scan a public repository below to see what your code demonstrates.' : files+' files sampled. Private work and files outside the sample may be missed.'}</p>

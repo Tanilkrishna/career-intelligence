@@ -618,7 +618,7 @@ const Dashboard = () => {
       
       <StudentOverview revision={score?.history?.at(-1)?.createdAt} user={user} change={change} gaps={gaps} files={state?.analysisMetadata?.filesAnalyzed}/>
       {/* Top Banner / Run Analysis */}
-      <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div id="scanner" className="bg-gray-800 rounded-2xl p-6 border border-gray-700 shadow-xl flex flex-col gap-6">
         <div className="flex-1">
           <h3 className="text-xl lg:text-2xl font-bold text-white mb-1">Check your GitHub projects</h3>
           <p className="text-gray-400 text-sm lg:text-base">Scan a public GitHub profile or repository to update your evidence.</p>

@@ -6,6 +6,7 @@ import { Sparkles, ArrowRight, Loader2, Target, Briefcase, Zap, Clock } from 'lu
 
 const Recommendations = () => {
   const [recommendations, setRecommendations] = useState([]);
+  const [level,setLevel] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const toast = useToast();
@@ -50,7 +51,7 @@ const Recommendations = () => {
   if (error) return <div role="alert">Could not load project suggestions. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></div>;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 pb-20 animate-in fade-in duration-700">
+    <div className="practiceShelf max-w-7xl mx-auto space-y-6 pb-20 animate-in fade-in duration-700">
       <div className="bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 border border-gray-700/50 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-8">
         <div className="flex items-center space-x-6">
           <div className="p-4 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-900/40">
@@ -67,14 +68,18 @@ const Recommendations = () => {
         </div>
       </div>
 
+      {recommendations.length>0 && <div className="railSwitch" role="group" aria-label="Project difficulty">
+        {['',...new Set(recommendations.map(rec=>rec.difficulty).filter(Boolean))].map(d=>
+          <button key={d} aria-pressed={level===d} onClick={()=>setLevel(d)}>{d||'All levels'}</button>)}
+      </div>}
       {recommendations.length === 0 ? (
         <div className="text-center text-gray-400 py-12 bg-gray-900/40 border border-gray-700 border-dashed rounded-3xl">
           No additional projects match your current gaps.
           <button className="block mx-auto mt-3 underline" onClick={()=>navigate('/dashboard/readiness')}>Review your skills</button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {recommendations.map((rec, index) => (
+        <div className="projectGrid">
+          {recommendations.filter(rec=>!level||rec.difficulty===level).map((rec, index) => (
             <div key={index} className="bg-gray-800 rounded-3xl p-8 border border-gray-700 shadow-2xl hover:border-indigo-500 transition-all flex flex-col h-full relative overflow-hidden group">
               {/* Identity Variation Badge */}
               <div className="absolute top-0 left-0 bg-indigo-600 text-white px-4 py-1.5 rounded-br-2xl text-[10px] font-black uppercase tracking-widest shadow-lg z-10">
@@ -82,7 +87,7 @@ const Recommendations = () => {
               </div>
 
               <div className="flex justify-between items-start mb-6 mt-4">
-                 <h3 className="text-2xl font-black text-white group-hover:text-indigo-400 transition-colors leading-tight">{rec.title}</h3>
+                 <h2 className="text-2xl font-black text-white group-hover:text-indigo-400 transition-colors leading-tight">{rec.title}</h2>
                  <div className="text-right">
                     <span className="text-2xl font-black text-emerald-400">{rec.matchedSkills?.length}</span>
                     <p className="text-[10px] text-gray-500 uppercase font-black tracking-tighter">Matched gaps</p>

@@ -11,6 +11,7 @@ const due = job => job.stage !== 'Closed' && job.followUp && job.followUp <= tod
 
 export default function Tracker() {
   const [items, setItems] = useState(null);
+  const [board, setBoard] = useState(false);
   const [query, search] = useState('');
   const [filter, select] = useState('All');
   const [message, notify] = useState('');
@@ -63,6 +64,10 @@ export default function Tracker() {
       </button>)}
     </div>
     <div className="workLine"><h2>{filter === 'All' ? 'All applications' : filter}</h2>
+      <div className="railSwitch">
+        <button aria-pressed={!board} onClick={()=>setBoard(false)}>List</button>
+        <button aria-pressed={board} onClick={()=>{setBoard(true);select('All')}}>Board</button>
+      </div>
       <label className="trackSearch"><Search size={16}/><input type="search" aria-label="Search applications" placeholder="Role, company or location" value={query} onChange={e=>search(e.target.value)}/></label>
       <button disabled={busy} onClick={() => {notify(''); retry(attempt + 1);}}>Refresh</button></div>
     <p role="status">{message || (!items ? 'Loading your jobs…' : '')}</p>
@@ -71,7 +76,12 @@ export default function Tracker() {
       {jobs.length ? <button onClick={() => {select('All'); search('');}}>View all applications</button> :
         <p>Choose <b>Save job</b> on a <Link to="/jobs">job listing</Link>. Saving a job does not submit an application.</p>}
     </div>}
-    {visible.map(job => <article className="trackJob" key={job.id}>
+    <div className={board?'jobBoard':''}>
+    {(board ? stages.filter(s=>filter==='All'||filter===s) : ['All']).map(column=>{
+      const rows = visible.filter(j=>column==='All'||column===j.stage);
+      return <div key={column} className="jobColumn">
+      {board && <h3>{column} · {rows.length}</h3>}
+      {rows.map(job => <article className="trackJob" key={job.id}>
       <div><small>{job.company} {job.location && ' · ' + job.location}</small><h3>{job.title}</h3>
         <div className="trackLinks">
           <a href={job.url} rel="noopener noreferrer" target="_blank">Listing <ArrowUpRight size={14}/></a>
@@ -86,6 +96,9 @@ export default function Tracker() {
         <input type="date" disabled={busy} value={job.followUp} onChange={e => change(job,{followUp:e.target.value})}/>
       </label>
     </article>)}
+      </div>
+    })}
+    </div>
     <p className="trackNote">Dates are reminders in this workspace only. Recruiters cannot see this list. <Link to="/privacy">Privacy details</Link></p>
   </section>;
 }

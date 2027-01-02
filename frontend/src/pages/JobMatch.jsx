@@ -2,11 +2,11 @@ import { Practice } from './Company';
 import { readDraft } from '../jobDraft';
 import { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
+import { Code2, FileText, GraduationCap, ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
 import api from '../services/api/client';
 
 const example = 'Required skills\nReact, Node.js, TypeScript\nPreferred skills\nMongoDB, Docker';
-const shell = 'rounded-2xl border border-white/10 bg-gray-900 p-5 md:p-6';
+const shell = 'studySurface rounded-2xl border border-white/10 bg-gray-900 p-5 md:p-6';
 
 function Evidence({ row, toggle, busy }) {
   const Icon = row.supported ? CheckCircle2 : CircleDashed;
@@ -132,7 +132,12 @@ export default function JobMatch() {
     <div aria-live="polite">{report ? <Results report={report} toggle={toggle} busy={busy} /> :
       <div className={shell}>
         <h2 className="font-semibold">What counts as evidence?</h2>
-        <p className="text-sm text-gray-300 mt-3">Your report compares code patterns, quiz results and resume keywords. Unknown means we have no data for that skill.</p>
+        <div className="evidencePath">
+          <Link to="/dashboard"><Code2/><span><strong>Project evidence</strong>Scan a repository for code examples.</span></Link>
+          <Link to="/dashboard/assessments"><GraduationCap/><span><strong>Skill checks</strong>Test your knowledge with a short quiz.</span></Link>
+          <Link to="/dashboard/assessments"><FileText/><span><strong>Résumé keywords</strong>Review which skills you mention.</span></Link>
+        </div>
+        <p>Unknown means we have no data for that skill.</p>
         <p className="text-sm text-gray-300 mt-3">If you reviewed your resume before job matching was added, submit it again to enable keyword matching.</p>
       </div>}
     </div>

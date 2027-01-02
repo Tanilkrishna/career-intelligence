@@ -7,7 +7,7 @@ const labels = {
   experienceScore: 'Experience', impactScore: 'Impact', projectScore: 'Projects',
   consistencyScore: 'Consistency'
 };
-const panel = 'rounded-2xl border border-white/10 bg-gray-900 p-5 space-y-4';
+const panel = 'studySurface rounded-2xl border border-white/10 bg-gray-900 p-5 space-y-4';
 const button = 'rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold hover:bg-indigo-500 disabled:opacity-50';
 
 function Report({ report }) {
@@ -152,6 +152,7 @@ export default function Assessments() {
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">Skill checks</h2>
       <p className="text-sm text-gray-300">Answer three questions per skill. Compare your latest result with your GitHub evidence. Practice scores do not change your career score.</p>
+      <p className="checkCount">{data.quizzes.length} available · {data.quizzes.filter(q=>q.score!=null).length} attempted</p>
       {data.quizzes.map(quiz => <Quiz key={quiz.id} quiz={quiz} />)}
     </section>
   </div>;

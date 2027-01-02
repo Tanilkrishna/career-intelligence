@@ -1,0 +1,183 @@
+/* Signed-in workspace */
+#root :is(.deskHiring,#workspace-nav + main) {
+  --sheet:#f5f6fb;
+  --card-shadow:0 3px 10px #27205f06;
+  background:var(--sheet);color:var(--ink)
+}
+[data-theme=dark] #root :is(.deskHiring,#workspace-nav + main){--sheet:#101122}
+.studio,.pipeline {overflow-wrap:anywhere;min-width:0}
+.studio svg,.pipeline svg {flex-shrink:0}
+.deskTitle,.tileHead,.studio .focusCta,.studio .eyeline,.studio .focusCta span,
+.studio a,.railSwitch,.queueSearch,.roleLink span {display:flex;align-items:center;gap:9px}
+.deskTitle,.tileHead,.roleLink span {justify-content:space-between;flex-wrap:wrap}
+.deskTitle small,.studio .eyeline,.deskHiring .workLabel {
+  font-size:11px;font-weight:730;letter-spacing:.105em;text-transform:uppercase;color:var(--accent)
+}
+.deskTitle p,.deskTitle small,.tile p,.tile small {color:var(--muted)}
+.deskTitle p {text-transform:capitalize;font-size:14px}
+.deskTitle a {padding:10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:620;font-size:14px}
+.deskGrid,.pipeline {display:grid;grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr);gap:18px}
+.studio .tile,.focusBanner,#root .deskHiring .pipeline section {
+  min-width:0;margin:0;border-radius:22px;background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--card-shadow);padding:22px
+}
+.studio .tile h2 {margin:0;font-size:19px;line-height:1.3;color:var(--ink)}
+.studio .focusBanner {
+  padding:clamp(24px,2.4vw,38px);background:linear-gradient(90deg,#eee8ff 24%,#eee8ffed 43%,#eee8ff00 72%),url('/tour/study.webp') right center/auto 100% no-repeat,#eee8ff;
+  color:#27194d;border:0;display:flex;flex-direction:column;justify-content:center
+}
+.studio .eyeline {color:#5131af}
+.studio .focusBanner h2 {font-size:clamp(25px,2.2vw,36px);line-height:1.1;font-weight:745;max-width:63%;margin:15px 0 10px;letter-spacing:-.045em}
+.studio .focusBanner p {max-width:59%;color:#493967;font-size:14px;line-height:1.55}
+.studio .focusCta {margin-top:24px;gap:14px;flex-wrap:wrap}
+.studio .focusCta span {color:#31264c;font-weight:600;font-size:12px;background:#f7f2ffdd;padding:6px 10px;border-radius:20px}
+.studio .focusCta a,.deskHiring button.newRole {padding:13px 18px;border-radius:12px;background:#533cd0;color:white;font-weight:650;font-size:14px;box-shadow:0 5px 12px #4c32ab26}
+.studio .focusCta a:hover {background:#38249c}
+.goalMeter {display:grid;justify-items:center;align-content:center;gap:12px;text-align:center}
+.goalMeter p,.goalMeter a,.inbox a {font-size:14px}
+.goalMeter a,.goalMeter button,.inbox a:last-child {font-weight:650;color:var(--accent)}
+.dial {width:146px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;
+  background:radial-gradient(closest-side,var(--surface) 79%,transparent 81%),conic-gradient(from -45deg,#5940e0,#9581ff var(--arc),var(--wash) 0)}
+.dial strong {font-size:34px;letter-spacing:-.06em;line-height:1.15}
+.dial span {font-size:13px;color:var(--muted)}
+.railSwitch {width:fit-content;gap:2px;padding:4px;border-radius:12px;background:var(--sheet)}
+#root .railSwitch button {font-size:13px;font-weight:610;border-radius:9px;padding:8px 12px;color:var(--muted)}
+#root .railSwitch button[aria-pressed=true] {color:var(--accent);background:var(--surface);box-shadow:0 2px 7px #17135413}
+.agenda .tileHead {margin-bottom:10px}
+.studio .agendaItem,.inbox a {font-size:14px;padding:13px 0;gap:14px}
+.agendaItem+.agendaItem,.inbox a+a {border-top:1px solid var(--line)}
+.agendaItem strong,.inbox a {font-weight:600}
+.inbox a:last-child {padding-bottom:0}
+.inbox small {display:block;font-size:12px;font-weight:450}
+.studio .agendaItem>:last-child,.inbox a>:last-child,.toolShelf svg:last-child {margin-left:auto}
+.studio .agendaItem time {white-space:nowrap;font-size:12px}
+.urgent {color:#b33f19}
+[data-theme=dark] .urgent {color:#ffad83}
+.num,.portrait,.inbox b {background:var(--wash);color:var(--accent);width:34px;height:34px;display:grid;place-items:center;font-weight:720;font-size:13px;border-radius:11px;flex-shrink:0}
+.agendaItem:nth-child(3) .num,.queueRow:nth-child(3n) .portrait {background:#d6f6ea;color:#11634f}
+.agendaItem:nth-child(4) .num,.queueRow:nth-child(3n+1) .portrait {background:#ffeadb;color:#944323}
+.toolShelf {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.toolShelf a {padding:16px;background:var(--surface);border-radius:13px;border:1px solid var(--line);font-size:13px;font-weight:620}
+.toolShelf svg,.inbox svg,.tile a:hover,.deskTitle a:hover,.toolShelf a:hover {color:var(--accent)}
+.studio :is(.tile,.toolShelf) a:hover {text-decoration:underline}
+#root .studio .skill-focus {margin:0;box-shadow:var(--card-shadow)}
+#scanner input {min-width:0}
+.jobBoard {display:flex;gap:12px;overflow:auto;padding:16px 0}
+.jobBoard .jobColumn {flex:1 0 min(260px,92%);max-width:360px;border-radius:16px;background:var(--wash);padding:12px}
+.jobColumn>h3 {font-weight:650;border-bottom:3px solid var(--accent);padding-bottom:10px}
+.jobColumn:nth-child(even)>h3 {border-color:#19ac98}
+.jobBoard .trackJob {grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}
+.jobBoard .trackLinks {gap:10px}
+#root .deskHiring .wrap {max-width:1250px}
+#root .deskHiring .wrap>header {background:var(--sheet);padding-bottom:18px}
+#root .deskHiring .wrap>.identity {margin-bottom:22px}
+.pipeline {align-items:start;margin:18px 0;grid-template-columns:minmax(0,2.5fr) minmax(260px,1fr)}
+#root .deskHiring .pipeline section h2 {font-size:24px;letter-spacing:-.045em;margin:6px 0}
+#root .pipeline .workStats {margin:18px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+#root .pipeline .workStats button {background:var(--sheet);border:1px solid transparent;font-size:13px;padding:14px}
+#root .pipeline .workStats button[aria-pressed=true]{background:var(--wash);border-color:var(--accent);box-shadow:none}
+#root .pipeline .workStats button:hover {border-color:var(--accent)}
+#root .pipeline .queueSearch {margin:20px 0 12px;background:var(--sheet);border-radius:11px;padding:0 14px;color:var(--muted)}
+#root .pipeline .queueSearch input {margin:0;border:0;background:transparent;min-width:0;padding:13px 0;font-size:14px}
+#root .pipeline .queueHint {font-size:12px}
+#root .pipeline .queueRow {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;font-size:14px}
+.queueRow time {font-size:12px;color:var(--muted)}
+#root .pipeline .queueRow p {font-size:13px;margin:2px 0 0}
+#root .pipeline .queueRow button {font-size:13px}
+#root .pipeline .roleLink {display:grid;gap:6px;background:var(--surface);color:var(--ink);text-align:left;border:1px solid var(--line);margin-top:14px;width:100%;border-radius:14px;padding:16px}
+#root .pipeline .roleLink[aria-pressed=true],#root .pipeline .roleLink:hover {background:var(--wash);border-color:var(--accent)}
+#root .pipeline .roleLink small {color:var(--muted);font-weight:500;margin:0}
+.roleLink progress,.guide .prompt progress {width:100%;height:7px;accent-color:var(--accent)}
+.blankQueue {padding:32px 8px;text-align:center}
+.blankQueue svg {margin:auto;color:var(--accent)}
+#root .deskHiring #position-detail {scroll-margin-top:96px}
+#root .deskHiring .guide {max-width:980px;margin-inline:auto}
+#root .deskHiring .guide .prompt {background:var(--sheet);border-radius:18px;padding:clamp(12px,3vw,32px)}
+#root .deskHiring .guide .prompt h3 {font-size:clamp(20px,2.2vw,30px);line-height:1.3;letter-spacing:-.04em;margin-bottom:18px}
+@media(max-width:1150px){
+  .studio .focusBanner {background-size:100% 100%,70% auto;background-position:center,right center}
+  .pipeline .queueRow time {display:none}
+}
+@media(max-width:900px){
+  .pipeline {grid-template-columns:1fr}
+  .roleShelf {display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:9px}
+  .roleShelf :is(h2,.workLabel) {grid-column:1/-1}
+}
+@media(max-width:760px){
+  .deskGrid {grid-template-columns:1fr}
+  .studio .tile,#root .deskHiring .pipeline section {padding:17px}
+  .deskTitle a {padding:9px;font-size:13px}
+  .studio .focusBanner {background-size:100% 100%,60% auto;background-position:center,right top}
+  .studio .focusBanner p {max-width:100%;margin-top:22px}
+  .studio .focusBanner h2 {max-width:64%}
+  .goalMeter {grid-template-columns:auto 1fr;text-align:left;justify-items:start;align-items:center;gap:6px 16px}
+  .goalMeter .dial {width:98px;grid-row:1/4;grid-column:1}
+  .dial strong {font-size:23px}
+  .tile.goalMeter h2 {font-size:16px}
+  .goalMeter p,.goalMeter a {font-size:12px}
+  .studio .focusCta {margin-top:14px}
+  #root .pipeline .queueRow {grid-template-columns:auto minmax(0,1fr)}
+  #root .pipeline .queueRow button {justify-self:end}
+  .pipeline .queueRow time {display:block}
+  #root .pipeline .workStats {grid-template-columns:1fr 1fr}
+  #root .pipeline .queueSearch input {font-size:16px}
+  .toolShelf {grid-template-columns:1fr 1fr}
+  .toolShelf a {padding:10px}
+  .toolShelf svg:last-child {display:none}
+  .jobBoard .jobColumn {scroll-snap-align:start}
+  .jobBoard {scroll-snap-type:x proximity}
+}
+#root .pipeline .queueSearch {display:flex;align-items:center}
+#root .pipeline .queueSearch input {width:100%}
+#root .deskHiring .queueRow time {display:block}
+#root .deskHiring .roleLink progress,.measure progress,.phaseCard progress,.guide progress {
+  appearance:none;border:0;background:var(--line);border-radius:8px;overflow:hidden;height:7px;width:100%
+}
+#root progress::-webkit-progress-bar {background:var(--line)}
+#root progress::-webkit-progress-value {background:var(--accent);border-radius:10px}
+#root progress::-moz-progress-bar {background:var(--accent);border-radius:10px}
+#root .studySurface,#root .practiceShelf .projectGrid>div,.privacyDesk section {
+  padding:clamp(17px,2vw,28px);border-radius:20px;box-shadow:var(--card-shadow);
+  color:var(--ink);background:var(--surface);border:1px solid var(--line)
+}
+.studySurface h2,.privacyDesk h2 {font-size:20px;letter-spacing:-.03em;font-weight:680}
+.privacyDesk p,.studySurface>p:not([class]) {line-height:1.7;color:var(--muted);margin-top:10px;font-size:15px}
+.studySurface summary {cursor:pointer}
+.evidencePath a,.findPage,.jumpMenu a,.jumpMenu>div,.toolShelf button {display:flex;gap:12px;align-items:center}
+.evidencePath a {padding:18px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.evidencePath strong {display:block;color:var(--ink);font-size:16px}
+.evidencePath svg {color:var(--accent);flex-shrink:0}
+.evidencePath a:hover strong {color:var(--accent)}
+.measure {display:grid;grid-template-columns:1fr minmax(48px,1fr) auto;gap:10px;align-items:center}
+#root .phaseCard {background:var(--sheet);border:1px solid var(--line);color:var(--ink)}
+#root .phaseCard[data-phase=active] {border-color:var(--accent)}
+.phaseCard label {padding:8px;cursor:pointer}
+.phaseCard label:has(:checked) {text-decoration:line-through;color:var(--muted)}
+.phaseCard input {accent-color:var(--accent)}
+.checkCount {font-size:14px;color:var(--accent);font-weight:650}
+.projectGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px}
+.practiceShelf .railSwitch {flex-wrap:wrap;background:var(--wash)}
+#root .practiceShelf .projectGrid .font-black {font-weight:680}
+#root .practiceShelf .projectGrid button {text-transform:none;letter-spacing:normal;font-size:15px;background:var(--action);color:white;padding:14px;box-shadow:none}
+.toolShelf button {font-size:13px;line-height:1.4;text-align:left;background:var(--surface);border-radius:13px;border:1px solid var(--line);padding:12px;font-weight:620}
+.findPage {border-radius:10px;background:var(--sheet);font-size:13px;padding:8px 12px}
+.jumpMenu {margin:auto;max-height:80svh;width:min(460px,92%);padding:16px;border-radius:18px;background:var(--surface);color:var(--ink)}
+.jumpMenu::backdrop {background:#10102880;backdrop-filter:blur(5px)}
+.jumpMenu>div {padding:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.jumpMenu input {min-width:0;flex:1;padding:6px}
+.jumpMenu a,.jumpMenu p {padding:12px;font-size:14px;border-radius:10px}
+.jumpMenu a:hover,.jumpMenu a:focus-visible {background:var(--wash);color:var(--accent)}
+.jumpMenu a svg:last-child {margin-left:auto}
+@media(max-width:900px){
+  .findPage span {display:none}
+  .findPage {padding:8px}
+}
+@media(max-width:760px){
+  #root .studio .focusBanner {background-image:linear-gradient(90deg,#eee8ff 26%,transparent 73%),linear-gradient(0deg,#eee8ff 4%,transparent 40%),url('/tour/study.webp');background-size:100% 100%,100% 145px,auto 145px;background-position:center,right top,right top}
+  .studio .focusBanner h2 {min-height:82px;margin-bottom:0}
+  .studio .focusBanner p {margin-top:12px}
+  .measure {grid-template-columns:1fr auto}
+  .measure progress {grid-area:2/1/3/3}
+}
+#root .studySurface label.text-indigo-200 {color:var(--accent)}
+[data-theme=light] #root .privacyDesk section button {color:#a4163a;border-color:#d78ca0}

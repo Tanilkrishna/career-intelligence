@@ -1,7 +1,7 @@
 import { Brand, Theme } from '../Experience';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Archive, CalendarClock, FolderCheck, Mail, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Search, Archive, CalendarClock, FolderCheck, Mail, ShieldCheck } from 'lucide-react';
 import api from '../services/api/client';
 import './hiring.css';
 import './workspace.css';
@@ -135,6 +135,7 @@ function Guide({ report, save, close, reviews, open, dirty, setDirty }) {
         {questions.map((question,i)=><button key={i} aria-pressed={page===i} aria-label={'Question '+(i+1)+' · '+question.topic} onClick={()=>select(i)}>{i+1}</button>)}
       </div>
       <div aria-live="polite">
+        <progress aria-label="Interview position" value={page+1} max={questions.length}/>
         <p>Question {page+1} of {questions.length} · {q.topic}</p>
         <h3>{q.question}</h3>
       </div>
@@ -190,36 +191,72 @@ function Workspace({ data, post, open }) {
   if (order==='email') visible.sort((a,b)=>a.email.localeCompare(b.email));
   if (order==='expires') visible.sort((a,b)=>new Date(a.expires)-new Date(b.expires));
   const compared = visible.filter(r=>r.guide?.rows?.length);
+  const [term,setTerm] = useState('');
+  const positionTitle = review => data.jobs.find(j => j._id === review.job)?.title || 'Position unavailable';
+  const matches = queues[queue].filter(r=>[r.email,r.project?.repo,positionTitle(r)]
+    .some(value=>value?.toLowerCase().includes(term.trim().toLowerCase())))
+    .sort((a,b)=>new Date(a.expires)-new Date(b.expires));
   return <>
-    <section className="reviewQueue">
-      <span className="workLabel">{data.org} · All positions</span>
-      <div className="workLine">
-        <h2>Review queue</h2>
-        <button className="quiet" onClick={() => {
+    <div className="pipeline">
+      <section className="reviewQueue">
+        <div className="tileHead"><div>
+          <span className="workLabel">{data.org} · All positions</span>
+          <h2>Review queue</h2>
+        </div>
+        <button className="newRole" onClick={() => {
           document.getElementById('position-form').open = true;
           document.querySelector('#position-form input').focus();
-        }}>+ Create a position</button>
-      </div>
-      <p>Shared projects are ready for review. Due soon includes active invitations and reports expiring within seven days.</p>
-      <div className="workStats" role="group" aria-label="Filter review queue">
-        {Object.entries(queues).map(([label, rows]) => {
-          const Icon = queueIcons[label];
-          return <button key={label} aria-pressed={queue === label} onClick={() => {setQueue(label); show(4);}}>
-            <Icon size={18} aria-hidden="true"/>{label}<strong>{rows.length}</strong>
-          </button>;
+        }}>+ Create a position</button></div>
+        <div className="workStats" role="group" aria-label="Filter review queue">
+          {Object.entries(queues).map(([label, rows]) => {
+            const Icon = queueIcons[label];
+            return <button key={label} aria-pressed={queue === label} onClick={() => {setQueue(label); show(4);}}>
+              <Icon size={18} aria-hidden="true"/>{label}<strong>{rows.length}</strong>
+            </button>;
+          })}
+        </div>
+        <label className="queueSearch"><Search size={17}/>
+          <input type="search" aria-label="Search review queue" value={term} placeholder="Search by email, position or project"
+            onChange={e=>{setTerm(e.target.value);show(4)}}/>
+        </label>
+        <p className="queueHint">{queue==='Due soon'?'Active invitations and project shares expiring in the next seven days.':queue==='Closed'?'Declined, expired and withdrawn requests.':'Earliest expiry first'}</p>
+        {!matches.length && <div className="blankQueue" role="status"><FolderCheck size={30}/>
+          <h3>{term?'No matching reviews':queue==='Shared'?'No shared projects yet':'Nothing in this group'}</h3>
+          {term ? <button className="quiet" onClick={()=>setTerm('')}>Clear search</button> :
+          queue==='Shared' && (queues.Invited.length ?
+            <button className="quiet" onClick={()=>setQueue('Invited')}>Check outstanding invitations</button> :
+            <p>{job?'Choose a position to invite your first candidate.':'Create a position to start inviting candidates.'}</p>)}
+        </div>}
+        {matches.slice(0,limit).map(r =>
+          <div className="queueRow" key={r._id}>
+            <span className="portrait" aria-hidden="true">{r.email.slice(0,2).toUpperCase()}</span>
+            <div><b>{r.email}</b><p>{positionTitle(r)} · {r.status}</p></div>
+            <time>{date(r.expires)}</time>
+            {r.status === 'shared' ? <button onClick={() => open(r._id)}>Review project</button>
+              : <button className="quiet" onClick={() => focusPosition(r)}>View application</button>}
+          </div>)}
+        {matches.length > limit && <button className="quiet" onClick={() => show(limit+8)}>Show more</button>}
+      </section>
+      <section className="roleShelf">
+        <span className="workLabel">Hiring activity</span>
+        <h2>Positions · {data.jobs.length}</h2>
+        {data.jobs.length===0 && <p>Your positions will appear here.</p>}
+        {data.jobs.map(j=>{
+          const rows=data.reviews.filter(r=>r.job===j._id);
+          const shared=rows.filter(r=>r.status==='shared').length;
+          return <button className="roleLink" key={j._id} aria-pressed={job?._id===j._id} onClick={()=>{
+            setSelection(j._id);search('');filter('all');
+            requestAnimationFrame(()=>document.getElementById('position-detail')?.focus());
+          }}>
+            <span>{j.title}<ChevronRight size={16}/></span>
+            <small>{shared} shared · {rows.length} total</small>
+            <progress max={rows.length||1} value={shared} aria-label="Shared projects"/>
+          </button>
         })}
-      </div>
-      {!queues[queue].length && <p role="status">{queue === 'Shared' ? 'No shared projects. Invite candidates below or check outstanding invitations.' : 'No reviews in this group.'}</p>}
-      {queues[queue].slice().sort((a,b) => new Date(a.expires)-new Date(b.expires)).slice(0,limit).map(r =>
-        <div className="queueRow" key={r._id}>
-          <div><b>{r.email}</b><p>{data.jobs.find(j => j._id === r.job)?.title} · {r.status} · {date(r.expires)}</p></div>
-          {r.status === 'shared' ? <button onClick={() => open(r._id)}>Review project</button>
-            : <button className="quiet" onClick={() => focusPosition(r)}>View application</button>}
-        </div>)}
-      {queues[queue].length > limit && <button className="quiet" onClick={() => show(limit+8)}>Show more</button>}
-    </section>
-    <section><span className="tag">{data.org}</span>
-      <h2>Positions · {data.jobs.length}</h2>
+      </section>
+    </div>
+    <section id="position-detail" tabIndex={-1}><span className="workLabel">Position details</span>
+      <h2>{job?.title || 'Add your first position'}</h2>
       <details id="position-form" open={!job}><summary>Create a position</summary>
         <form onSubmit={submit(form => post('jobs',form,created => {setSelection(created._id);search('');filter('all');}))}>
           <label>Position title<input required name="title" maxLength="100"/></label>
@@ -319,7 +356,7 @@ export default function Hiring({mode}) {
       sessionStorage.removeItem('companyJob'); window.location.replace('/login');
     }
   }
-  return <main className="hiring"><div className="wrap">
+  return <main className={"hiring deskHiring "+mode}><div className="wrap">
     <header>{report?<strong>Career Intelligence · Private interview</strong>:<Brand/>}<Theme/>
       <div>{report ? null : mode === 'candidate' ? <Link to="/dashboard">Dashboard</Link> : <Link to="/research">Research</Link>} <button className="quiet" onClick={logout}>Sign out</button></div>
     </header>

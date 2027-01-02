@@ -14,3 +14,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 )
 import './summit.css'
+import './studio.css'
