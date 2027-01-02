@@ -1,3 +1,5 @@
+import './instrument.js'
+import * as Sentry from '@sentry/react'
 import "@fontsource-variable/inter";
 import React from 'react'
 import ReactDOM from 'react-dom/client'
@@ -6,7 +8,11 @@ import ToastProvider from './components/ToastProvider.jsx'
 import './index.css'
 import './refinement.css'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+ReactDOM.createRoot(document.getElementById('root'), {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <React.StrictMode>
     <ToastProvider>
       <Router />

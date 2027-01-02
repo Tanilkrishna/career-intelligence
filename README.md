@@ -116,3 +116,18 @@ Each API process polls every two seconds and runs up to four scans concurrently.
 A recovered scan may repeat GitHub reads. Score history uses the job ID to prevent duplicate score entries. Individual skill updates and the final score are separate writes, so a mid-scan crash may temporarily leave partially updated skills. Jobs queued before this upgrade lack a saved target and cannot be resumed. Drain old workers before rollout. Startup marks older unfinished legacy jobs failed if they have been idle for at least 15 minutes.
 
 The dashboard stores the accepted job ID in tab-scoped session storage. Reloading the same tab reconnects to status polling. Closing the tab does not stop the backend job. If polling times out after five minutes, refreshing the dashboard reconnects.
+## Sentry monitoring
+
+The React client and Express API use separate public Sentry DSNs. Override them with
+`VITE_SENTRY_DSN` at frontend build time or `SENTRY_DSN` at API startup.
+Set either to an empty string to disable reporting for that service.
+
+Set `NODE_ENV=production` on the deployed API. Vite uses its build mode.
+Development samples all traces and production samples 10%. Errors are unsampled.
+For release tracking, set `VITE_SENTRY_RELEASE` and `SENTRY_RELEASE` to the commit SHA.
+
+To resolve minified frontend stack traces, provide `SENTRY_AUTH_TOKEN` as a private
+build secret with source map upload access to career-intelligence-i2.
+Run `npm run build` from frontend. The Vite plugin uploads hidden source maps to
+career-intelligence-frontend and removes them from dist. Without the token the
+build skips map generation and upload. The API runs JavaScript directly.

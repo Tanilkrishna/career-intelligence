@@ -2,6 +2,8 @@ if (process.env.NODE_ENV !== 'production') require('dotenv').config({ quiet: tru
 const path = require('node:path');
 const production = process.env.NODE_ENV === 'production';
 if (production) require('./production').validate(process.env);
+require('./instrument');
+const Sentry = require('@sentry/node');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -201,6 +203,7 @@ app.use((req, res, next) => {
 });
 
 // Global Error Handler
+Sentry.setupExpressErrorHandler(app);
 app.use(globalErrorHandler);
 
 // Start Server

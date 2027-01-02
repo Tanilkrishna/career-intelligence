@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.30.0",
     "@vitejs/plugin-react": "^6.0.1",
     "axe-core": "^4.14.1",
     "typescript": "~6.0.2",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
+    "@sentry/react": "^11.30.0",
     "@tailwindcss/vite": "^4.2.4",
     "axios": "^1.15.2",
     "fflate": "^0.8.4",
