@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, GitBranch, ChevronRight } from 'lucide-react';
+import { Bookmark, Mail, Search, ArrowRight, CheckCircle2, GitBranch, ChevronRight } from 'lucide-react';
 import api from '../services/api/client';
 
 const actions = {
@@ -52,11 +52,11 @@ export default function StudentOverview({ user, gaps=[], change, files, revision
       <h1>{name ? 'Welcome, '+name+'.' : 'Your learning dashboard'}</h1></div>
       <Link to="/onboarding">Edit goals</Link></div>
     <div className="candidateActions">
-      <Link to="/dashboard/tracker"><strong>{tracker.data?.length ?? '–'} {tracker.data?.length === 1 ? 'application' : 'applications'}</strong>
+      <Link to="/dashboard/tracker"><Bookmark aria-hidden="true" size={20}/><strong>{tracker.data?.length ?? '–'} {tracker.data?.length === 1 ? 'application' : 'applications'}</strong>
         <span>{due ? due + (due === 1 ? ' follow-up due' : ' follow-ups due') : 'Manage your shortlist'}</span></Link>
-      <Link to="/access"><strong>{waiting ?? '–'} open {waiting === 1 ? 'invitation' : 'invitations'}</strong>
+      <Link to="/access"><Mail aria-hidden="true" size={20}/><strong>{waiting ?? '–'} open {waiting === 1 ? 'invitation' : 'invitations'}</strong>
         <span>Review sharing requests</span></Link>
-      <Link to="/jobs"><strong>Discover jobs</strong><span>Browse roles or import a list</span></Link>
+      <Link to="/jobs"><Search aria-hidden="true" size={20}/><strong>Discover jobs</strong><span>Browse roles or import a list</span></Link>
     </div>
     <div className="road">
       <div><span>{complete && <CheckCircle2 size={17}/>}Today’s next step · {user.dailyTime ? user.dailyTime+' min daily goal' : 'Your plan'}</span>

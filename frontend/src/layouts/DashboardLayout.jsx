@@ -2,7 +2,7 @@ import { Brand, Theme } from '../Experience';
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, Navigate } from 'react-router-dom';
 import { useToast } from '../components/ToastProvider';
-import { Bookmark, ClipboardCheck, LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
+import { Compass, ShieldCheck, Sparkles, Search, Bookmark, ClipboardCheck, LayoutDashboard, Target, Briefcase, Settings, LogOut, Menu, X } from 'lucide-react';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import apiClient from '../services/api/client';
 
@@ -48,14 +48,15 @@ const DashboardLayout = () => {
   }, []);
 
   const navItems = [
-    { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
+    { group: 'Workspace', icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
+    { icon: Search, label: 'Find jobs', path: '/jobs' },
     { icon: Bookmark, label: 'Applications', path: '/dashboard/tracker' },
-    { icon: Briefcase, label: 'Hiring & access', path: '/access' },
+    { group: 'Preparation', icon: Compass, label: 'Research', path: '/research' },
+    { icon: Briefcase, label: 'Job match', path: '/dashboard/gaps' },
     { icon: ClipboardCheck, label: 'Assessments', path: '/dashboard/assessments' },
     { icon: Target, label: 'Readiness', path: '/dashboard/readiness' },
-    { icon: Briefcase, label: 'Find jobs', path: '/jobs' },
-    { icon: Target, label: 'Job match', path: '/dashboard/gaps' },
-    { icon: Briefcase, label: 'Recommendations', path: '/dashboard/recommendations' },
+    { icon: Sparkles, label: 'Recommendations', path: '/dashboard/recommendations' },
+    { group: 'Account', icon: ShieldCheck, label: 'Hiring & access', path: '/access' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
   ];
 
@@ -111,8 +112,9 @@ const DashboardLayout = () => {
         
         <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
           {navItems.map((item) => (
+            <React.Fragment key={item.path}>
+            {item.group && <span className="navGroup">{item.group}</span>}
             <Link
-              key={item.path}
               to={item.path} aria-current={location.pathname===item.path?'page':undefined}
               onClick={() => setIsSidebarOpen(false)}
               className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
@@ -124,6 +126,7 @@ const DashboardLayout = () => {
               <item.icon size={20} />
               <span className="font-medium">{item.label}</span>
             </Link>
+            </React.Fragment>
           ))}
         </nav>
 

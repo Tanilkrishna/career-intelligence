@@ -1,11 +1,12 @@
 import { Brand, Theme } from '../Experience';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Archive, CalendarClock, FolderCheck, Mail, ShieldCheck } from 'lucide-react';
 import api from '../services/api/client';
 import './hiring.css';
 import './workspace.css';
 
+const queueIcons = {Shared: FolderCheck, Invited: Mail, 'Due soon': CalendarClock, Closed: Archive};
 const base = '/hiring/';
 const titles = { candidate: 'Hiring & access', admin: 'Access administration', workspace: 'Recruiter workspace' };
 const date = value => new Date(value).toLocaleDateString();
@@ -201,10 +202,12 @@ function Workspace({ data, post, open }) {
       </div>
       <p>Shared projects are ready for review. Due soon includes active invitations and reports expiring within seven days.</p>
       <div className="workStats" role="group" aria-label="Filter review queue">
-        {Object.entries(queues).map(([label, rows]) =>
-          <button key={label} aria-pressed={queue === label} onClick={() => {setQueue(label); show(4);}}>
-            {label}<strong>{rows.length}</strong>
-          </button>)}
+        {Object.entries(queues).map(([label, rows]) => {
+          const Icon = queueIcons[label];
+          return <button key={label} aria-pressed={queue === label} onClick={() => {setQueue(label); show(4);}}>
+            <Icon size={18} aria-hidden="true"/>{label}<strong>{rows.length}</strong>
+          </button>;
+        })}
       </div>
       {!queues[queue].length && <p role="status">{queue === 'Shared' ? 'No shared projects. Invite candidates below or check outstanding invitations.' : 'No reviews in this group.'}</p>}
       {queues[queue].slice().sort((a,b) => new Date(a.expires)-new Date(b.expires)).slice(0,limit).map(r =>

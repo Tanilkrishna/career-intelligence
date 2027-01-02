@@ -26,7 +26,10 @@ export default function Policy({privacy}) {
         <Link aria-current={privacy ? 'page' : undefined} to="/privacy">Privacy notice</Link></nav>
       <h1>{privacy ? 'How your data is used' : 'Terms of use'}</h1>
       <p>Career Intelligence · Version 2.0 · Preview</p>
-      {sections.map(([title,body]) => <section key={title}><h2>{title}</h2><p>{body}</p></section>)}
+      <details className="contents"><summary>On this page</summary>
+        {sections.map(([title],i) => <a key={title} href={'#part-'+i}>{title}</a>)}
+      </details>
+      {sections.map(([title,body],i) => <section key={title} id={'part-'+i}><h2>{title}</h2><p>{body}</p></section>)}
       <Link to="/">Return home</Link>
     </main>
   </div>;

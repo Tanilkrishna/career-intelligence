@@ -11,6 +11,7 @@ const due = job => job.stage !== 'Closed' && job.followUp && job.followUp <= tod
 
 export default function Tracker() {
   const [items, setItems] = useState(null);
+  const [query, search] = useState('');
   const [filter, select] = useState('All');
   const [message, notify] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,7 +44,9 @@ export default function Tracker() {
     }
   }
   const jobs = items || [];
-  const visible = jobs.filter(job => filter === 'All' || job.stage === filter)
+  const term = query.trim().toLowerCase();
+  const visible = jobs.filter(job => (filter === 'All' || job.stage === filter)
+    && [job.company, job.title, job.location].some(field => field?.toLowerCase().includes(term)))
     .sort((a,b) => (a.followUp || '9999').localeCompare(b.followUp || '9999'));
   const count = jobs.filter(due).length;
   return <section className="trackerV2">
@@ -60,11 +63,12 @@ export default function Tracker() {
       </button>)}
     </div>
     <div className="workLine"><h2>{filter === 'All' ? 'All applications' : filter}</h2>
+      <label className="trackSearch"><Search size={16}/><input type="search" aria-label="Search applications" placeholder="Role, company or location" value={query} onChange={e=>search(e.target.value)}/></label>
       <button disabled={busy} onClick={() => {notify(''); retry(attempt + 1);}}>Refresh</button></div>
     <p role="status">{message || (!items ? 'Loading your jobs…' : '')}</p>
     {items && !visible.length && <div className="workEmpty">
-      <h3>{jobs.length ? 'No jobs at this stage' : 'Save your first job'}</h3>
-      {jobs.length ? <button onClick={() => select('All')}>View all applications</button> :
+      <h3>{jobs.length && term ? 'No matching applications' : jobs.length ? 'No jobs at this stage' : 'Save your first job'}</h3>
+      {jobs.length ? <button onClick={() => {select('All'); search('');}}>View all applications</button> :
         <p>Choose <b>Save job</b> on a <Link to="/jobs">job listing</Link>. Saving a job does not submit an application.</p>}
     </div>}
     {visible.map(job => <article className="trackJob" key={job.id}>

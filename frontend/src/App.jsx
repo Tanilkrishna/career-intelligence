@@ -2,7 +2,7 @@ import { currentUser, workspace } from './navigation';
 import Tour from './Tour';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
+import { Menu, X, ArrowRight, ArrowUpRight, Code2, GraduationCap, BriefcaseBusiness, GitBranch, FileText, Check, Compass, LockKeyhole, Search, Map, Send, ShieldCheck, MessagesSquare } from 'lucide-react';
 import { Brand, Theme, milestone } from './Experience';
 import './landing.css';
 
@@ -42,6 +42,7 @@ function Preview({ hiring }) {
   </div>;
 }
 export default function App() {
+  const [menu, setMenu] = useState(false);
   const user = currentUser();
   const location = useLocation();
   const navigate = useNavigate();
@@ -52,8 +53,18 @@ export default function App() {
   const destination = user ? (candidate ? '/access' : home) : '/register?intent=hiring';
   const choose = value => {navigate(value ? '/recruiters' : user?.accessRole === 'recruiter' ? '/?view=candidate' : '/'); milestone(value?'recruiter_view':'student_view');};
   return <div className={'landing' + (hiring ? ' employerLanding' : '')}><a className="skip" href="#intro">Skip to content</a>
-    <header className="siteBar"><div className="shell row"><Brand/><nav><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#privacy">Privacy</a></nav>
-      <div className="row navActions"><Theme/><Link className="pill outline" to={user?home:'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link></div>
+    <header className="siteBar" onKeyDown={event => {
+      if (event.key === 'Escape' && menu) {
+        setMenu(false);
+        event.currentTarget.querySelector('.menuToggle').focus();
+      }
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setMenu(false);
+    }}><div className="shell row"><Brand/>
+      <div className="row navActions"><Theme/><Link className="pill outline" to={user?home:'/login'}>{user?'Workspace':'Sign in'} <ArrowUpRight size={16}/></Link>
+        <button type="button" className="menuToggle" aria-label="Navigation" aria-controls="public-nav" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+      </div>
+      <nav id="public-nav" className={menu?'expanded':''} onClick={()=>setMenu(false)}><Link to="/jobs">Find jobs</Link><a href="#steps">How it works</a><a href="#example">Sample report</a></nav>
     </div></header>
     <main id="intro">
       <div className="shell hero">
@@ -62,9 +73,8 @@ export default function App() {
             <button aria-pressed={!hiring} onClick={()=>choose(false)}><GraduationCap size={18}/>Students & candidates</button>
             <button aria-pressed={hiring} onClick={()=>choose(true)}><BriefcaseBusiness size={16}/>Recruiters</button>
           </div>
-          <div className="journeyLabel">{hiring?'Hiring workspace':'Candidate workspace'}</div>
-          <h1>{hiring?'Interview with':'Turn projects'}<br/><em>{hiring?'real projects.':'into evidence.'}</em></h1>
-          <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'Find a role, compare your projects with the requirements and build a practice plan for the skills you’re missing.'}</p>
+          <h1>{hiring?'Interview with':'Find your role.'}<br/><em>{hiring?'real projects.':'Build your skills.'}</em></h1>
+          <p className="lead">{hiring?'Turn a candidate’s shared GitHub project into seven interview questions with code references and private notes.':'Compare your GitHub projects with a job description and get a seven-day plan to close the gaps.'}</p>
           <div className="actions"><Link className="pill primary" to={hiring?destination:'/research'} onClick={()=>milestone(hiring?'access_start':'research_start')}>
             {hiring ? !candidate?'Open workspace':'Request recruiter access':'Research a company'}<ArrowRight size={19}/></Link>
             {!hiring && candidate && <Link className="pill outline" to={user?'/dashboard/gaps':'/register'}>{user?'Job match':'Create account'}</Link>}
@@ -72,7 +82,7 @@ export default function App() {
           {!hiring && <Link className="mobileJobs" to="/jobs">Find jobs <ArrowRight size={16}/></Link>}
           <p className="aside"><LockKeyhole size={15}/>{hiring?'Verified recruiters only. Private interview guides.':'Start without an account or GitHub connection.'}</p>
         </div>
-        <Preview key={String(hiring)} hiring={hiring}/>
+
       </div>
       <div className="shell pathways">
         {(hiring ? [
@@ -87,6 +97,15 @@ export default function App() {
           <Icon size={22}/><div><strong>{title}</strong><span>{detail}</span></div><ArrowUpRight size={17}/>
         </Link>)}
       </div>
+      <section className="shell demonstration" id="example">
+        <div>
+          <span className="micro"><GitBranch size={17}/> Interactive sample</span>
+          <h2>{hiring?'Ask about the work behind the code.':'What does your project prove?'}</h2>
+          <p>{hiring?'Select a skill to explore the code a candidate chose to share. Use the evidence to start a conversation about their decisions.':'Try the sample storefront. Select a skill to see which requirements have code behind them and where you could add a stronger example.'}</p>
+          <a href="#steps">How it works <ArrowRight size={17}/></a>
+        </div>
+        <Preview key={String(hiring)} hiring={hiring}/>
+      </section>
       <section id="steps"><div className="shell">
         <span className="micro"><Compass size={17}/> How it works</span>
         <h2>{hiring?'From a job description to a focused interview.':'From a job description to a learning plan.'}</h2>

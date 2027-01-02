@@ -123,6 +123,10 @@ export default function Assessments() {
 
   if (!data) return error ? <p role="alert">Could not load assessments. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></p> : <p role="status">Loading assessments…</p>;
   return <div className="grid gap-6 lg:grid-cols-2 text-white">
+    <div className="lg:col-span-2">
+      <h1>Assessments</h1>
+      <p className="text-gray-300 mt-2">Review your résumé or check one skill at a time. Use your results to choose what to practice next.</p>
+    </div>
     <div className="space-y-4">
       <form onSubmit={review} className={panel}>
         <h2 className="text-xl font-semibold">Resume review</h2>
